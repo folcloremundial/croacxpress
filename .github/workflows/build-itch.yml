@@ -1,0 +1,53 @@
+name: Build CroacXpress for itch.io
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-itch:
+    name: Build and publish itch.io ZIP
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Build web version
+        run: npm run build
+
+      - name: Build portal version and ZIP
+        run: npm run portal
+
+      - name: Verify clean itch.io package
+        run: |
+          test -s croacxpress-itch.zip
+          unzip -l croacxpress-itch.zip
+
+      - name: Upload Actions artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: croacxpress-itch
+          path: croacxpress-itch.zip
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: itch-build-${{ github.run_id }}
+          name: CroacXpress itch.io build #${{ github.run_number }}
+          generate_release_notes: true
+          files: croacxpress-itch.zip
