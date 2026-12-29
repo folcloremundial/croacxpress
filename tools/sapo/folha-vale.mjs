@@ -1,0 +1,13 @@
+// Fotos dos moradores do Vale (Seu Tatu, Dona Tartaruga, Dona Coruja e os três Grilos), de todos os lados e nos três níveis:
+// node tools/sapo/folha-vale.mjs saida.png [quais, separados por vírgula] [pose em JSON]
+import { writeFileSync } from 'node:fs'; import { abrir } from './bancada.mjs';
+const [saida, quais = 'tatu,tartaruga,coruja,grilo0,grilo1,grilo2', pose = '{"palpebra":[0,0,0]}'] = process.argv.slice(2), { p, erros, fechar } = await abrir(new URL('../../sapo', import.meta.url).pathname, { virtual: true, tela: { width: 320, height: 240 }, dpr: 1 });
+const r = await p.evaluate(async ([quais, pose]) => {
+  const THREE = await import('three'), M = await import('./js/vale-moradores.js'); window.__desenhar = true; const W = 300, ren = new THREE.WebGLRenderer({ antialias: false, preserveDrawingBuffer: true }); ren.setSize(W, W, false); ren.setPixelRatio(1);
+  const tela = document.createElement('canvas'), g2 = tela.getContext('2d'), tri = {}, VISTAS = [[0.6, 0.15, 0], [0, 0.05, 0], [1.571, 0.08, 0], [3.7, 0.4, 0], [0.6, 0.1, 1], [0, 0, 1], [1.571, 0, 1], [0.6, 0.15, 0, 1], [0.6, 0.15, 0, 2]]; tela.width = W * VISTAS.length; tela.height = W * quais.length;
+  const G = [[0, 0.34, 0], 0.46, [0, 0.52, 0.08], 0.2], D = { tatu: [[0, 0.32, -0.1], 0.72, [0, 0.42, 0.55], 0.27], tartaruga: [[0, 0.42, -0.02], 0.8, [0, 0.62, 0.7], 0.26], coruja: [[0, 0.72, 0], 0.82, [0, 1.17, 0.15], 0.36], grilo0: G, grilo1: G, grilo2: G };
+  quais.forEach((id, j) => { const [c, R, cr, Rr] = D[id]; VISTAS.forEach(([y, a, z, nv = 0], i) => { const t0 = performance.now(), q = id.startsWith('grilo') ? M.grilo(nv, +id[5]) : M[id](nv), t1 = performance.now(), cena = new THREE.Scene(); cena.background = new THREE.Color(0x83769c); q.mesh.frustumCulled = false; q.posar(pose); cena.add(q.mesh); q.mesh.geometry.computeBoundingBox(); const bb = q.mesh.geometry.boundingBox; if (!i || nv) tri[id + nv] = [q.mesh.geometry.attributes.position.count / 3, Math.round(t1 - t0) + 'ms', ...(nv ? [] : [bb.min.toArray().map((v) => +v.toFixed(2)).join(), bb.max.toArray().map((v) => +v.toFixed(2)).join()])].join(' ');
+    const cam = new THREE.PerspectiveCamera(24, 1, 0.05, 80), al = new THREE.Vector3(...(z ? cr : c)), d = (z ? Rr : R) / 0.21; cam.position.set(al.x + Math.sin(y) * Math.cos(a) * d, al.y + Math.sin(a) * d, al.z + Math.cos(y) * Math.cos(a) * d); cam.lookAt(al); ren.render(cena, cam); g2.drawImage(ren.domElement, i * W, j * W); }); });
+  return { url: tela.toDataURL(), tri };
+}, [quais.split(','), JSON.parse(pose)]);
+console.log(r.tri); writeFileSync(saida, Buffer.from(r.url.split(',')[1], 'base64')); if (erros.length) console.log('ERROS', erros.slice(0, 4)); await fechar(); process.exit();

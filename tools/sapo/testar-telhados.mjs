@@ -1,0 +1,19 @@
+// node tools/sapo/testar-telhados.mjs [raiz]: nenhum telhado do jogo pode estar de cabeça para baixo.
+// Anota toda peça montada nos mapas (Vale, Bosque, Pântano, Serra e Nuvens) e procura pares de tábuas inclinadas, uma de frente para
+// a outra, que se encontram embaixo (em "V") em vez de em cima. Peça de menos de 20 cm fica de fora (caderno aberto, folhas).
+import { cp, readFile, writeFile, rm, mkdtemp } from 'node:fs/promises'; import { tmpdir } from 'node:os'; import { join } from 'node:path'; import { abrir } from './bancada.mjs';
+const A = await mkdtemp(join(tmpdir(), 'telhados-')); await cp(process.argv[2] ?? 'sapo', A, { recursive: true, filter: (f) => !/\/(dist|node_modules)(\/|$)/.test(f) });
+let t = await readFile(A + '/js/geo.js', 'utf8'); const antes = t;
+t = t.replace('export function peca(g, m, seca, viva = seca, regiaoFn = null) {', 'export function peca(g, m, seca, viva = seca, regiaoFn = null) { if (m && !(globalThis.__semPecas)) { (globalThis.__pecas ??= []).push({ t: g.type, p: g.parameters, e: [...m.elements], s: new Error().stack.split("\\n").slice(2, 5).map((l) => (l.match(/js\\/([\\w-]+\\.js:\\d+)/) ?? [])[1]).filter(Boolean).join(" < ") }); }');
+if (t === antes) { console.log('FALHA não achei a função peca em geo.js'); process.exit(1); } await writeFile(A + '/js/geo.js', t);
+const b = await abrir(A, { virtual: true, desenhar: false }), { p } = b;
+const r = await p.evaluate(async () => { const J = __jogo, e = J.est, espera = () => new Promise((r) => { const c = new MessageChannel(); c.port1.onmessage = r; c.port2.postMessage(0); });
+  for (const [z, f] of [['bosque', () => J.irBosque()], ['pantano', () => J.irPantano()], ['serra', () => J.irSerra()], ['ninho', () => J.entrarNoNinho({}, 0)]]) { try { f(); for (let k = 0; k < 6000 && (e.zona !== z || e.trans || e.montando); k++) { __quadros(1); if (e.montando || k % 20 === 0) await espera(); } } catch (x) { throw new Error(z + ' ' + x.message); } }
+  const P = __pecas, L = P.map((q, i) => { if (q.t !== 'BoxGeometry') return null; const s = [q.p.width, q.p.height, q.p.depth], m = q.e, ax = [0, 1, 2].map((k) => { const v = [m[k * 4], m[k * 4 + 1], m[k * 4 + 2]], l = Math.hypot(...v); return { d: v.map((a) => a / l), l: l * s[k] }; }).sort((a, b) => a.l - b.l); if (ax[0].l > 0.45 * ax[1].l || ax[1].l < 0.2) return null; let n = ax[0].d; if (n[1] < 0) n = n.map((a) => -a); const h = Math.hypot(n[0], n[2]); if (n[1] < 0.35 || h < 0.12) return null; return { i, c: [m[12], m[13], m[14]], d: [n[0] / h, n[2] / h], t: Math.atan2(h, n[1]), w: ax[1].l, L: ax[2].l, s: q.s }; }).filter(Boolean);
+  const V = {}, OK = {}; for (let a = 0; a < L.length; a++) for (let b = a + 1; b < L.length && b < a + 40; b++) { const A = L[a], B = L[b]; if (Math.abs(A.c[1] - B.c[1]) > 0.25 || Math.abs(A.t - B.t) > 0.12 || A.d[0] * B.d[0] + A.d[1] * B.d[1] > -0.95) continue; const dx = A.c[0] - B.c[0], dz = A.c[2] - B.c[2], d = Math.hypot(dx, dz); if (d > (A.L + B.L) * 0.75 || d < 0.05) continue; const f = dx * A.d[0] + dz * A.d[1]; if (Math.abs(f) < d * 0.35) continue; const O = f < 0 ? V : OK, k = A.s; O[k] ??= { n: 0, ex: [A.c.map((v) => +v.toFixed(1)), +A.w.toFixed(2), +A.L.toFixed(2), +A.t.toFixed(2)] }; O[k].n++; }
+  return { total: P.length, V, OK }; });
+
+await b.fechar(); await rm(A, { recursive: true }); const ruins = Object.entries(r.V);
+for (const [k, v] of ruins) console.log(`FALHA telhado virado: ${k} em ${v.ex[0]} (${v.n}x)`);
+const direitos = Object.values(r.OK).reduce((s, v) => s + v.n, 0); console.log(`${r.total} peças, ${direitos} pares de telhado no jeito certo`); if (b.erros.length) console.log('FALHA erros', b.erros);
+const falhou = ruins.length || b.erros.length || !direitos || r.total < 5000; console.log(falhou ? 'HÁ FALHAS' : 'tudo certo'); process.exit(falhou ? 1 : 0);

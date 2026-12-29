@@ -1,0 +1,10 @@
+// Fotos do Guardião do Lago e do Rei Carteiro, de todos os lados e nos três níveis: node tools/sapo/folha-lago.mjs saida.png
+import { writeFileSync } from 'node:fs'; import { abrir } from './bancada.mjs';
+const [saida] = process.argv.slice(2), { p, erros, fechar } = await abrir(new URL('../../sapo', import.meta.url).pathname, { virtual: true, tela: { width: 320, height: 240 }, dpr: 1 });
+const r = await p.evaluate(async () => {
+  const THREE = await import('three'), M = await import('./js/lago-moradores.js'), { carregarSerra } = await import('./js/serra-moradores.js'); await carregarSerra('./assets/'); window.__desenhar = true; const W = 300, ren = new THREE.WebGLRenderer({ antialias: false, preserveDrawingBuffer: true }); ren.setSize(W, W, false); ren.setPixelRatio(1);
+  const tela = document.createElement('canvas'), g2 = tela.getContext('2d'), tri = {}, VISTAS = [['tq', 0.6, 0.15, 0], ['frente', 0, 0.05, 0], ['lado', 1.571, 0.08, 0], ['costas', 3.4, 0.35, 0], ['rosto', 0.45, 0.05, 1], ['rostof', 0, 0, 1], ['rostol', 1.571, 0, 1], ['meio', 0.6, 0.15, 0, 1], ['longe', 0.6, 0.15, 0, 2]]; tela.width = W * VISTAS.length; tela.height = W * 2;
+  [['vagar', [0, 1.25, -0.1], 1.5, [0, 1.75, 1.0], 0.55], ['rei', [0, 1.02, 0], 1.2, [0, 1.3, 0.1], 0.56]].forEach(([id, c, R, cr, Rr], j) => VISTAS.forEach(([n, y, a, z, nv = 0], i) => { const q = M[id](nv), cena = new THREE.Scene(); cena.background = new THREE.Color(0x83769c); q.mesh.frustumCulled = false; q.posar({}); cena.add(q.mesh); tri[id + nv] = q.mesh.geometry.attributes.position.count / 3; const cam = new THREE.PerspectiveCamera(24, 1, 0.05, 80), al = new THREE.Vector3(...(z ? cr : c)), d = (z ? Rr : R) / 0.21; cam.position.set(al.x + Math.sin(y) * Math.cos(a) * d, al.y + Math.sin(a) * d, al.z + Math.cos(y) * Math.cos(a) * d); cam.lookAt(al); ren.render(cena, cam); g2.drawImage(ren.domElement, i * W, j * W); }));
+  return { url: tela.toDataURL(), tri };
+});
+console.log(r.tri); writeFileSync(saida, Buffer.from(r.url.split(',')[1], 'base64')); if (erros.length) console.log('ERROS', erros.slice(0, 4)); await fechar();

@@ -1,0 +1,2 @@
+/* sem JavaScript o jogo não abre: o texto da página toma o lugar dele */
+#game-container, #fechar-sobre { display: none; }

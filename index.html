@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#000000">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="format-detection" content="telephone=no">
+  <title>CroacXpress: jogo de aventura do sapo carteiro, grátis no navegador</title>
+  <meta name="description" content="Jogue CroacXpress no navegador: um sapo carteiro entrega cartas no Vale do Brejo, escala paredões e resolve mistérios. Jogo brasileiro em 3D, em português e inglês.">
+  <link rel="canonical" href="https://croacxpress.com.br/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="CroacXpress: o sapo carteiro">
+  <meta property="og:description" content="Um jogo de aventura em 3D no navegador. Entregue cartas, pule alto e descubra os segredos do brejo.">
+  <meta property="og:url" content="https://croacxpress.com.br/">
+  <meta property="og:image" content="https://croacxpress.com.br/assets/icon-512.png">
+  <link rel="stylesheet" href="estilo.css">
+  <link rel="stylesheet" href="texto.css">
+  <noscript><link rel="stylesheet" href="sem-js.css"></noscript>
+  <link rel="preload" as="image" href="assets/abertura-logo.png">
+  <link rel="preload" as="image" href="assets/abertura.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png">
+  <link rel="icon" type="image/png" sizes="512x512" href="assets/icon-512.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png">
+  <script type="importmap">
+    { "imports": { "three": "./vendor/three/build/three.module.js", "three/addons/": "./vendor/three/examples/jsm/" } }
+  </script>
+</head>
+<body>
+  <main id="sobre">
+    <button id="fechar-sobre" type="button">VOLTAR / BACK</button>
+    <div class="folha">
+      <h1>CroacXpress: o sapo carteiro</h1>
+      <nav aria-label="Páginas do site"><a href="termos.html">Termos de Uso</a><a href="privacidade.html">Política de Privacidade</a><a href="suporte.html">Suporte</a><a href="#about">English</a></nav>
+      <p>CroacXpress é um jogo de aventura em 3D que abre direto no navegador, no celular ou no computador, sem instalar nada. Você é o Carteiro, um sapo no primeiro dia de trabalho no Correio do Brejo. As cartas precisam chegar, mesmo quando a caixa de correio fica no alto de uma pedra, dentro de um bosque escuro ou acima das nuvens.</p>
+      <h2>A história</h2>
+      <p>Tudo começa no Vale do Brejo, onde a chuva sumiu e os vizinhos esperam notícias. Entre uma entrega e outra, o sapo descobre a lenda do Deus Sapo, recolhe selos e conhece moradores com pedidos bem estranhos. A aventura tem seis capítulos: o Vale do Brejo, o Bosque dos Vaga-lumes, o Pântano dos Sapos Mudos, a Serra do Eco, o Ninho das Nuvens e o Lago Real.</p>
+      <p>Os capítulos 1 e 2 são de graça. Os capítulos 3 a 6 vêm no Passe Completo, uma compra única e opcional, feita por um adulto.</p>
+      <h2>Como jogar no celular</h2>
+      <ul>
+        <li><strong>Andar:</strong> arraste o dedo no lado esquerdo da tela. Perto do centro o sapo dá pulinhos curtos; mais longe, ele acelera.</li>
+        <li><strong>Olhar em volta:</strong> arraste o dedo no lado direito para girar a câmera.</li>
+        <li><strong>Pular:</strong> toque na seta. Segure e solte para dar um mega pulo, que gasta fôlego.</li>
+        <li><strong>Comer:</strong> toque no botão do inseto para usar a língua. A barra verde mostra a fome.</li>
+        <li><strong>Coaxar:</strong> toque na nota musical. O coaxo acorda coisas e abre botões de flor.</li>
+      </ul>
+      <h2>Como jogar no computador</h2>
+      <ul>
+        <li><strong>Andar:</strong> teclas W, A, S e D ou as setas do teclado.</li>
+        <li><strong>Pular:</strong> barra de espaço. Segure para carregar o mega pulo.</li>
+        <li><strong>Girar a câmera:</strong> teclas Q e E.</li>
+        <li><strong>Usar a língua:</strong> tecla F. <strong>Coaxar:</strong> tecla C.</li>
+      </ul>
+      <h2>Dicas para o primeiro dia</h2>
+      <ul>
+        <li>A seta amarela na borda da tela aponta para a próxima entrega.</li>
+        <li>Encoste numa pedra alta e pule de novo: o sapo gruda e salta para a pedra da frente.</li>
+        <li>As ventosas também servem para subir em árvores. De cima, é mais fácil achar atalhos e cartas perdidas.</li>
+        <li>Ficou sem fôlego? Pare no chão por um instante e a barra azul enche de novo.</li>
+        <li>Se o jogo ficar lento, abra Opções, depois Gráficos, e escolha a qualidade básica.</li>
+      </ul>
+      <h2>Progresso e responsáveis</h2>
+      <p>O progresso fica guardado no próprio aparelho. Um adulto também pode confirmar um e-mail e guardar uma cópia na nuvem, sem custo. O jogo é livre para todos os públicos e não pede nome, idade nem localização de quem joga. Compras passam por uma pergunta feita para adultos.</p>
+      <p>Precisa de ajuda? A página de <a href="suporte.html">Suporte</a> responde às dúvidas mais comuns e mostra como falar com a gente.</p>
+      <section lang="en" id="about">
+        <h2>CroacXpress in English</h2>
+        <p>CroacXpress is a 3D adventure game that runs right in your browser, on a phone or a computer. You play a frog on the first day of work at the marsh post office. Deliver letters, climb rock walls, eat insects with your tongue and uncover the legend of the Frog God. Chapters 1 and 2 are free. Chapters 3 to 6 come with the Full Pass, a single optional purchase.</p>
+        <p>On a phone, drag on the left side of the screen to walk and on the right side to turn the camera. Tap the arrow to jump, or hold it for a mega jump. On a computer, use WASD or the arrow keys to walk, the space bar to jump, Q and E for the camera, F for the tongue and C to croak. The language button is in the main menu.</p>
+        <p><a href="termos.html#en">Terms of Use</a>, <a href="privacidade.html#en">Privacy Policy</a> and <a href="suporte.html#en">Support</a>.</p>
+      </section>
+    </div>
+  </main>
+  <div id="game-container">
+    <canvas id="tela" aria-label="CroacXpress: o sapo carteiro no Vale do Brejo"></canvas>
+    <canvas id="interface" aria-hidden="true"></canvas>
+    <div id="carregando" role="progressbar" aria-label="Abrindo o CroacXpress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+      <div class="ab-lua"><div class="ab-clarao"></div><div class="ab-disco"></div><div class="ab-nuvem"></div><div class="ab-nuvem ab-nuvem2"></div></div>
+      <div class="ab-margem"></div><div class="ab-margem ab-direita"></div>
+      <div class="ab-lumes"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="ab-meio">
+        <div class="ab-logo"><div class="ab-brilho"></div><div class="ab-nome"></div><div class="ab-luz"><b></b></div></div>
+        <div class="ab-pista">
+          <div class="ab-anda"><div class="ab-pulo"><div class="ab-janela"><div class="ab-tira"></div></div></div></div>
+          <div class="ab-caixa"></div>
+          <div class="ab-barra"><div class="ab-cheio"></div></div>
+        </div>
+        <div class="ab-textos"><div class="ab-frases"></div><div class="ab-conta"></div></div>
+      </div>
+    </div>
+    <div id="depurar" hidden></div>
+    <div id="aviso" hidden></div>
+  </div>
+  <script src="js/avisos.js"></script>
+  <script src="js/quadros.js"></script>
+  <script src="js/idioma.js"></script>
+  <script src="js/papel.js"></script>
+  <script src="js/deitado.js"></script>
+  <script src="js/carregando.js"></script>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

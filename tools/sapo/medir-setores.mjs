@@ -1,0 +1,23 @@
+// Peso do Bosque, do Pântano, do Lago e do Ninho na pior vista: gira a câmera em vários pontos do mapa e soma triângulos e desenhos (gráfico MÉDIO, celular deitado).
+//   node tools/sapo/medir-setores.mjs [pasta] <bosque | pantano | lago | ninho> [save] [--fotos=pasta] [--partes] [--quartos=0..4]      ex.: medir-setores.mjs sapo pantano 08-pantano-fim-com-roupas
+import { mkdir, readFile } from 'node:fs/promises';
+import { abrir } from './bancada.mjs';
+const [raiz, z, save = z === 'bosque' ? '06-bosque-fim' : z === 'lago' || z === 'ninho' ? '11-lago-coroado' : '08-pantano-fim-com-roupas'] = process.argv.slice(2).filter((a) => !a.startsWith('--')), FOTOS = process.argv.find((a) => a.startsWith('--fotos='))?.slice(8), PARTES = process.argv.includes('--partes'), Q = +(process.argv.find((a) => a.startsWith('--quartos='))?.slice(10) ?? NaN);
+const salvo = JSON.parse(await readFile(new URL(`./saves-antigos/${save}.json`, import.meta.url), 'utf8')), { p, erros, fechar } = await abrir(raiz, { virtual: true, desenhar: false, dpr: 1, tela: { width: 844, height: 390 }, salvo, opcoes: { grafico: 1, graficoAuto: false } });
+await p.evaluate(async ([z, Q]) => {
+  const J = window.J = __jogo; const ar = z === 'lago' || z === 'ninho'; if (!ar) await J.montar?.(z); J.graficos.aplicar(1, 0); window.anda = (n) => { for (let k = 0; k < n; k++) { __quadros(1); J.est.falas.length = 0; } }; if (z === 'bosque') J.irBosque(true); else if (ar) { await (z === 'lago' ? J.entrarNoLago(J.est.c6 ?? {}, 'cais') : J.entrarNoNinho(J.est.c5 ?? {}, 0)); for (let k = 0; k < 6000 && (J.est.zona !== z || J.est.trans || J.est.montando); k++) { __quadros(1); await new Promise((r) => { const c = new MessageChannel(); c.port1.onmessage = r; c.port2.postMessage(0); }); } } else J.entrarPelaHistoria(); anda(120); J.est.vida = 9;
+  window.P = { bosque: [[400, 8], [385, -8], [415, 14], [404, -22], [377, 2], [420, -10]], pantano: [[800, 27], [814, 14], [822, 3], [797, -12], [800, 8], [780, 2], [803, -20], [800, 0]], lago: [[4, 33, 0.6], [2, -17.6, 0.6], [2, -45, 2.2], [2, -69.4, 2.2], [-62, -5, 0.7], [56, 36, 0.6], [80, -27, 0.7], [-49, -90, 0.5], [6, -2.6, 8.4], [30, 47, 0]], ninho: [[0, 24, 0.1], [25, 6.7, 6], [13, -22.5, 12], [-18.4, -18.4, 18.6], [0, 1, 25], ...J.ninho?.novas.map((a) => [a.pouso.x - J.ninho.X0, a.pouso.z - J.ninho.Z0, a.y]) ?? []] }[z];
+  window.poe = (i, y) => { const q = P[i]; if (ar) { const m = J[z]; J.sapo.colocar(m.X0 + q[0], m.Z0 + q[1], q[2]); m.base = q[2]; } else J.sapo.colocar(q[0], q[1]); J.cam.yaw = y * 1.0472; J.cam.pitch = 0.22; J.cam.alvo.set(J.sapo.x, J.sapo.y + 0.6, J.sapo.z); anda(30); };
+  window.mede = () => { __gl.des = __gl.tri = 0; window.__desenhar = true; __quadros(1); window.__desenhar = false; return [__gl.des, Math.round(__gl.tri)]; };
+  if (Q === Q) { J.pantano.abrirQuartos(Q, true); if (Q < 4) J.pantano.vozes = Q; }
+}, [z, Q]);
+const n = await p.evaluate(() => P.length), V = [];
+for (let i = 0; i < n; i++) V.push(...await p.evaluate((i) => { const L = []; for (let y = 0; y < 6; y++) { poe(i, y); L.push([...mede(), i, y]); } return L; }, i));
+const T = [...V].sort((a, b) => b[1] - a[1]), D = [...V].sort((a, b) => b[0] - a[0]), m = (k) => Math.round(V.reduce((s, v) => s + v[k], 0) / V.length);
+console.log(`${raiz} ${z} (${save}) | mais triângulos: ${T[0][1]} (${T[0][0]} desenhos, ponto ${T[0][2]} rumo ${T[0][3]}) | mais desenhos: ${D[0][0]} (${D[0][1]} tri, ponto ${D[0][2]} rumo ${D[0][3]}) | média ${m(1)} tri, ${m(0)} desenhos`);
+if (PARTES) for (const v of [T[0], D[0]]) console.log(JSON.stringify(await p.evaluate(([, , i, y]) => {
+  poe(i, y); const cena = J[J.est.zona].cena, ag = {}; let d0 = 0, t0 = 0, liga = true; cena.traverse((o) => { if (!(o.isMesh || o.isPoints) || o.__h) return; o.__h = 1; const a = o.onAfterRender; o.onAfterRender = function (...x) { a?.apply(this, x); if (!liga) return; const d = __gl.des - d0, t = __gl.tri - t0; d0 = __gl.des; t0 = __gl.tri; let q = o; while (q.parent && q.parent !== cena) q = q.parent; const L = ag[q === J.sapo.corpo ? 'SAPO' : `${o.name || q.name || o.type}#${o.geometry.attributes.position.count / 3 | 0}`] ??= [0, 0]; L[0] += d; L[1] += Math.round(t); }; });
+  mede(); liga = false; const t = [...__gl.des ? [__gl.des, __gl.desM] : []]; return { t, ag: Object.entries(ag).sort((a, b) => b[1][1] - a[1][1]).slice(0, 45) };
+}, v)));
+if (FOTOS) { await mkdir(FOTOS, { recursive: true }); for (let i = 0; i < n; i++) { await p.evaluate((i) => { poe(i, i % 6); mede(); }, i); await p.screenshot({ path: `${FOTOS}/${z}-${i}.png` }); } }
+if (erros.length) console.log('ERROS', erros.slice(0, 3)); await fechar();

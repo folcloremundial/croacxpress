@@ -1,0 +1,25 @@
+// Fotos do esboço: node tools/sapo/serra/estudo/fotos.mjs <prefixo de saída> [nomes]
+import { readFileSync, writeFileSync } from 'node:fs'; import { abrir } from '../../bancada.mjs';
+const aqui = new URL('.', import.meta.url), raiz = new URL('../../../../sapo', aqui).pathname, [saida, quais = 'alva,lala,zum,nina,bento,eco,zumVoa,ecoCalado,ecoTimido,turma'] = process.argv.slice(2);
+const jog = readFileSync(raiz + '/js/pantano-moradores.js', 'utf8') + '\nexport { S, B, C, K, T, olho, vara, malha, forma, pele, pontoOlho, ponto, pivos, juntas, sorriso, cola, toca, narina, sobrancelha };', est = readFileSync(new URL('moradores.js', aqui), 'utf8');
+const { p, erros, fechar } = await abrir(raiz, { virtual: true, tela: { width: 320, height: 240 }, dpr: 1 });
+const r = await p.evaluate(async ([jog, est, quais]) => {
+  const O = new URL('.', location.href).href, mod = (t) => URL.createObjectURL(new Blob([t], { type: 'text/javascript' })), J = mod(jog.replaceAll("'./", `'${O}js/`).replaceAll(`'${O}js/assets/`, "'./assets/")), M = await import(mod(est.replaceAll('JS/pantano-aberto.js', J).replaceAll('JS/', O + 'js/')));
+  const THREE = await import('three'); await M.carregarBases(O + 'assets/'); window.__desenhar = true; const out = {}, G = { tq: [0.65, 0.16], frente: [0, 0.08], lado: [Math.PI / 2, 0.06], costas: [Math.PI + 0.4, 0.2], rosto: [0.45, 0.1], dorme: [0.45, 0.1] };
+  const ROSTO = { alva: [0, 1.74, 0.36, 0.42], lala: [0, 0.92, 0.1, 0.3], zum: [0, 0.96, 0.1, 0.34], nina: [0, 0.335, 0.12, 0.235], bento: [0, -0.84, 0.08, 0.34], eco: [0, 0.52, 0.1, 0.42] }, W = 192, ren = new THREE.WebGLRenderer({ antialias: false, preserveDrawingBuffer: true }); ren.setPixelRatio(1);
+  const faz = (n) => { const q = M[n](); q.posar({}); q.mesh.frustumCulled = false; if (n === 'bento') q.mesh.rotation.z = Math.PI; q.mesh.updateMatrixWorld(true); return q; };
+  for (const n of quais) { if (n === 'turma') continue;
+    ren.setSize(W, W, false); const q = faz(n), cena = new THREE.Scene(); cena.background = new THREE.Color(0xc2c3c7); cena.add(q.mesh); const bb = new THREE.Box3().setFromObject(q.mesh, true), c = bb.getCenter(new THREE.Vector3()), s = bb.getSize(new THREE.Vector3());
+    for (const v in G) { const [y, x] = G[v], cam = new THREE.PerspectiveCamera(24, 1, 0.05, 80), alvo = c.clone(); let raio = s.length() * 0.47; if (v === 'rosto' || v === 'dorme') { if (!ROSTO[n]) continue; alvo.fromArray(ROSTO[n]); raio = ROSTO[n][3]; } q.posar({ pisca: v === 'dorme' ? 1 : 0 });
+      cam.position.set(alvo.x + Math.sin(y) * Math.cos(x) * raio / 0.22, alvo.y + Math.sin(x) * raio / 0.22, alvo.z + Math.cos(y) * Math.cos(x) * raio / 0.22); cam.lookAt(alvo); ren.render(cena, cam); out[`${n}-${v}`] = ren.domElement.toDataURL(); }
+    out['_' + n] = [q.mesh.geometry.attributes.position.count / 3, s.toArray().map((k) => +k.toFixed(2))];
+  }
+  if (quais.includes('turma')) { const cena = new THREE.Scene(); cena.background = new THREE.Color(0xc2c3c7); ren.setSize(540, 270, false); const chao = new THREE.Mesh(new THREE.PlaneGeometry(40, 40).rotateX(-1.5708), new THREE.MeshBasicMaterial({ color: 0x83769c })); chao.position.y = -0.01; cena.add(chao);
+    for (const [n, x, y, z, g] of [['alva', -2.1, 0, 0.1, 0.45], ['lala', 0.35, 0, 0.1, 0.1], ['zum', 1.45, 0, 0.1, -0.2], ['nina', -0.35, 0, 0.75, 0.0], ['bento', 2.3, 1.72, 0, 0.25], ['eco', 3.45, 0, 0.1, -0.3]]) { const q = faz(n); q.mesh.position.set(x, y, z); q.mesh.rotation.y = n === 'bento' ? -g : g; cena.add(q.mesh); }
+    const { sapo } = __jogo, { altura } = await import(O + 'js/terreno.js'), { uniformes } = await import(O + 'js/material.js'); let bom = [0, 0], pior = 1e9; for (let x = -30; x <= 30; x += 1.5) for (let z = -30; z <= 40; z += 1.5) { const h = altura(x, z); let d = h < 0.35 ? 9 : 0; for (let a = 0; a < 12; a++) d = Math.max(d, Math.abs(altura(x + Math.cos(a / 2), z + Math.sin(a / 2)) - h)); if (d < pior) { pior = d; bom = [x, z]; } }
+    sapo.colocar(...bom); __quadros(120); sapo.corpo.updateMatrixWorld(true); const pernas = sapo.corpo.parent.getObjectByName('pernasSapo'), antes = sapo.corpo.matrixWorld.clone(), y = sapo.corpo.position.y - sapo.sy; cena.add(sapo.corpo); sapo.corpo.position.set(-1.25, y, 0.6); sapo.corpo.rotation.set(sapo.corpo.rotation.x, 0.45, sapo.corpo.rotation.z); sapo.corpo.updateMatrixWorld(true); const leva = new THREE.Group(); leva.matrixAutoUpdate = false; leva.matrix.copy(sapo.corpo.matrixWorld).multiply(antes.invert()); pernas.matrix.identity(); leva.add(pernas); cena.add(leva);
+    const cam = new THREE.PerspectiveCamera(20, 2, 0.1, 80); cam.position.set(0.88, 2.3, 10.6); cam.lookAt(0.88, 0.9, 0); uniformes.corteAgua.value = -9999; ren.render(cena, cam); out['turma-'] = ren.domElement.toDataURL(); }
+  return out;
+}, [jog, est, quais.split(',')]);
+for (const k in r) if (k[0] === '_') console.log(k.slice(1), r[k][0], 'triângulos', r[k][1].join(' × '), 'm'); else writeFileSync(`${saida}${k}.png`, Buffer.from(r[k].split(',')[1], 'base64'));
+if (erros.length) console.log('ERROS', erros.slice(0, 5)); await fechar();

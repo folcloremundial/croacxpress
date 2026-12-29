@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 300">
+<defs>
+ <linearGradient id="cloth" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#e8bd79"/><stop offset=".48" stop-color="#a96835"/><stop offset="1" stop-color="#653b29"/></linearGradient>
+ <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff4a1"/><stop offset=".45" stop-color="#ffc62f"/><stop offset="1" stop-color="#bd6a08"/></linearGradient>
+ <radialGradient id="glow"><stop stop-color="#fff8b0" stop-opacity=".7"/><stop offset="1" stop-color="#fff8b0" stop-opacity="0"/></radialGradient>
+</defs>
+<circle cx="160" cy="150" r="142" fill="url(#glow)"/>
+<g stroke="#5b321c" stroke-width="8" stroke-linejoin="round">
+ <ellipse cx="95" cy="212" rx="34" ry="18" fill="url(#gold)"/><ellipse cx="224" cy="208" rx="34" ry="18" fill="url(#gold)"/>
+ <path d="M74 210l10-24 24-7 25 13-8 31-28 9z" fill="url(#gold)"/>
+ <path d="M184 210l10-30 31-8 24 18-4 30-35 8z" fill="url(#gold)"/>
+ <path d="M78 112Q65 75 105 57Q128 48 146 63Q176 41 202 64Q236 87 229 131L247 209Q247 248 206 259L113 259Q73 251 72 214Z" fill="url(#cloth)"/>
+ <path d="M78 112Q150 139 229 112L235 143Q158 171 72 143Z" fill="#d79b58"/>
+ <path d="M104 62Q155 88 204 64" fill="none" stroke="#f8d99b" stroke-width="7"/>
+ <path d="M116 65Q139 91 157 80Q176 91 196 66" fill="none" stroke="#6e3e22" stroke-width="8"/>
+ <path d="M148 82q-12 19-31 8q-15-10-6-23q13-12 34 7q19-20 34-9q9 15-8 25q-13 7-23-8" fill="none" stroke="#e7bd73" stroke-width="7"/>
+</g>
+<g fill="url(#gold)" stroke="#8c4c08" stroke-width="5"><circle cx="127" cy="55" r="25"/><circle cx="164" cy="42" r="26"/><circle cx="198" cy="57" r="22"/></g>
+<g fill="none" stroke="#fff2a8" stroke-width="5" stroke-linecap="round"><path d="M112 44l18-8M153 28l17-6M190 47l12-5"/></g>
+<path d="M48 90l8 15 16 5-16 7-7 16-7-16-15-6 15-6zM260 106l6 12 13 5-13 5-6 13-6-13-13-5 13-5z" fill="#fff4a1"/>
+</svg>

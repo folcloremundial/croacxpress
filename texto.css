@@ -1,0 +1,13 @@
+/* As páginas de texto (Termos, Privacidade, Suporte) e o painel SOBRE do jogo. Letra comum do aparelho: feitas para ler, ampliar e copiar. */
+.folha { box-sizing: border-box; max-width: 46rem; margin: 0 auto; padding: 1.5rem 1.25rem 3rem; font: 1rem/1.6 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; color: #fff1e8; -webkit-user-select: text; user-select: text; }
+.folha h1 { margin: 0 0 .75rem; font-size: 1.8rem; line-height: 1.2; color: #ffec27; }
+.folha h2 { margin: 1.8rem 0 .4rem; font-size: 1.2rem; line-height: 1.3; color: #ffa300; }
+.folha p, .folha ul { margin: 0 0 .8rem; } .folha ul { padding-left: 1.3rem; } .folha li { margin-bottom: .35rem; }
+.folha a { color: #29adff; } .folha a:focus-visible, #fechar-sobre:focus-visible { outline: 2px solid #ffec27; outline-offset: 2px; }
+.folha nav { display: flex; flex-wrap: wrap; gap: .4rem 1.2rem; margin: 0 0 1.2rem; } .folha nav a { padding: .4rem 0; }
+.folha section[lang=en] { margin-top: 2.5rem; padding-top: 1.5rem; border-top: 2px solid #83769c; }
+body.leitura { margin: 0; background: #1d2b53; }
+/* o painel: fica atrás do jogo até alguém tocar em SOBRE no menu principal */
+#sobre { position: fixed; inset: 0; z-index: 0; overflow: auto; overscroll-behavior: contain; touch-action: pan-y; background: #1d2b53; }
+#sobre.aberto { z-index: 60; }
+#fechar-sobre { position: sticky; top: .75rem; float: right; margin: .75rem .75rem 0 0; min-height: 44px; padding: 0 1rem; border: 2px solid #000; background: #ffa300; color: #000; font: bold 1rem/1 system-ui, sans-serif; cursor: pointer; }
