@@ -94,27 +94,35 @@
   }
   /** etiqueta chapada, como o "#picoCAD" laranja das fotos */
   function etiqueta(g, s, x, y, cor, letra, o) { var w = medir(s, o) + 6, h = 5 * ((o && o.e) || 1) + 6; ret(g, x, y, w, h, cor === undefined ? (TEMA ? TEMA.etiqueta : 9) : cor); texto(g, s, x + 3, y + 3, letra === undefined ? (cor === undefined && TEMA ? TEMA.letra : 1) : letra, o); return w; }
-  // Artes vetoriais da Loja: ficam em assets separados e não alteram nenhum material ou textura 3D.
-  var ARTES = {};
-  function carregarArte(nome, src) { var a = new Image(); a.onload = function () { ARTES[nome] = a; }; a.src = src; }
-  carregarArte('moeda', 'assets/moeda-premium.svg');
-  carregarArte('punhado', 'assets/saco-punhado.svg');
-  carregarArte('saco', 'assets/saco-brejo.svg');
-  carregarArte('bau', 'assets/bau-brejo.svg');
-  function arte(g, nome, x, y, w, h) {
-    var a = ARTES[nome]; if (!a || !a.complete || !a.naturalWidth) return false;
-    g.save(); g.imageSmoothingEnabled = true; g.drawImage(a, x, y, w, h); g.restore(); return true;
+  // Ilustrações da Loja em pixel art: cada célula usa uma das 16 cores PICO-8.
+  // Rasterização direta no canvas, sem SVG, suavização ou carregamento assíncrono.
+  var PIXEL = {
+    moeda: ["....AAAAA....","...A66666A...","..A6666666A..",".A666666666A.","A66666A66666A","A6666AAA6666A","A66666A66666A",".A666666666A.","..A6666666A..","...A66666A...","....AAAAA...."],
+    punhado: ["......AA......",".....A99A.....",".....A99A.....","......44......",".....4444.....","....455554....","...45555554...","..4555555554..","..4555AA5554..",".4555AAAA5554.",".4555AAAA5554.",".455555555554.","..4555555554..","...44444444...","....444444....",".....4444....."],
+    saco: ["......AA......",".....A99A.....",".....A99A.....","......44......",".....4444.....","....455554....","...45555554...","..4555555554..",".455555555554.",".4555AA555554.",".455AAAAA5554.","4555AAAAA55554","45555555555554",".455555555554.","..4444444444..","...44444444..."],
+    bau: ["....AAAAAA....","...A666666A...","..A66666666A..","..4444444444..",".455555555554.","45555555555554","4555AAAAAA5554","4555A66666A5554","4555A66666A5554","4555A66666A5554","4555AAAAAA5554","45555555555554",".444444444444.","..4444444444..","...44444444...","....444444...."]
+  };
+  var PIXEL_COR = { '0': 0, '1': 1, '2': 2, '3': 3, '4': 4, '5': 5, '6': 6, '7': 7, '8': 8, '9': 9, A: 10, B: 11, C: 12, D: 13, E: 14, F: 15 };
+  function pixelArt(g, nome, x, y, w, h) {
+    var mapa = PIXEL[nome]; if (!mapa) return false;
+    g.save(); g.imageSmoothingEnabled = false;
+    for (var j = 0; j < mapa.length; j++) for (var i = 0; i < mapa[j].length; i++) {
+      var c = mapa[j][i]; if (c === '.' || c === ' ') continue;
+      g.fillStyle = PAL[PIXEL_COR[c]];
+      var x0 = Math.floor(x + i * w / mapa[j].length), x1 = Math.ceil(x + (i + 1) * w / mapa[j].length);
+      var y0 = Math.floor(y + j * h / mapa.length), y1 = Math.ceil(y + (j + 1) * h / mapa.length);
+      g.fillRect(x0, y0, x1 - x0, y1 - y0);
+    }
+    g.restore(); return true;
   }
-  /** moeda ilustrada em vetor; o desenho antigo fica como fallback enquanto o SVG carrega */
   function moeda(g, x, y, cor) {
-    if (arte(g, 'moeda', x - 1, y - 1, 10, 10)) return;
+    if (pixelArt(g, 'moeda', x - 1, y - 1, 9, 9)) return;
     ret(g, x + 1, y, 5, 7, cor); ret(g, x, y + 1, 7, 5, cor); ret(g, x + 3, y + 2, 1, 3, 1); ret(g, x + 1, y + 1, 2, 1, 7);
   }
-  /** ilustração progressiva dos pacotes, sem depender dos quadros/texturas 3D */
+  /** Pacotes da Loja: punhado, saco e baú desenhados em pixels da paleta PICO-8. */
   function sacoMoedas(g, tipo, cx, cy, tamanho) {
-    var a = ARTES[tipo] ? tipo : 'punhado', w = tamanho, h = tamanho * 0.94;
-    if (arte(g, a, cx - w / 2, cy - h / 2, w, h)) return true;
-    quadro(g, 'saco', cx, cy + h * 0.28); return false;
+    var nome = tipo === 'saco' || tipo === 'bau' ? tipo : 'punhado', w = tamanho, h = tamanho * 0.94;
+    return pixelArt(g, nome, cx - w / 2, cy - h / 2, w, h);
   }
   /** O CARTÃO DO JOGO, o mesmo das lições do treino, para TODO quadro novo: contorno preto, fio lilás, azul-noite, etiqueta chapada
    *  colada no canto e, do outro lado, o contador. o: { cor, letra: da etiqueta; canto: texto; moedas: [[quanto, cor, antes], ...] } */

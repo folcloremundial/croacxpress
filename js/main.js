@@ -1559,17 +1559,48 @@ function cameraCasa(dt) {
 function renderizarPrevia() {
   const g = uniformes.grade.value, linhas = [g.x, g.y];
   const P = est.painel, r = P?.recorte, it = P?.itens[P.sel];
-  if (!r || (est.titulo && !P.daPausa) || !it?.id || it.arte || it.desenho || it.geo === null) return;   // it.arte e it.desenho: figura pintada, a própria interface desenha
-  casa.previa.limpar(); let volta = null, sai = null; if (it.viva) { sai = vizinhos.naVitrine(it.viva, casa.previa, est.t); } else if (it.casa) casa.previa.mostrarCasa(it.casa, P.dentro, est.t); else if (P.vitrine) volta = P.vitrine(it); else if (it.geo) casa.previa.mostrarGeo(it.id, it.geo, est.t); else casa.previa.mostrar(it.id, est.t); g.x = g.y = 0;   // vitrine: sempre com a luz do dia
-  const real = sapo.ensaiando ?? 0, salto = real ? 0 : P.altura?.() ?? 0, kx = tela.fator / tela.f3, H = tela.alt3 / kx, jan = [r.x * kx, (H - r.y - r.h) * kx, r.w * kx, r.h * kx].map(Math.round); renderer.setScissorTest(true); renderer.setScissor(...jan); renderer.setViewport(...jan);   // da grade da interface para a do 3D
-  casa.previa.camera.aspect = 1; casa.previa.camera.updateProjectionMatrix();
-  if (volta) {   // guarda-roupa: o próprio sapo sobe na vitrine por um quadro e volta para o lugar
-    const c = sapo.corpo, pai = c.parent, pn = pai.getObjectByName('pernasSapo'), pp = pn?.parent, ca = uniformes.corteAgua.value, ch = sapo.chapeu; uniformes.corteAgua.value = -999; sapo.vestir(it.fant || it.skin || it.folha && est.fantasia ? null : it.folha ? ch : it.chapeu); casa.previa.malha.visible = false; casa.previa.cena.add(c); if (pn) casa.previa.cena.add(pn);
-    { const a = sapo.rumo + 0.5 + Math.sin(est.t * 0.6) * 1.1, m = sapo.marcha, v = casa.previa.camera, my = m.y - real * 0.22, ab = divertido.especiais.estado(it.skin)?.abre ?? 0, d = 3 + (it.folha ? 1.5 : 0) + (it.skin === 'dragao' ? 2 : 1) * ab * ab * (3 - 2 * ab) + (it.skin === 'dragao' ? 0 : 1.1 * real), fo = it.folha ? 0.42 : 0; v.position.set(m.x + Math.sin(a) * d, my + 0.4 * d - salto, m.z + Math.cos(a) * d); v.lookAt(m.x, my + 0.27 + fo + 0.03 * d * ab - salto, m.z); casa.previa.sobBicho(m.x, sapo.chaoY - salto + 0.01, m.z); }   // as pernas ficam presas no chão do mundo: quem gira é a câmera
-    renderer.render(casa.previa.cena, casa.previa.camera); pai.add(c); if (pn) pp.add(pn); uniformes.corteAgua.value = ca; casa.previa.malha.visible = true; volta(); sapo.vestir(ch);
-  } else renderer.render(casa.previa.cena, casa.previa.camera);
-  sai?.();
-  renderer.setScissorTest(false); renderer.setViewport(0, 0, tela.larg3, tela.alt3); [g.x, g.y] = linhas;
+  if (!r || (est.titulo && !P.daPausa) || !it?.id || it.arte || it.desenho || it.geo === null) return;
+  casa.previa.limpar();
+  let volta = null, sai = null, corpo = null, pai = null, pernas = null, paiPernas = null;
+  const corte = uniformes.corteAgua.value, chapeu = sapo.chapeu, malhaVisivel = casa.previa.malha.visible;
+  try {
+    if (it.viva) sai = vizinhos.naVitrine(it.viva, casa.previa, est.t);
+    else if (it.casa) casa.previa.mostrarCasa(it.casa, P.dentro, est.t);
+    else if (P.vitrine) volta = P.vitrine(it);
+    else if (it.geo) casa.previa.mostrarGeo(it.id, it.geo, est.t);
+    else casa.previa.mostrar(it.id, est.t);
+    g.x = g.y = 0;
+    const real = sapo.ensaiando ?? 0, salto = real ? 0 : P.altura?.() ?? 0;
+    const kx = tela.fator / tela.f3, H = tela.alt3 / kx;
+    const jan = [r.x * kx, (H - r.y - r.h) * kx, r.w * kx, r.h * kx].map(Math.round);
+    renderer.setScissorTest(true); renderer.setScissor(...jan); renderer.setViewport(...jan);
+    casa.previa.camera.aspect = 1; casa.previa.camera.updateProjectionMatrix();
+    if (volta) {
+      corpo = sapo.corpo; pai = corpo.parent; pernas = pai?.getObjectByName('pernasSapo') ?? null; paiPernas = pernas?.parent ?? null;
+      const marcha = sapo.marcha, ab = divertido.especiais.estado(it.skin)?.abre ?? 0;
+      const d = 3 + (it.folha ? 1.5 : 0) + (it.skin === 'dragao' ? 2 : 1) * ab * ab * (3 - 2 * ab) + (it.skin === 'dragao' ? 0 : 1.1 * real);
+      const fo = it.folha ? 0.42 : 0, alvo = corpo.getWorldPosition(new THREE.Vector3());
+      uniformes.corteAgua.value = -999;
+      sapo.vestir(it.fant || it.skin || it.folha && est.fantasia ? null : it.folha ? chapeu : it.chapeu);
+      corpo.visible = true; casa.previa.malha.visible = false;
+      casa.previa.cena.add(corpo); if (pernas) casa.previa.cena.add(pernas);
+      const a = sapo.rumo + 0.5 + Math.sin(est.t * 0.6) * 1.1, my = alvo.y - real * 0.22 - salto;
+      casa.previa.camera.position.set(alvo.x + Math.sin(a) * d, my + 0.4 * d, alvo.z + Math.cos(a) * d);
+      casa.previa.camera.lookAt(alvo.x, my + 0.27 + fo + 0.03 * d * ab * (3 - 2 * ab), alvo.z);
+      casa.previa.sobBicho(marcha.x, sapo.chaoY - salto + 0.01, marcha.z);
+    }
+    renderer.render(casa.previa.cena, casa.previa.camera);
+  } catch (erro) {
+    console.warn('[Loja do Brejo] Não foi possível renderizar a prévia 3D:', erro);
+  } finally {
+    if (corpo && pai && corpo.parent !== pai) pai.add(corpo);
+    if (pernas && paiPernas && pernas.parent !== paiPernas) paiPernas.add(pernas);
+    uniformes.corteAgua.value = corte; casa.previa.malha.visible = malhaVisivel;
+    if (volta) { try { volta(); } catch (erro) { console.warn('[Loja do Brejo] Falha ao restaurar a aparência:', erro); } }
+    if (corpo) sapo.vestir(chapeu);
+    sai?.(); renderer.setScissorTest(false); renderer.setViewport(0, 0, tela.larg3, tela.alt3);
+    [g.x, g.y] = linhas;
+  }
 }
 
 /** céu e clima: o relógio do dia corre em todo lugar menos no treino e na pausa; o céu, a luz e a névoa só valem no vale aberto */
