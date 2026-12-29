@@ -22,7 +22,7 @@ esta pasta é a do site público.
 - `js/aneis.js`: anéis e esteira do sapo na água (o desenho é do shader da água, em `js/material.js`).
 - `js/integridade.js`: assina o progresso salvo e recusa save editado. Teste: `node tools/sapo/testar-seguranca.mjs`.
 - `js/legal.js`: Termos de Uso e Política de Privacidade. `js/trava.js`: trava parental e loja de exemplo, só no teste. Teste: `node tools/sapo/testar-legal.mjs`.
-- `js/salvo.js`: lê saves de versões antigas (corações em `vida`, verde do Vale em `vidaVale`). Teste: `node tools/sapo/salvo.mjs sapo`.
+- `js/salvo.js`: lê saves de versões antigas (corações em `vida`, verde do Vale em `vidaVale`). Teste: `node tools/sapo/salvo.mjs .`.
 - `js/mundo.js`: chão, céu, árvores, moitas, samambaias, pedras, seixos, capim, flores, taboas, vitórias-régias,
   cogumelos-trampolim, casas e caixas de correio, gotas escondidas e o presente da coroa no topo.
 - `js/sapo.js`: sapo com pele na GPU, pulo sincronizado com a animação, nado, pouso em vitória-régia e cogumelo.
@@ -66,6 +66,7 @@ esta pasta é a do site público.
   Só responde pelos arquivos da lista: `/api` (Stripe, Mercado Pago, nuvem) e o Google passam direto pela rede. A versão nova é baixada com o jogo
   aberto e assume na abertura seguinte. Capítulos 1 e 2 são guardados sempre; 3 a 6, com o Passe Completo ou depois de baixados.
 - `js/offline.js` é o lado da página: registro, troca de versão na abertura e OPÇÕES > INSTALAR O JOGO (só aparece quando o navegador deixa).
-- `npm run portal` monta `dist-portal/` e `croacxpress-portal.zip` para o itch.io, Game Jolt e Newgrounds: sem AdSense, compra, nuvem nem service worker.
+- `npm run portal` monta `dist-portal/` e `croacxpress-itch.zip` para o itch.io, Game Jolt e Newgrounds: sem AdSense, compra, nuvem nem service worker.
   Esses botões levam ao site oficial. Portal novo: o domínio que serve o jogo entra em `src/config/officialLinks.js` (`__PORTAL__`).
+- O workflow `.github/workflows/build-itch.yml` roda em cada push para `main` e também pode ser disparado manualmente em Actions. Ele instala dependências, executa `npm run build` e `npm run portal`, publica `croacxpress-itch.zip` como artifact e anexa o mesmo arquivo a uma GitHub Release.
 - Conferir: `tools/sapo/testar-offline.mjs [gratis | passe | versao | portal]` e `tools/sapo/estresse.mjs` (celular fraco, processador 4 vezes mais lento).
