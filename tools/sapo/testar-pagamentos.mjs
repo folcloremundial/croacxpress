@@ -1,6 +1,6 @@
-// A Loja do Brejo de ponta a ponta: preços, cupom único, moedas entregues uma vez só, devolução e o jogo pronto (sapo/dist) comprando de verdade.
+// A Loja do Brejo de ponta a ponta: preços, cupom único, moedas entregues uma vez só, devolução e o jogo pronto (dist) comprando de verdade.
 // Stripe e Mercado Pago são de mentira; o caderno é um Redis de verdade, para as travas serem as de verdade.
-//   STRIPE_SECRET_KEY=sk_test_de_mentira npm --prefix sapo run build && node tools/sapo/testar-pagamentos.mjs [partes: api,jogo] [pasta das fotos]
+//   STRIPE_SECRET_KEY=sk_test_de_mentira npm run build && node tools/sapo/testar-pagamentos.mjs [partes: api,jogo] [pasta das fotos]
 import http from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { mkdirSync } from 'node:fs';
@@ -9,7 +9,7 @@ import { createRequire } from 'node:module';
 import { createHmac } from 'node:crypto';
 import { ligarCaderno } from './caderno-de-verdade.mjs';
 const { chromium } = createRequire(import.meta.url)('playwright');
-const [quais = 'api,jogo', FOTOS] = process.argv.slice(2), raiz = new URL('../../sapo', import.meta.url).pathname; if (FOTOS) mkdirSync(FOTOS, { recursive: true });
+const [quais = 'api,jogo', FOTOS] = process.argv.slice(2), raiz = new URL('../..', import.meta.url).pathname; if (FOTOS) mkdirSync(FOTOS, { recursive: true });
 let falhas = 0; const ok = (n, v, x = '') => { if (!v) falhas++; console.log(v ? 'ok    ' : 'FALHOU', n, v || x === '' ? '' : JSON.stringify(x)); };
 
 Object.assign(process.env, { STRIPE_SECRET_KEY: 'sk_test_de_mentira', MERCADOPAGO_ACCESS_TOKEN: 'TEST-token-de-mentira', MERCADOPAGO_WEBHOOK_SECRET: 'segredo-mp', STORAGE_KV_REST_API_URL: 'https://caderno.test', STORAGE_KV_REST_API_TOKEN: 'token-de-mentira', VIP_EMAILS: 'vip@brejo.com' });
@@ -38,8 +38,8 @@ globalThis.fetch = async (u, o) => {
 };
 const paga = (id) => (S.has(id) ? Object.assign(S.get(id), { status: 'complete', payment_status: 'paid' }) : Object.assign(O.get(id), { status: 'processed', status_detail: 'accredited', total_paid_amount: O.get(id).total_amount }));
 const devolve = (id) => { if (S.has(id)) S.get(id).payment_intent.latest_charge.refunded = true; else Object.assign(O.get(id), { status: 'refunded', status_detail: 'refunded' }); };
-const API = {}; for (const r of ['create-checkout', 'verify-purchase', 'loja', 'mercadopago/checkout', 'mercadopago/verify', 'mercadopago/webhook']) API[r] = await import(`../../sapo/api/${r}.js`);
-const { PRODUTOS, valorCerto } = await import('../../sapo/api/_catalogo.js'), { contaDe } = await import('../../sapo/api/_loja.js'), { chavePublica } = await import('../../sapo/api/_selo.js'), C = await import('../../sapo/src/config/loja.js'), { SKINS } = await import('../../sapo/js/catalogo.js');
+const API = {}; for (const r of ['create-checkout', 'verify-purchase', 'loja', 'mercadopago/checkout', 'mercadopago/verify', 'mercadopago/webhook']) API[r] = await import(`../../api/${r}.js`);
+const { PRODUTOS, valorCerto } = await import('../../api/_catalogo.js'), { contaDe } = await import('../../api/_loja.js'), { chavePublica } = await import('../../api/_selo.js'), C = await import('../../src/config/loja.js'), { SKINS } = await import('../../js/catalogo.js');
 const erroReal = console.error; console.error = () => {};
 const cab = Object.fromEntries(JSON.parse(await readFile(`${raiz}/vercel.json`, 'utf8')).headers[0].headers.map((h) => [h.key, h.value])); cab['Content-Security-Policy'] = cab['Content-Security-Policy'].replace('; upgrade-insecure-requests', '');
 const TIPO = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.mp3': 'audio/mpeg' }; let ip = 0; const pedidos = [];
