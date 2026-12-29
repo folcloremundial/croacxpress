@@ -6,23 +6,21 @@ import { VOZ_SKIN } from './vozes-skin.js';
 import { FANTASIAS } from './fantasias.js';
 import { FAIXAS, EFEITOS, RECEITAS, MORADIAS, PLANADORES, daFaixa } from './catalogo.js';
 import { SKINS, saldo, conquistar, temCasa, conquistarCasa, temFolha, conquistarFolha } from './economia.js';
-import { OFICIAL } from '../src/config/officialLinks.js';
-const PORTAL = typeof __PORTAL__ !== 'undefined' && __PORTAL__;
 
 const frase1 = (s) => s.match(/^.*?[.!?]+/)?.[0] ?? s;   // a primeira frase
 const AGACHA = 0.17, VOO = 0.8, POUSO = 0.3, SALTO = AGACHA + VOO + POUSO, ALTO = 0.6;   // o pulo de mostra: segundos de cada fase e altura (m)
 export function abrirLoja(L) {
   const { est, som, reais: V } = L, P = { titulo: 'LOJA DO BREJO', loja: true, aba: 'simples', sel: 0, certeza: null, salto: -9, dentro: false }, t = () => est.t;
-  P.abas = [...Object.entries(FAIXAS).map(([id, f]) => ({ id, nome: ({ simples: 'COMUNS', elaborada: 'RARAS', completa: 'ESPECIAIS', mitica: 'MÍTICAS' })[id] ?? f.nome, cor: f.cor })), { id: 'folhas', nome: 'FOLHAS', cor: 3 }, { id: 'casas', nome: 'CASAS', cor: 9 }, ...(V ? [{ id: 'moedas', nome: 'PACOTES', cor: 7 }] : [])];
+  P.abas = [...Object.entries(FAIXAS).map(([id, f]) => ({ id, nome: f.nome, cor: f.cor })), { id: 'folhas', nome: 'FOLHAS', cor: 3 }, { id: 'casas', nome: 'CASAS', cor: 9 }, ...(V ? [{ id: 'moedas', nome: 'PACOTES', cor: 7 }] : [])];
   // cada prateleira vira a mesma lista: nome, preço, dela, em uso, comprar e usar. Skin e casa seguem o mesmo caminho daqui para baixo
   const deSkin = (id) => ({ id: 's-' + id, skin: id, nome: FANTASIAS[id].nome, custo: SKINS[id]?.moedas ?? 0, dela: () => !!est.skins?.[id], uso: () => est.fantasia === id, comprar: () => conquistar(est, id), usar: (r) => L.vestir(r ? id : null), rot: ['VESTIR', 'TIRAR', 'VESTINDO'], frase: `${FANTASIAS[id].nome} É SUA!`, direto: V?.direto[id], pedido: id });
   const deCasa = (id) => ({ id: 'casa-' + id, casa: id, nome: MORADIAS[id].nome, custo: MORADIAS[id].moedas, dela: () => temCasa(est, id), uso: () => (est.moradia ?? 'pedra') === id, comprar: () => conquistarCasa(est, id), usar: () => L.morar(id), rot: ['MORAR AQUI', 'VOCÊ MORA AQUI', 'MORANDO'], frase: 'CASA NOVA! OS MÓVEIS JÁ FORAM NA FRENTE.' });
   const deFolha = (id) => ({ id: 'p-' + id, folha: id, nome: PLANADORES[id].nome, custo: PLANADORES[id].moedas, dela: () => temFolha(est, id), uso: () => (est.folha ?? 'taioba') === id, comprar: () => conquistarFolha(est, id), usar: (r) => { L.folhear(r ? id : 'taioba'); L.salvar(); }, rot: ['LEVAR ESTA', 'VOCÊ LEVA ESTA', 'LEVANDO'], frase: `${PLANADORES[id].nome} É SUA!` });
   P.montar = () => (P.aba === 'folhas' ? Object.keys(PLANADORES).map(deFolha) : P.aba === 'casas' ? Object.keys(MORADIAS).map(deCasa) : V && P.aba === 'moedas' ? V.pacotes().map((p) => ({ id: p.id, pacote: p, nome: p.nome, desenho: true, dela: p.dela })) : daFaixa(P.aba).map(deSkin));
-  P.itens = P.montar();   // a primeira abertura já precisa da lista, mesmo sem trocar de aba
+  P.itens = P.montar();   // mantém a lista pronta na primeira abertura e após migração do save
   P.vitrine = (it) => { if (it.folha) return L.mostrarFolha(it.folha); if (!it.skin) return null; L.aparencia(it.skin); return () => L.aparencia(est.fantasia); };
   P.escolher = () => { P.certeza = null; P.salto = -9; P.coaxoT = -9; };
-  P.irPara = (aba) => { P.aba = aba; P.sel = 0; P.escolher(); P.itens = P.montar() ?? []; };
+  P.irPara = (aba) => { P.aba = aba; P.sel = 0; P.escolher(); P.itens = P.montar(); };
   /** o pulo da vitrine: agacha, voa e pousa, com a animação do jogo e a acrobacia da skin (sapo.ensaio). null = parado */
   P.ensaio = () => { const d = t() - P.salto; if (d < 0 || d >= SALTO) return null; if (d < AGACHA) return { estado: 'agacha', t: Math.min(0.13, d), alto: 0, vy: 0, vy0: 1 }; if (d >= AGACHA + VOO) return { estado: 'pouso', t: (d - AGACHA - VOO) * 0.73, alto: 0, vy: 0, vy0: 1 }; const u = (d - AGACHA) / VOO; return { estado: 'ar', t: d - AGACHA, alto: 4 * ALTO * u * (1 - u), vy: 5 * (1 - 2 * u), vy0: 5 }; };
   P.altura = () => P.ensaio()?.alto ?? 0;
@@ -48,16 +46,10 @@ export function abrirLoja(L) {
   P.desenha = (g, W, H, zonas) => {
     P.itens = Array.isArray(P.itens) ? P.itens : (Array.isArray(P.montar?.()) ? P.montar() : []);
     P.sel = Math.max(0, Math.min(P.sel, P.itens.length - 1)); const D = L.papel, it = P.itens[P.sel]; if (it?.skin) som.prepararVoz(it.skin); const antes = D.temaAtual(); D.tema(it.skin ? RECEITAS[it.skin]?.tema ?? null : antes);
-    const x0 = 6, y0 = 6, w = W - 12, h = H - 12, T = (s, x, y, c) => D.texto(g, s, x, y, c), larg = (s) => D.medir(s), aba = P.abas.find((a) => a.id === P.aba), faixa = it.skin ? SKINS[it.skin]?.faixa : null;
+    const x0 = 6, y0 = 6, w = W - 12, h = H - 12, T = (s, x, y, c) => D.texto(g, s, x, y, c), larg = (s) => D.medir(s), aba = P.abas.find((a) => a.id === P.aba);
     // as duas carteiras no canto: ganhas (amarela) e de pacote (azul, só quando existe)
     D.cartao(g, x0, y0, w, h, P.titulo, { moedas: [[saldo(est, 'jogo'), 10], ...(est.moedasP > 0 ? [[est.moedasP, 12, 'PACOTE ']] : [])] });
-    const botao = (rot, bx, by, bw, c, f, liga = true) => {
-      const pulso = liga && (c === 14 || c === 11) ? Math.max(0, Math.sin(t() * 3.2)) * 0.45 : 0;
-      D.bloco(g, bx, by - pulso, bw, 17, liga ? c : 5);
-      if (liga) { g.save(); g.globalAlpha = 0.2 + pulso * 0.25; g.fillStyle = '#ffffff'; g.fillRect(bx + 2, by + 1 - pulso, Math.max(0, bw - 4), 1); g.restore(); }
-      T(rot, Math.round(bx + (bw - larg(rot)) / 2), by + 4 - pulso, liga ? 1 : 6);
-      zonas.push({ tipo: 'f', f: liga ? f : () => {}, x: bx, y: by - 1, w: bw, h: 19 });
-    };
+    const botao = (rot, bx, by, bw, c, f, liga = true) => { D.bloco(g, bx, by, bw, 17, liga ? c : 5); T(rot, Math.round(bx + (bw - larg(rot)) / 2), by + 4, liga ? 1 : 6); zonas.push({ tipo: 'f', f: liga ? f : () => {}, x: bx, y: by - 1, w: bw, h: 19 }); };
     // prateleiras
     const na = P.abas.length, vao = 3, wa = Math.floor((w - 10 - vao * (na - 1)) / na), ya = y0 + 15;
     P.abas.forEach((a, i) => { const bx = x0 + 5 + i * (wa + vao), sel = a.id === P.aba; if (sel) D.bloco(g, bx, ya, wa, 16, a.cor); else { D.ret(g, bx, ya + 1, wa, 14, 0); D.ret(g, bx, ya + 14, wa, 1, a.cor); } T(a.nome, Math.round(bx + (wa - larg(a.nome)) / 2), ya + (sel ? 3 : 5), sel ? 1 : a.cor); zonas.push({ tipo: 'f', aba: a.id, f: () => { som.toque(); P.irPara(a.id); }, x: bx, y: ya - 1, w: wa, h: 19 }); });
@@ -65,16 +57,6 @@ export function abrirLoja(L) {
     const topo = y0 + 34, ps = Math.min(h - 62, Math.round(w * 0.36)), px = x0 + 5, py = topo + 2, cw = ps + 9; D.risco(g, x0 + 1, topo, w - 2); D.coluna(g, x0 + cw, topo, h - 35); D.risco(g, x0 + 1, py + ps + 1, cw - 1);
     P.recorte = { x: px, y: py, w: ps, h: ps }; const bw = Math.floor((ps - 5) / 2), yv = py + ps + 5;
     if (!it.pacote) g.clearRect(px, py, ps, ps);
-    if (it.skin || it.pacote?.moedas) {
-      const pal = { simples: ['#173f39', '#c6f3a4', '#55b985'], elaborada: ['#172b52', '#d7e2ff', '#6497ee'], completa: ['#45234e', '#ffd7ee', '#d36ca8'], mitica: ['#241746', '#ffe7a0', '#a77af2'] }[faixa] ?? ['#172b52', '#d7e2ff', '#6497ee'];
-      const grad = g.createLinearGradient(px, py, px + ps, py + ps); grad.addColorStop(0, pal[0]); grad.addColorStop(0.55, pal[1]); grad.addColorStop(1, pal[0]);
-      g.save(); g.fillStyle = grad; g.fillRect(px, py, ps, ps); g.strokeStyle = pal[2]; g.lineWidth = faixa === 'mitica' ? 3 : 2; g.strokeRect(px + 1, py + 1, ps - 2, ps - 2); g.restore();
-      const rot = faixa ? ({ simples: 'COMUM', elaborada: 'RARO', completa: 'ESPECIAL', mitica: 'MÍTICA' })[faixa] : it.pacote?.bonus ? `+${it.pacote.bonus}% BÔNUS` : 'MOEDAS DO BREJO';
-      const tw = Math.min(ps - 16, larg(rot) + 10), tg = g.createLinearGradient(px, py, px + tw, py + 12);
-      if (faixa === 'mitica') { tg.addColorStop(0, '#fff0a5'); tg.addColorStop(0.5, '#b78cff'); tg.addColorStop(1, '#5d3b9e'); }
-      else { tg.addColorStop(0, pal[2]); tg.addColorStop(1, pal[0]); }
-      g.fillStyle = tg; g.fillRect(px + 7, py + 7, tw, 13); D.centro(g, rot, px + 7 + tw / 2, py + 10, 1);
-    }
     if (it.casa) { botao('POR FORA', px, yv, bw, P.dentro ? 13 : 12, () => { som.toque(); P.dentro = false; }); botao('POR DENTRO', px + bw + 5, yv, bw, P.dentro ? 12 : 13, () => { som.toque(); P.dentro = true; }); }
     else if (it.skin) {
       const al = P.altura(), u = (t() - P.salto) / SALTO, chao = Math.round(py + ps * 0.7);
@@ -100,10 +82,10 @@ export function abrirLoja(L) {
     const linha = (r, s, c) => { if (y + 7 > fimInfo) return; const cor = it.skin && RECEITAS[it.skin]?.tema ? 10 : c; T(r, lx + 2, y, cor); D.quebrar(s, lw - larg(r) - 8).slice(0, Math.min(2, 1 + Math.floor((fimInfo - y - 9) / 8))).forEach((l, i) => { if (i) y += 8; T(l, lx + 6 + larg(r), y, 7); }); y += 9; };
     if (it.pacote) {
       const q = it.pacote, meu = it.dela?.();
-      if (q.moedas) { linha('BÔNUS', q.bonus ? `+${q.bonus}% SOBRE O PUNHADO` : 'PACOTE DE ENTRADA', 10); linha('PAGA', 'SKINS, CASAS E MÓVEIS', 12); linha('NÃO PAGA', 'COMIDA, INGREDIENTE NEM ISCA: ISSO É SÓ COM MOEDA GANHA JOGANDO', 14); }
+      if (q.moedas) { linha('PAGA', 'SKINS, CASAS E MÓVEIS', 12); linha('NÃO PAGA', 'COMIDA, INGREDIENTE NEM ISCA: ISSO É SÓ COM MOEDA GANHA JOGANDO', 14); }
       else if (q.id === 'pass_complete') { linha('ABRE', 'OS CAPÍTULOS 3 A 6', 10); linha('E MAIS', '0% DE ANÚNCIOS', 12); }
       else { linha('MENUS', '0% DE ANÚNCIOS PARA SEMPRE', 12); linha('CUPOM', V.cupom() ? 'O SEU DE 50% ESTÁ PRONTO: ESCOLHA A PRÓXIMA COMPRA' : 'LIBERA UM ÚNICO, DE 50%, PARA A PRÓXIMA COMPRA', 14); }
-      botao(meu ? 'JÁ É SEU' : `COMPRAR ${V.preco(q.centavos)}`, lx, yb, lw, meu ? 11 : 14, () => pedir(q), !meu); botao('JÁ COMPREI', lx, yb + 21, Math.min(80, lw - larg('FECHAR') - 21), 6, () => { som.toque(); V.recuperar(); });
+      botao(meu ? 'JÁ É SEU' : `${V.preco(q.centavos)} - CHAMAR UM ADULTO`, lx, yb, lw, meu ? 11 : 14, () => pedir(q), !meu); botao('JÁ COMPREI', lx, yb + 21, Math.min(80, lw - larg('FECHAR') - 21), 6, () => { som.toque(); V.recuperar(); });
     } else {
       const custo = it.custo, tem = saldo(est, 'enfeite'), falta = Math.max(0, custo - tem), meu = it.dela();
       if (it.casa) { const m = MORADIAS[it.casa]; linha('SOBRE', m.frase, 14); linha('MUDA', 'A CASA POR FORA E POR DENTRO', 12); linha('FICA', 'CADA MÓVEL NO SEU LUGAR', 11); }
@@ -115,7 +97,7 @@ export function abrirLoja(L) {
         const by = yb - 12, k = Math.min(1, tem / custo); D.ret(g, lx, by - 2, lw, 11, 0); D.ret(g, lx + 1, by - 1, Math.floor((lw - 2) * k), 9, falta ? 9 : 11); const s = falta ? `VOCÊ TEM ${tem}. FALTAM ${falta}` : 'DÁ PRA CONQUISTAR!'; D.centro(g, s, lx + lw / 2, by + 1, 7, { contorno: 0 });
         const direto = it.direto, meio = direto ? Math.floor((lw - 5) / 2) : lw;
         botao(falta ? (direto ? `CONQUISTAR: ${custo}` : 'JOGANDO, VOCÊ CHEGA LÁ') : P.certeza === it.id ? `GASTAR ${custo}? SIM!` : `CONQUISTAR: ${custo}`, lx, yb, meio, P.certeza === it.id ? 10 : 11, () => comprar(it), !falta);
-        if (direto) botao(`COMPRAR ${V.preco(direto)}`, lx + meio + 5, yb, lw - meio - 5, 14, () => pedir({ id: `skin_${it.pedido}`, nome: it.nome, centavos: direto }));
+        if (direto) botao(`${V.preco(direto)} - ADULTO`, lx + meio + 5, yb, lw - meio - 5, 14, () => pedir({ id: `skin_${it.pedido}`, nome: it.nome, centavos: direto }));
         const pac = V?.pacotePara(it.pedido, falta), wf = larg('FECHAR') + 16; if (pac) botao(`COMPLETAR: ${pac.moedas} POR ${V.preco(pac.centavos)}`, lx, yb + 21, lw - wf - 5, 12, () => pedir(pac));
       }
     }
