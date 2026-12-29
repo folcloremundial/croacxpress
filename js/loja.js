@@ -6,6 +6,8 @@ import { VOZ_SKIN } from './vozes-skin.js';
 import { FANTASIAS } from './fantasias.js';
 import { FAIXAS, EFEITOS, RECEITAS, MORADIAS, PLANADORES, daFaixa } from './catalogo.js';
 import { SKINS, saldo, conquistar, temCasa, conquistarCasa, temFolha, conquistarFolha } from './economia.js';
+import { OFICIAL } from '../src/config/officialLinks.js';
+const PORTAL = typeof __PORTAL__ !== 'undefined' && __PORTAL__;
 
 const frase1 = (s) => s.match(/^.*?[.!?]+/)?.[0] ?? s;   // a primeira frase
 const AGACHA = 0.17, VOO = 0.8, POUSO = 0.3, SALTO = AGACHA + VOO + POUSO, ALTO = 0.6;   // o pulo de mostra: segundos de cada fase e altura (m)
@@ -44,7 +46,7 @@ export function abrirLoja(L) {
     P.certeza = null; if (!it.comprar()) return; L.salvar(); festa(it);
   };
   P.desenha = (g, W, H, zonas) => {
-    P.itens = Array.isArray(P.itens) ? P.itens : (Array.isArray(P.montar?.()) ? P.montar() : []);
+    if (!Array.isArray(P.itens)) { const lista = P.montar?.(); P.itens = Array.isArray(lista) ? lista : []; }
     P.sel = Math.max(0, Math.min(P.sel, P.itens.length - 1)); const D = L.papel, it = P.itens[P.sel]; if (it?.skin) som.prepararVoz(it.skin); const antes = D.temaAtual(); D.tema(it.skin ? RECEITAS[it.skin]?.tema ?? null : antes);
     const x0 = 6, y0 = 6, w = W - 12, h = H - 12, T = (s, x, y, c) => D.texto(g, s, x, y, c), larg = (s) => D.medir(s), aba = P.abas.find((a) => a.id === P.aba);
     // as duas carteiras no canto: ganhas (amarela) e de pacote (azul, só quando existe)
