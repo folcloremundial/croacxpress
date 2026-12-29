@@ -86,7 +86,7 @@ export function abrirLoja(L) {
       const cx = px + ps / 2, chao = Math.round(py + ps * 0.72), passe = it.pacote.id === 'pass_complete', nome = passe ? ['CAPÍTULOS', '3, 4, 5 E 6'] : ['SEM', 'ANÚNCIOS'], lp = Math.min(ps - 12, 92); D.quadro(g, 'campo', cx, chao); D.ret(g, cx - 3, chao - 34, 6, 34, 0); D.ret(g, cx - 2, chao - 34, 2, 34, 4); D.ret(g, cx, chao - 34, 2, 34, 2);
       D.bloco(g, Math.round(cx - lp / 2), chao - 58, lp, 28, passe ? 10 : 12); nome.forEach((s, k) => T(s, Math.round(cx - larg(s) / 2), chao - 54 + k * 9, 1)); T('PAGA UMA VEZ SÓ', px + 1, yv + 4, 7);
     } else {
-      const tipo = it.pacote.moedas <= 650 ? 'punhado' : it.pacote.moedas <= 1400 ? 'saco' : 'bau', chao = Math.round(py + ps * 0.58); D.sacoMoedas(g, tipo, px + ps / 2, chao, Math.min(ps * 0.88, 190));
+      const n = it.pacote.moedas / 250, chao = Math.round(py + ps * 0.62); D.quadro(g, 'campo', px + ps / 2, chao); D.quadro(g, 'saco', px + ps / 2 - 30, chao); for (let k = 0; k < n; k++) D.quadro(g, 'moeda' + (Math.floor(t() * 9) + k * 3) % 8, px + ps / 2 - 6 + (k % 3) * 20, chao - 10 - (k / 3 | 0) * 22 - Math.round(Math.abs(Math.sin(t() * 2 + k)) * 4));
       T(`${it.pacote.moedas} MOEDAS`, px + 1, yv + 4, 10);
     }
     // lista: a página é a do item escolhido
