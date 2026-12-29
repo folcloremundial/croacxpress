@@ -1,8 +1,8 @@
 // Economia, loja e skins reativas.   node tools/sapo/testar-loja.mjs [pasta] [fotos] [contas,tela,site,skins,vizinhos,fisica,memoria]
 import { mkdirSync } from 'node:fs';
 import { abrir } from './bancada.mjs';
-import * as E from '../../sapo/js/economia.js'; import { DIRETO, PACOTES, pacotePara, criarTrava } from '../../sapo/js/trava.js';
-const [raiz = 'sapo', fotos, quais = 'contas,tela,site,skins,vizinhos,fisica,memoria'] = process.argv.slice(2); if (fotos) mkdirSync(fotos, { recursive: true });
+import * as E from '../../js/economia.js'; import { DIRETO, PACOTES, pacotePara, criarTrava } from '../../js/trava.js';
+const [raiz = '.', fotos, quais = 'contas,tela,site,skins,vizinhos,fisica,memoria'] = process.argv.slice(2); if (fotos) mkdirSync(fotos, { recursive: true });
 let ruim = 0; const ok = (n, v, x = '') => { if (!v) ruim++; console.log(v ? 'ok    ' : 'FALHOU', n, x === '' ? '' : typeof x === 'string' ? x : JSON.stringify(x)); };
 const NOVAS = ['galinha', 'fantasma', 'astronauta'], quer = (p) => quais.split(',').includes(p);
 
