@@ -511,7 +511,7 @@ function fecharTrava(sim) { const p = autorizado; autorizado = null; est.titulo 
 function irMenu(n) { est.pilha.push(n); est.menu = montarMenu(n); }
 /** depois da coroação, a noite estrelada liga e desliga na pausa de qualquer mapa */
 const itemNoturno = () => (noturno?.livre() ? [{ rot: noturno.on() ? 'CORREIO NOTURNO: DESLIGAR' : 'CORREIO NOTURNO: LIGAR', cor: 12, f: () => { est.titulo = false; noturno.trocar(); } }] : []);
-const itemPasse = () => (portal ? [{ rot: 'PASSE COMPLETO — SITE OFICIAL', acao: 'passe', cor: 10, f: irAoSite }] : est.fullGameUnlocked ? [] : [{ rot: 'PASSE COMPLETO', acao: 'passe', cor: 10, f: () => { mostrarPasse(); } }]);
+const itemPasse = () => (portal ? [{ rot: 'PASSE COMPLETO — SITE OFICIAL', acao: 'passe', cor: 10, f: irAoSite }] : [{ rot: 'PASSE COMPLETO', acao: 'passe', cor: 10, f: () => { mostrarPasse(); } }]);
 function voltarMenu() { est.pilha.pop(); est.menu = montarMenu(est.pilha[est.pilha.length - 1] ?? 'principal'); est.menu.dir = -1; }
 /** IDIOMA: PT / EN. A interface e as falas trocam na hora; as placas de madeira do Pântano, que são 3D, na próxima vez que o jogo abre */
 const itemIdioma = (canto) => ({ rot: window.__idioma.botao(), acao: 'idioma', canto, f: () => { window.__idioma.trocar().then((ok) => { falaDe = null; if (est.menu) { const t0 = est.menu.t0; est.menu = montarMenu(est.menu.nome, est.menu.sel); est.menu.t0 = t0; } if (!ok) avisar('SEM INTERNET PARA TROCAR O IDIOMA. TENTE DE NOVO.', 4); }); } });
