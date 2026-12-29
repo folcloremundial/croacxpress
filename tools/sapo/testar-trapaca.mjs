@@ -1,7 +1,7 @@
-// Guarda do jogo (sapo/src/security): trapaça trava tudo, jogador honesto nunca vê a tela. Usa o build (sapo/dist) e, para os valores em memória, a versão aberta.
+// Guarda do jogo (src/security): trapaça trava tudo, jogador honesto nunca vê a tela. Usa o build (dist) e, para os valores em memória, a versão aberta.
 //   node tools/sapo/testar-trapaca.mjs [pasta das fotos]
 import http from 'node:http'; import { readFile } from 'node:fs/promises'; import { mkdirSync } from 'node:fs'; import { createRequire } from 'node:module'; import { servir } from './bancada.mjs';
-const { chromium } = createRequire(import.meta.url)('playwright'), FOTOS = process.argv[2], raiz = new URL('../../sapo', import.meta.url).pathname; if (FOTOS) mkdirSync(FOTOS, { recursive: true });
+const { chromium } = createRequire(import.meta.url)('playwright'), FOTOS = process.argv[2], raiz = new URL('../..', import.meta.url).pathname; if (FOTOS) mkdirSync(FOTOS, { recursive: true });
 let falhas = 0; const ok = (n, v, x = '') => { if (!v) falhas++; console.log(v ? 'ok    ' : 'FALHOU', n, x === '' ? '' : JSON.stringify(x)); };
 const dist = await servir(`${raiz}/dist`, false, true), aberto = await servir(raiz), b = await chromium.launch({ args: ['--host-resolver-rules=MAP sapo-copia.test 127.0.0.1'] });
 const V3 = 'correio-do-brejo-v3', V2 = 'correio-do-brejo-v2', HONESTO = { fase: 'cartas', tutFeito: 2, moedas: 137, selos: 4, skins: { galinha: 'moedas' }, vistos: { vale: true, casaDica: true, dicaSelo: true, rolou: 9 } };
