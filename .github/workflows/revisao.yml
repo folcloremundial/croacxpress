@@ -1,0 +1,127 @@
+name: Revisão automática
+
+# Em cada PR: um robô joga o treino e o começo do capítulo 1, o site de produção abre com a CSP ligada
+# e o revisor de segurança confere chaves, pagamentos, painel, CSP e dependências. Nada aqui usa IA nem chave paga.
+# O resultado vira um comentário em português no PR (atualizado a cada push). Não publica nada.
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: revisao-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  revisao:
+    name: Robô jogador e revisor de segurança
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      PLAYWRIGHT_VERSAO: 1.63.0
+    steps:
+      - name: Baixar o código
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Dependências do jogo
+        run: npm ci --no-audit --no-fund
+
+      - name: Navegador de teste (Playwright + Chromium, fora do package.json)
+        run: npm install --no-save --no-audit --no-fund playwright@${PLAYWRIGHT_VERSAO}
+
+      - name: Guardar o Chromium entre rodadas
+        id: cache-navegador
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: chromium-${{ runner.os }}-${{ env.PLAYWRIGHT_VERSAO }}
+
+      - name: Instalar o Chromium
+        if: steps.cache-navegador.outputs.cache-hit != 'true'
+        run: npx playwright install --with-deps chromium
+
+      - name: Bibliotecas do Chromium
+        if: steps.cache-navegador.outputs.cache-hit == 'true'
+        run: npx playwright install-deps chromium
+
+      - name: Construir o site de produção (dist)
+        run: npm run build
+
+      - name: Robô joga o treino e o começo do capítulo 1
+        id: jogo
+        continue-on-error: true
+        run: node tools/sapo/ci-jogar.mjs . revisao-jogo.md
+
+      - name: Site de produção abre com a CSP ligada
+        id: site
+        continue-on-error: true
+        run: node tools/sapo/ci-site.mjs dist revisao-site.png revisao-site.md
+
+      - name: Revisor de segurança
+        id: seguranca
+        continue-on-error: true
+        run: node tools/sapo/ci-seguranca.mjs --base=origin/${{ github.base_ref || 'main' }} --relatorio=revisao-seguranca.md
+
+      - name: Guardar relatórios e foto
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: revisao
+          path: |
+            revisao-*.md
+            revisao-site.png
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Resumo no PR
+        if: always()
+        uses: actions/github-script@v7
+        env:
+          JOGO: ${{ steps.jogo.outcome }}
+          SITE: ${{ steps.site.outcome }}
+          SEGURANCA: ${{ steps.seguranca.outcome }}
+        with:
+          script: |
+            const fs = require('fs');
+            // cada relatório vira uma linha; os detalhes ficam fechados e só abrem sozinhos quando aquela parte falhou
+            const ler = (f, falta) => { let t; try { t = fs.readFileSync(f, 'utf8'); } catch { return falta; } const [titulo, ...resto] = t.trim().split('\n'), nome = titulo.replace(/^#+\s*/, '');
+              return `<details${/❌/.test(nome) ? ' open' : ''}><summary><b>${nome}</b></summary>\n\n${resto.join('\n').trim()}\n\n</details>`; };
+            const r = { jogo: process.env.JOGO, site: process.env.SITE, seguranca: process.env.SEGURANCA };
+            const tudo = Object.values(r).every((v) => v === 'success');
+            const run = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
+            const MARCA = '<!-- revisao-croacxpress -->';
+            const corpo = [MARCA,
+              `## 🐸 Revisão automática: ${tudo ? '✅ pode seguir para a sua aprovação' : '❌ travou, veja abaixo'}`, '',
+              tudo ? 'O robô jogou o treino e o começo do capítulo 1 sem erro, o site de produção abriu com a CSP ligada e o revisor de segurança não achou nada grave.'
+                   : 'Alguma conferência falhou. O motivo está na linha com ❌; os outros itens continuam valendo.', '',
+              ler('revisao-jogo.md', '### Robô jogador: ❌ não chegou a gerar relatório (veja o log)\n'), '',
+              ler('revisao-site.md', '### Site de produção: ❌ não chegou a gerar relatório (veja o log)\n'), '',
+              ler('revisao-seguranca.md', '### Revisor de segurança: ❌ não chegou a gerar relatório (veja o log)\n'), '',
+              `Foto do jogo e relatórios: [rodada ${context.runNumber}](${run}) (em Artifacts). Gerado pela revisão automática, sem IA.`].join('\n');
+            fs.writeFileSync(process.env.GITHUB_STEP_SUMMARY, corpo.replace(MARCA, ''));
+            const pr = context.payload.pull_request?.number;
+            if (!pr) return;
+            const { data: lista } = await github.rest.issues.listComments({ ...context.repo, issue_number: pr, per_page: 100 });
+            const antigo = lista.find((c) => c.body?.includes(MARCA));
+            if (antigo) await github.rest.issues.updateComment({ ...context.repo, comment_id: antigo.id, body: corpo });
+            else await github.rest.issues.createComment({ ...context.repo, issue_number: pr, body: corpo });
+
+      - name: Resultado final
+        if: always()
+        run: |
+          echo "robô: ${{ steps.jogo.outcome }} | site: ${{ steps.site.outcome }} | segurança: ${{ steps.seguranca.outcome }}"
+          test "${{ steps.jogo.outcome }}" = success
+          test "${{ steps.site.outcome }}" = success
+          test "${{ steps.seguranca.outcome }}" = success
