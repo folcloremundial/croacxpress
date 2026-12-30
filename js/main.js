@@ -74,6 +74,7 @@ import { criarSom, VOZES } from './som.js';
 import { uniformes, rgb3, materialMundo } from './material.js';
 import { criarGraficos, semEstilo, liberar, gpuFraca, nomeDaGpu, PERFIS, ESTILOS } from './graficos.js';
 import { criarClima, CLIMAS, NOME_CLIMA } from './clima.js';
+import * as metrica from './metrica.js';
 await trocarVersao();
 await window.__idioma.espera; const { tr } = window.__idioma, corta = (s, n) => window.__idioma.pronto(tr(s).slice(0, n));   // em inglês, espera o dicionário (ingles.js); em português segue direto
 
@@ -358,7 +359,7 @@ Object.defineProperty(est, 'fullGameUnlocked', { enumerable: true, configurable:
 function podeEntrar() { if (est.fullGameUnlocked || est.teste) return true; mostrarPasse(); return false; }
 async function mostrarPasse(modo = 'oferta', aviso = '') {
   if (portal) return irAoSite();
-  if (telaDoPasse || guarda?.travado) return null; telaDoPasse = { aberta: true }; soltarNota(true); sapo.carga = null; salvar();
+  if (telaDoPasse || guarda?.travado) return null; telaDoPasse = { aberta: true }; soltarNota(true); sapo.carga = null; salvar(); if (modo === 'oferta') metrica.marcar('viu_passe');
   try { const m = await import('../src/passe/telaPasse.js'); telaDoPasse = m.abrirTelaPasse({ passe, renderer, tela, manchas, som, vibrar, temProgresso: !!est.c3?.fase && est.c3.fase !== 'convite', antesDeSair: salvar, aoLiberar: () => { salvar(); capitulosOffline?.(); if (est.menu) est.menu = montarMenu(est.menu.nome); }, aoFechar: () => { telaDoPasse = null; ultimo = performance.now(); acum = 0; controle.toques.length = 0; if (est.menu) est.menu = montarMenu(est.menu.nome); } }, modo, aviso); }
   catch { telaDoPasse = null; avisar('NÃO CONSEGUI ABRIR A TELA DO PASSE', 3); }
   return telaDoPasse;
@@ -404,18 +405,20 @@ async function mostrarPagar(modo, produto = null) {
 /** ao abrir o jogo: o Pix que caiu depois, a conferência do dia e o que foi devolvido */
 function conferirLoja() {
   recibos.pronto.then((caiu) => { if (caiu) acertarLoja(); });
-  recibos.emSilencio().then((L) => { if (!L.length) return; acertarLoja(); const ganhou = L.filter((f) => f.compra), foi = L.flatMap((f) => f.perdeu ?? []); if (ganhou.length && !telaDoPasse) avisar(`CHEGOU: ${ganhou.map((f) => nomeDaCompra(f.compra)).join(', ')}`, 5); else if (foi.length) avisar(`COMPRA DEVOLVIDA: ${foi.map(nomeDaCompra).join(', ')}`, 5); });
+  recibos.emSilencio().then((L) => { if (!L.length) return; acertarLoja(); const ganhou = L.filter((f) => f.compra); if (ganhou.length) comprou(ganhou[0]); const foi = L.flatMap((f) => f.perdeu ?? []); if (ganhou.length && !telaDoPasse) avisar(`CHEGOU: ${ganhou.map((f) => nomeDaCompra(f.compra)).join(', ')}`, 5); else if (foi.length) avisar(`COMPRA DEVOLVIDA: ${foi.map(nomeDaCompra).join(', ')}`, 5); });
 }
+/** contagem anônima: a compra confirmada na volta do pagamento (ou o Pix que caiu depois). Recuperar pelo e-mail em outro aparelho não conta */
+const comprou = (r) => { if (r === 'pago' || r?.compra) metrica.marcar('comprou'); return r; };
 /** voltou da Stripe com a compra no endereço: limpa o endereço e confere. Sem isso, só a conferência calada do dia */
 function conferirPasse() {
   passe.pronto.then(() => { if (est.menu && passe.completo()) est.menu = montarMenu(est.menu.nome, est.menu.sel); });
   const q = new URLSearchParams(location.search), id = q.get('session_id'), daLoja = q.get('loja') === '1' && (id || q.has('mp')); if (daLoja) q.delete('loja'); else conferirLoja();
-  if (id) { q.delete('session_id'); history.replaceState(null, '', location.pathname + (q.size ? `?${q}` : '') + location.hash); if (daLoja) mostrarPagar('espera').then((x) => x?.esperar(() => recibos.naVolta(id))); else mostrarPasse('espera').then((x) => x?.esperar(() => passe.porSessao(id))); return; }
+  if (id) { q.delete('session_id'); history.replaceState(null, '', location.pathname + (q.size ? `?${q}` : '') + location.hash); if (daLoja) mostrarPagar('espera').then((x) => x?.esperar(() => recibos.naVolta(id).then(comprou))); else mostrarPasse('espera').then((x) => x?.esperar(() => passe.porSessao(id).then(comprou))); return; }
   if (q.has('mp')) {   // voltou do Mercado Pago: o que está escrito no endereço não prova nada, só diz qual compra conferir
     const como = q.get('mp'), ordem = /^ORD[A-Z0-9]+$/.test(q.get('order_id') ?? '') ? q.get('order_id') : undefined; for (const k of ['mp', 'order_id', 'collection_id', 'collection_status', 'payment_id', 'status', 'external_reference', 'payment_type', 'merchant_order_id', 'preference_id', 'site_id', 'processing_mode', 'merchant_account_id']) q.delete(k);
-    history.replaceState(null, '', location.pathname + (q.size ? `?${q}` : '') + location.hash); if (daLoja) mostrarPagar('espera').then((x) => x?.esperar(() => recibos.naVolta(ordem))); else mostrarPasse('espera').then((x) => x?.esperar(() => passe.naVolta(ordem, como))); return;
+    history.replaceState(null, '', location.pathname + (q.size ? `?${q}` : '') + location.hash); if (daLoja) mostrarPagar('espera').then((x) => x?.esperar(() => recibos.naVolta(ordem).then(comprou))); else mostrarPasse('espera').then((x) => x?.esperar(() => passe.naVolta(ordem, como).then(comprou))); return;
   }
-  passe.emSilencio().then((r) => { if (r) { salvar(); if (est.menu) est.menu = montarMenu(est.menu.nome, est.menu.sel); } if (r === 'pago') { mostrarPasse('festa'); capitulosOffline?.(); } });
+  passe.emSilencio().then((r) => { if (r) { salvar(); if (est.menu) est.menu = montarMenu(est.menu.nome, est.menu.sel); } if (r === 'pago') { comprou(r); mostrarPasse('festa'); capitulosOffline?.(); } });
 }
 if (comGuarda) guarda = criarGuarda({ est, sapo, conferirSave: conferirSalvo, aoTravar: (tipo) => { som.pausar(true); window.__carregando?.fim(); import('../src/security/telaTrava.js').then((m) => m.mostrarTrava(tipo, { renderer, tela, manchas })); } });
 const vigia = criarVigia({ sapo, pegar: (tipo, quanto) => { if (guarda) guarda.travar(tipo); else if (TESTES) (vigia.casos ??= []).push({ tipo, quanto, zona: est.zona, estado: sapo.estado, de: vigia.de && { ...vigia.de }, x: sapo.x, y: sapo.y, z: sapo.z, vx: sapo.vx, vy: sapo.vy, vz: sapo.vz }); } });   // sem a guarda (bancada) só anota
@@ -639,7 +642,7 @@ function irParaJogo() {
 function comMapaPronto(z, vai) { const p = LUGARES[z] && comMapa(z); if (!p) return vai(); est.montando = { f: 0, rot: '', ja: true }; return p().then(() => { est.montando = null; vai(); }, (e) => { console.error(e); location.reload(); }); }
 function comecar() {
   est.titulo = false; tela.cheia(); som.ligar(); aplicarOpcoes();
-  if (est.jaComecou) return; est.jaComecou = true; setTimeout(acertarLoja, 0); setTimeout(adiantar, 9000);
+  if (est.jaComecou) return; est.jaComecou = true; metrica.marcar('comecou_jogo'); setTimeout(acertarLoja, 0); setTimeout(adiantar, 9000);
   if (est.nasce) { const [x, z, r, onde, y] = est.nasce; est.nasce = null; comMapaPronto(onde, () => { if (onde === 'bosque') irBosque(true); else if (onde === 'pantano') entrarPelaHistoria(); sapo.colocar(x, z, y); sapo.rumo = sapo.rumoAlvo = r; cam.yaw = r + Math.PI; cam.alvo.set(sapo.x, sapo.y + 0.6, sapo.z); }); }   // só nos pontos do app de teste
   const recado = { restaurado: 'JOGO SALVO COM DEFEITO: VOLTEI AO ÚLTIMO PONTO BOM', reiniciado: 'JOGO SALVO COM DEFEITO: COMEÇANDO DE NOVO' }[est.salvoEstado]; if (recado) setTimeout(() => avisar(recado, 5), 1500);
   const lp = TESTES ? +(new URLSearchParams(location.search).get('licao') ?? 0) : 0;   // teste: ?licao=5 começa o treino na lição 5
@@ -808,7 +811,7 @@ function rolouNoTreino() {
 function tutorial() {
   if (est.trans) return;   // espera o cartão de viagem abrir
   const t = est.tut, p = TUT[t.passo];
-  if (!p) { if (!est.vistos.seloTreino) { est.vistos.seloTreino = true; ganharSelos(1, 'DIPLOMA'); } est.fase = est.faseAntes ?? 'cartas'; est.faseAntes = null; est.tutFeito = 2; est.licaoT = null;
+  if (!p) { metrica.marcar('fim_treino'); if (!est.vistos.seloTreino) { est.vistos.seloTreino = true; ganharSelos(1, 'DIPLOMA'); } est.fase = est.faseAntes ?? 'cartas'; est.faseAntes = null; est.tutFeito = 2; est.licaoT = null;
     if (est.zona === 'patio') { est.tutSair = true; patio.abrirPortao(); patio.comemorar(); som.presente(); for (let k = 0; k < 30; k++) { const a = k * 0.21; efx.emitir({ x: sapo.x, y: sapo.y + 1, z: sapo.z, vx: Math.cos(a) * 2, vy: 2 + Math.random() * 2, vz: Math.sin(a) * 2, grav: 5, vida: 1.4, cores: [8, 10, 12, 14, 11], tam: 1 }); } }
     salvar(); return; }
   if (!t.iniciado) { t.iniciado = true; t.giro0 = controle.giroTotal ?? 0; est.licaoT = est.t; p.inicio?.(); falar(p.fala); return; }
@@ -888,7 +891,7 @@ function historia() {
   if (est.fase === 'pedidos' && pedidosProntos()) { est.fase = 'voltar'; salvar(); falar(['CARTEIRO: CONSEGUI TUDO! AGORA É VOLTAR PRO DEUS SAPO, LÁ NO ALTO.']); }
 }
 function chuvaFinal() {
-  est.fase = 'fim'; est.final = true; som.trovao(); vibrar([60, 80, 60]);
+  est.fase = 'fim'; est.final = true; metrica.marcar('fim_cap1'); som.trovao(); vibrar([60, 80, 60]);
   est.vidaAlvo = [1, 1, 1, 1, est.vidaAlvo[4] ?? 0]; est.fimT = est.t; est.chuva = [26, 26, 26, 26]; sapo.ventosas = true;
   ag.fontes.push({ x: NASCENTE.x, z: NASCENTE.z, vazao: 4.5 });
   falar(['DEUS SAPO: O VALE CANTOU, E EU OUVI. QUE A CHUVA VOLTE PARA O BREJO!']);
@@ -1693,7 +1696,7 @@ function entregarBosque(c) {
   if (bosque.casas.every((q) => q.entregue)) setTimeout(() => avisar('TODAS AS CARTAS DO BOSQUE ENTREGUES!', 2.6), 3000);
 }
 function festaBosque() {
-  est.c2.fase = 'fim'; bosque.acenderGrande(); som.trovao(); som.presente(); vibrar([60, 80, 60]); salvar();
+  est.c2.fase = 'fim'; metrica.marcar('fim_cap2'); bosque.acenderGrande(); som.trovao(); som.presente(); vibrar([60, 80, 60]); salvar();
   for (let k = 0; k < 40; k++) { const a = k * 0.157; efx.emitir({ x: bosque.grande.x, y: bosque.grande.y + 1, z: bosque.grande.z, vx: Math.cos(a) * 3, vy: 2 + Math.random() * 3, vz: Math.sin(a) * 3, grav: 1.5, vida: 2.4, cores: [10, 9, 10, 7], tam: 1 }); }
   falar(['LUMINHO: AS CINCO LANTERNAS?! VOCÊ CONSEGUIU! OLHA... OLHA O MEU BUMBUM! TÁ BRILHANDO!',
     'LUMINHO: VAGA-LUMES DO BOSQUE! TODOS PRA GRANDE LANTERNA! UM, DOIS, TRÊS... BRILHA!',
@@ -2476,7 +2479,7 @@ function quadro(agora) {
   anuncios.tela(est.titulo && est.menu && est.jaComecou && !est.trans && !telaDoPasse && !guarda?.travado ? est.menu.nome : null); est.faixaAnuncio = anuncios.alto ? Math.ceil(anuncios.alto * tela.dpr / tela.fator) : 0;
   if (telaDoPasse && est.carregou) { ultimo = agora; acum = 0; return; }   // a tela do passe usa a placa de vídeo sozinha; o jogo espera parado
   if (graficos.perfil.teto && agora - ultimo < graficos.perfil.teto) return;   // BÁSICO em tela de 90 ou 120 Hz: menos quadros, menos calor
-  const real = agora - ultimo, dt = Math.min(0.05, real / 1000); ultimo = agora; if (est.carregou && !est.montando) vigiarQuadros(real);
+  const real = agora - ultimo, dt = Math.min(0.05, real / 1000); ultimo = agora; metrica.tempo(real, est.jaComecou && !est.titulo && !est.montando && !est.trans);   // só o tempo jogando, fora de menu, pausa e telas de compra if (est.carregou && !est.montando) vigiarQuadros(real);
   acum += dt;
   // passos do tamanho do quadro (no máximo 1/60 s): em tela de 90/120 Hz o sapo anda a cada quadro, sem degraus
   // mapa grande sendo montado: a tela fechada espera, sem física e sem desenho (os outros mapas estão fora da memória)

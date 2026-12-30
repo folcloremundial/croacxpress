@@ -5,6 +5,7 @@
 import { guardarLoja, lerLoja } from '../../js/integridade.js';
 import { PACOTES, PASSE_LOJA, SEM_ANUNCIOS } from '../config/loja.js';
 import { pedir, seloCerto } from '../passe/passe.js';
+import { marcar } from '../../js/metrica.js';
 const DIA = 864e5, CS = /^cs_(test|live)_[A-Za-z0-9]{10,250}$/, ORD = /^ORD[A-Z0-9]{10,60}$/;
 const objeto = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {}), inteiro = (n) => (Number.isInteger(n) ? n : 0);
 
@@ -37,6 +38,7 @@ export function criarRecibos({ passe }) {
   const chamar = async (corpo) => receber((await pedir('loja', { aparelho: passe.aparelho(), ...corpo })).itens);
   /** abre o pagamento: devolve o endereço da página segura. Vão só o código do produto, o e-mail e se usa o cupom */
   L.comprar = async (produto, onde, email, useCoupon) => {
+    marcar('clicou_comprar');
     if (produto === PASSE_LOJA && onde === 'mp') return passe.comprarMp(email, useCoupon);
     const d = await pedir(onde === 'mp' ? 'mercadopago/checkout' : 'create-checkout', { productId: produto, email, useCoupon, aparelho: passe.aparelho(), ...(produto === PASSE_LOJA && { moeda: 'BRL' }) }), u = new URL(d.url), id = d.ordem ?? d.compra;
     if (u.protocol !== 'https:' || !(onde === 'mp' ? /(^|\.)mercadopago\.com(\.br)?$/ : /(^|\.)stripe\.com$/).test(u.hostname)) throw new Error('endereco');

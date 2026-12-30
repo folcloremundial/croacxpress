@@ -4,7 +4,7 @@
   "installCommand": "npm ci --no-audit --no-fund",
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
-  "git": { "deploymentEnabled": { "*": false, "**": false, "ccr-2626321a-buukk6": true, "claude/nifty-heisenberg-jy4zfh": true, "claude/serra-fase-2": true, "claude/trofeus": true, "claude/fase-3": true, "claude/cap5-ninho": true, "claude-seguranca": true } },
+  "git": { "deploymentEnabled": { "*": false, "**": false, "ccr-2626321a-buukk6": true, "claude/nifty-heisenberg-jy4zfh": true, "claude/serra-fase-2": true, "claude/trofeus": true, "claude/fase-3": true, "claude/cap5-ninho": true, "claude-seguranca": true, "claude/metrica": true } },
   "headers": [
     {
       "source": "/(.*)",
