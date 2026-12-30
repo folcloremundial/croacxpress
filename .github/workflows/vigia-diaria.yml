@@ -4,6 +4,8 @@ name: Vigia diária
 # movimento, compras simuladas e segurança, que pega dependência com falha descoberta depois) e o site no ar
 # (croacxpress.com.br) é conferido: jogo abre, arquivos carregam, loja em modo real com o caderno ligado, preços,
 # painel fechado, páginas legais, cabeçalhos e anúncios. Não compra nada e não pede anúncio.
+# O inspetor anda pelo jogo atrás de defeito novo e grava em relatorios/PENDENTES.md (branch revisao-imagens) a lista do
+# que falta corrigir, cada item com print e prompt pronto para o Code.
 # Se algo quebrar, abre (ou atualiza) um aviso em Issues e o GitHub manda e-mail. Quando volta a funcionar, fecha o aviso.
 
 on:
@@ -14,9 +16,10 @@ on:
     paths:
       - '.github/workflows/vigia-diaria.yml'
       - 'tools/sapo/ci-producao.mjs'
+      - 'tools/sapo/ci-inspetor.mjs'
 
 permissions:
-  contents: read
+  contents: write        # só para guardar prints e relatório na branch revisao-imagens
   issues: write
 
 concurrency:
@@ -80,6 +83,11 @@ jobs:
         continue-on-error: true
         run: node tools/sapo/ci-fotos.mjs . revisao-fotos revisao-fotos.md
 
+      - name: Inspetor procura defeito novo (com print e prompt para o Code)
+        id: inspetor
+        continue-on-error: true
+        run: node tools/sapo/ci-inspetor.mjs . revisao-inspetor revisao-inspetor.md "vigia diária"
+
       - name: Compras de ponta a ponta (simuladas, sem cobrar)
         id: compras
         continue-on-error: true
@@ -90,6 +98,22 @@ jobs:
         continue-on-error: true
         run: node tools/sapo/ci-seguranca.mjs --base=HEAD --relatorio=revisao-seguranca.md
 
+      - name: Montar o relatório da rodada
+        if: always()
+        run: |
+          node tools/sapo/ci-resumo.mjs resumo.md diaria "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" \
+            "https://raw.githubusercontent.com/${{ github.repository }}/revisao-imagens/run-${{ github.run_id }}" -- \
+            revisao-producao.md=${{ steps.producao.outcome }} revisao-jogo.md=${{ steps.jogo.outcome }} revisao-fotos.md=${{ steps.fotos.outcome }} \
+            revisao-inspetor.md=${{ steps.inspetor.outcome }} revisao-compras.md=${{ steps.compras.outcome }} revisao-seguranca.md=${{ steps.seguranca.outcome }}
+          cat resumo.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Guardar prints, relatório e lista de pendências na branch revisao-imagens
+        if: always() && github.event_name != 'pull_request'
+        continue-on-error: true
+        env:
+          TOKEN: ${{ github.token }}
+        run: tools/sapo/ci-publicar.sh diaria resumo.md
+
       - name: Guardar relatórios e fotos
         if: always()
         uses: actions/upload-artifact@v4
@@ -99,6 +123,7 @@ jobs:
             revisao-*.md
             revisao-producao.png
             revisao-fotos/
+            revisao-inspetor/
           if-no-files-found: ignore
           retention-days: 14
 
@@ -109,17 +134,14 @@ jobs:
           PRODUCAO: ${{ steps.producao.outcome }}
           JOGO: ${{ steps.jogo.outcome }}
           FOTOS: ${{ steps.fotos.outcome }}
+          INSPETOR: ${{ steps.inspetor.outcome }}
           COMPRAS: ${{ steps.compras.outcome }}
           SEGURANCA: ${{ steps.seguranca.outcome }}
         with:
           script: |
-            const fs = require('fs'), { execFileSync } = require('child_process'), e = process.env;
-            const run = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
-            execFileSync('node', ['tools/sapo/ci-resumo.mjs', 'resumo.md', 'diaria', run, '', '--',
-              `revisao-producao.md=${e.PRODUCAO}`, `revisao-jogo.md=${e.JOGO}`, `revisao-fotos.md=${e.FOTOS}`, `revisao-compras.md=${e.COMPRAS}`, `revisao-seguranca.md=${e.SEGURANCA}`], { stdio: 'inherit' });
+            const fs = require('fs'), e = process.env;
             const corpo = fs.readFileSync('resumo.md', 'utf8'), MARCA = '<!-- vigia-diaria-croacxpress -->';
-            fs.writeFileSync(e.GITHUB_STEP_SUMMARY, corpo.replace(MARCA, ''));
-            const quebrou = [e.PRODUCAO, e.JOGO, e.FOTOS, e.COMPRAS, e.SEGURANCA].some((r) => r !== 'success');
+            const quebrou = [e.PRODUCAO, e.JOGO, e.FOTOS, e.INSPETOR, e.COMPRAS, e.SEGURANCA].some((r) => r !== 'success');
             const { data: abertas } = await github.rest.issues.listForRepo({ ...context.repo, state: 'open', creator: 'github-actions[bot]', per_page: 50 });
             const aviso = abertas.find((i) => i.body?.includes(MARCA));
             const dia = new Date().toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' });
@@ -127,14 +149,8 @@ jobs:
             else if (quebrou) await github.rest.issues.create({ ...context.repo, title: `🐸 Vigia diária: algo quebrou no CroacXpress (${dia})`, body: corpo });
             else if (aviso) { await github.rest.issues.createComment({ ...context.repo, issue_number: aviso.number, body: `Voltou a funcionar em ${dia}. Fechando o aviso.` }); await github.rest.issues.update({ ...context.repo, issue_number: aviso.number, state: 'closed' }); }
 
-      - name: Resumo da rodada (PR que mexe na vigia)
-        if: always() && github.event_name == 'pull_request'
-        run: |
-          node tools/sapo/ci-resumo.mjs resumo.md diaria "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" "" -- revisao-producao.md=${{ steps.producao.outcome }} revisao-jogo.md=${{ steps.jogo.outcome }} revisao-fotos.md=${{ steps.fotos.outcome }} revisao-compras.md=${{ steps.compras.outcome }} revisao-seguranca.md=${{ steps.seguranca.outcome }}
-          cat resumo.md >> "$GITHUB_STEP_SUMMARY"
-
       - name: Resultado final
         if: always()
         run: |
-          echo "site no ar: ${{ steps.producao.outcome }} | robô: ${{ steps.jogo.outcome }} | fotos: ${{ steps.fotos.outcome }} | compras: ${{ steps.compras.outcome }} | segurança: ${{ steps.seguranca.outcome }}"
-          for r in "${{ steps.producao.outcome }}" "${{ steps.jogo.outcome }}" "${{ steps.fotos.outcome }}" "${{ steps.compras.outcome }}" "${{ steps.seguranca.outcome }}"; do test "$r" = success; done
+          echo "site no ar: ${{ steps.producao.outcome }} | robô: ${{ steps.jogo.outcome }} | fotos: ${{ steps.fotos.outcome }} | inspetor: ${{ steps.inspetor.outcome }} | compras: ${{ steps.compras.outcome }} | segurança: ${{ steps.seguranca.outcome }}"
+          for r in "${{ steps.producao.outcome }}" "${{ steps.jogo.outcome }}" "${{ steps.fotos.outcome }}" "${{ steps.inspetor.outcome }}" "${{ steps.compras.outcome }}" "${{ steps.seguranca.outcome }}"; do test "$r" = success; done

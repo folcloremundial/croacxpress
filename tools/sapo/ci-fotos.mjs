@@ -9,6 +9,7 @@
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { abrir } from './bancada.mjs';
+import { instalarOlho } from './ci-olho.mjs';
 
 const [pasta = '.', SAIDA = 'revisao-fotos', RELATORIO] = process.argv.slice(2);
 const RAIZ = resolve(pasta), REF = join(RAIZ, 'teste/referencias'), t0 = Date.now();
@@ -22,16 +23,24 @@ async function area(nome, opcoes, roteiro) {
   catch (e) { erros.push(`${nome}: o jogo não abriu (${String(e.message ?? e).split('\n')[0].slice(0, 200)})`); return { fotos: {} }; }
   b.p.on('response', (r) => { if (r.status() >= 400 && !/\/api\//.test(r.url())) faltou.add(new URL(r.url()).pathname); });
   b.p.on('requestfailed', (r) => { if (!/\/api\//.test(r.url())) faltou.add(new URL(r.url()).pathname); });
+  await b.p.evaluate(instalarOlho);
   await b.p.evaluate(() => {
     const J = __jogo, M = __motor, s = () => J.sapo;
     window.__anda = (n) => { window.__pular = true; __quadros(n, () => { J.est.falas = []; J.est.aviso = null; }); window.__pular = false; };
-    /** foto só do 3D, câmera colocada à mão: alvo [x,y,z], de que lado (rumo), distância, altura e giro */
-    window.__foto = (alvo, frente, dist, alto, giro = 0.35, corta = 0) => { const a = frente + giro, C = M.camera; C.fov = 34; C.near = Math.max(0.1, dist * corta); C.updateProjectionMatrix();   // corta: some o que está entre a câmera e o alvo
-      C.position.set(alvo[0] + Math.sin(a) * dist, alvo[1] + alto, alvo[2] + Math.cos(a) * dist); C.lookAt(...alvo); C.updateMatrixWorld(); J.mundo.recorte?.atualizar?.(C);
+    /** foto só do 3D, câmera colocada à mão: alvo [x,y,z], de que lado (rumo), distância, altura e giro.
+     *  A câmera procura, girando em volta do alvo, um ângulo em que nada fica colado na lente (capim, moita) e nada tapa o alvo,
+     *  medindo o que o jogo de fato desenha (__olho). Só se nenhum ângulo servir ela corta o que está entre ela e o alvo (corta). */
+    window.__foto = (alvo, frente, dist, alto, giro = 0.35, corta = 0) => { const C = M.camera; C.fov = 34; C.near = 0.1; C.updateProjectionMatrix();
+      const poe = (a, near = 0.1) => { C.near = near; C.updateProjectionMatrix(); C.position.set(alvo[0] + Math.sin(a) * dist, alvo[1] + alto, alvo[2] + Math.cos(a) * dist); C.lookAt(...alvo); C.updateMatrixWorld(); J.mundo.recorte?.atualizar?.(C); };
+      let melhor = null;
+      for (const d of [0, 0.4, -0.4, 0.8, -0.8, 1.2, -1.2, 1.7, -1.7, 2.4, -2.4, 3.14]) { poe(frente + giro + d); const nota = __olho.perto(Math.min(1.5, dist * 0.5), C) * 4 + __olho.tapa(alvo, C, Math.min(0.8, dist * 0.2));
+        if (window.__depura) console.log('foto', JSON.stringify(alvo.map(v=>+v.toFixed(1))), d, __olho.perto(Math.min(1.5, dist * 0.5), C).toFixed(3), __olho.tapa(alvo, C, Math.min(0.8, dist * 0.2)).toFixed(2)); if (!melhor || nota < melhor.nota - 1e-6) melhor = { a: frente + giro + d, nota }; if (nota < 0.02) break; }
+      poe(melhor.a, melhor.nota < 0.25 ? 0.1 : Math.max(0.1, dist * corta));
       M.renderer.render(M.cenaAtual(), C); const im = document.getElementById('tela').toDataURL('image/png'); C.near = 0.1; C.updateProjectionMatrix(); return im; };
-    window.__sapoFoto = (giro = 0.6, dist = 2.6) => __foto([s().x, s().y + 0.35, s().z], s().rumo ?? 0, dist, 0.6, giro, 0.55);   // corta o capim e a pedra entre a câmera e o sapo
+    window.__sapoFoto = (giro = 0.6, dist = 2.6) => __foto([s().x, s().y + 0.35, s().z], s().rumo ?? 0, dist + 0.4, 1.3, giro, 0.55);   // um pouco de cima: o capim alto não entra na lente
     window.__tecla = (code, desce) => window.dispatchEvent(new KeyboardEvent(desce ? 'keydown' : 'keyup', { code, bubbles: true }));
   });
+  if (process.env.DEPURA) { await b.p.evaluate(() => { window.__depura = true; }); b.p.on('console', (m) => { if (m.text().startsWith('foto')) console.log(nome, m.text()); }); }
   const r = await b.p.evaluate(roteiro).catch((e) => ({ fotos: {}, erro: e.message }));
   if (r.erro) erros.push(`${nome}: ${r.erro}`);
   erros.push(...b.erros.map((e) => `${nome}: ${e}`));
@@ -45,7 +54,7 @@ const [vale, bosque, patio, menu] = await Promise.all([
     est.vidaAlvo = [1, 1, 1, 1, 0]; __anda(200);
     const alt = (x, z) => J.altura(x, z);
     f['vale-correio'] = __foto([-12, alt(-12, 23.5) + 1.5, 23.5], Math.atan2(18, 4.5), 10, 1.8);
-    const q = M.casa.fora; f['vale-casinha'] = __foto([-23, q.y + 1.7, 39], q.frente, 11, 1.6);
+    const q = M.casa.fora, pq = q.porta; f['vale-casinha'] = __foto([pq.x, alt(pq.x, pq.z) + 1.7, pq.z], q.frente, 11, 1.6);
     const c = J.CASAS[1]; f['vale-caixa-de-correio'] = __foto([c.caixa.x, c.caixa.y + 1.15, c.caixa.z], Math.atan2(c.x - c.caixa.x, c.z - c.caixa.z) + 3.14, 3.4, 0.5, 0.7, 0.5);
     const l = J.mundo.lanternas[0]; f['vale-lanterna'] = __foto([l.x, l.y - 0.3, l.z], 0, 4, 0.6, 0.4);
     f['vale-arvores-da-lagoa'] = __foto([15, alt(15, 73) + 2.5, 73], 2.4, 18, 4, 0);
@@ -65,7 +74,7 @@ const [vale, bosque, patio, menu] = await Promise.all([
     const J = __jogo, M = __motor, f = {}; J.irBosque(true); __anda(90);
     const [id, n] = Object.entries(M.bosque.npcs)[0]; J.sapo.colocar(n.x + Math.sin(n.g.rotation.y) * 2, n.z + Math.cos(n.g.rotation.y) * 2); __anda(10);
     f[`bosque-${id}`] = __foto([n.x, n.y0 + 0.5, n.z], n.g.rotation.y, 3.0, 0.35);
-    const c = M.bosque.casas[0]; f['bosque-caixa'] = __foto([c.caixa.x, c.caixa.y + 0.9, c.caixa.z], Math.atan2(c.casa.x - c.caixa.x, c.casa.z - c.caixa.z), 2.8, 0.5, 0.6, 0.45);
+    const c = M.bosque.casas[0]; f['bosque-caixa'] = __foto([c.caixa.x, c.caixa.y + 0.9, c.caixa.z], Math.atan2(c.casa.x - c.caixa.x, c.casa.z - c.caixa.z), 3.0, 1.2, 0.6, 0.45);
     const E = M.bosque.entrada ?? { x: J.sapo.x, z: J.sapo.z }; J.sapo.colocar(E.x, E.z); __anda(10); f['bosque-arvores'] = __foto([J.sapo.x, J.sapo.y + 3, J.sapo.z], (J.sapo.rumo ?? 0) + Math.PI, 12, 4, 0, 0.3);
     return { fotos: f };
   }),
