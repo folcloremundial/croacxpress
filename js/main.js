@@ -76,6 +76,7 @@ import { criarGraficos, semEstilo, liberar, gpuFraca, nomeDaGpu, PERFIS, ESTILOS
 import { criarClima, CLIMAS, NOME_CLIMA } from './clima.js';
 import * as metrica from './metrica.js';
 await trocarVersao();
+await window.__entrada?.espera;   // celular no navegador: o site aparece primeiro e o 3D só começa no toque em JOGAR AGORA (entrada.js)
 await window.__idioma.espera; const { tr } = window.__idioma, corta = (s, n) => window.__idioma.pronto(tr(s).slice(0, n));   // em inglês, espera o dicionário (ingles.js); em português segue direto
 
 const PASSO = 1 / 60;
@@ -504,7 +505,7 @@ const trava = criarTrava(), anuncios = criarAnuncios({ livre: () => !comprasLida
 // compra em reais: a trava parental abre por cima da loja; só com um adulto autorizando a tela de pagamento abre. Quem cobra e entrega é o servidor
 let autorizado = null;
 const TEXTO = (id) => (id === SEM_ANUNCIOS ? '0% DE ANÚNCIOS NOS MENUS, PARA SEMPRE, E UM CUPOM ÚNICO DE 50% PARA A PRÓXIMA COMPRA.' : id === PASSE_LOJA ? 'CAPÍTULOS 3 A 6 E 0% DE ANÚNCIOS.' : id.startsWith('skin_') ? 'ROUPA DO SAPO: SÓ ENFEITE, NÃO MUDA O PULO.' : `${PACOTES.find((p) => p.id === id).moedas} MOEDAS PARA SKINS, CASAS E MÓVEIS.`);
-const reais = { pacotes: () => [...PACOTES, ...ESPECIAIS].map((p) => ({ ...p, ...(!p.moedas && { dela: () => (p.id === PASSE_LOJA ? passe.completo() : recibos.tem(p.id)) }) })), direto: DIRETO, preco, pacotePara, cupom: () => recibos.cupom(), recuperar: () => { mostrarPagar('email'); },
+const reais = { pacotes: () => [...PACOTES, ...ESPECIAIS].map((p) => ({ ...p, ...(!p.moedas && { dela: () => (p.id === PASSE_LOJA ? passe.completo() : p.id === SEM_ANUNCIOS ? recibos.semAnuncios() : recibos.tem(p.id)) }) })), direto: DIRETO, preco, pacotePara, cupom: () => recibos.cupom(), recuperar: () => { mostrarPagar('email'); },
   pedir: (item) => { trava.pedir(item); autorizado = { id: item.id, nome: item.nome, centavos: item.centavos, texto: TEXTO(item.id) }; est.titulo = true; est.pilha = ['trava']; est.menu = montarMenu('trava'); } };
 window.addEventListener('keydown', (e) => {   // a conta da trava também aceita o teclado
   if (est.menu?.nome !== 'trava' || e.repeat) return; const k = trava.doTeclado(e); if (!k) return; e.preventDefault();

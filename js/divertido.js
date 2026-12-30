@@ -74,6 +74,9 @@ export function criarDivertido(K) {
     montar: () => Object.entries(PEIXES).map(([id, P]) => { const m = est.album[id], onde = { lagoa: 'LAGOA', riacho: 'RIACHO', pantano: 'PÂNTANO' }[P.agua]; return { id, arte: id, agua: P.agua, vulto: !m, cm: m, frase: m ? P.frase : null, nome: m ? P.nome : '? ? ?', lado: onde, detalhe: m ? `RECORDE ${m} CM - ${RARO[P.raro].nome}` : `MORA: ${onde} - ${RARO[P.raro].nome}` }; }) });
   // ── fantasias ──
   const enfeites = acessorios(sapo), vitoria = chapeuVitoria(sapo), gorro = gorroCururu(sapo), capacete = capaceteObra(sapo), corrida = capaceteCorrida(sapo), nuvem = gorroNuvem(sapo), bone = boneCarteiro(sapo), oculos = oculosMergulho(sapo), novas = montarSkins(sapo), receitas = criarReceitas(sapo), efeitos = criarEfeitos(sapo, receitas), especiais = criarEspeciais(sapo, receitas), mitico = criarMitico(sapo, { emitir: K.emitir, cena: K.cenaAtual, altura: K.altura, molhado: (x, z) => !est.dentro && est.zona === 'vale' && K.ag.profundidade(x, z) > 0.05 }); const comidas = criarComidas({ sapo, som, avisar, emitir: K.emitir, conjuntos: K.insetos, casa: K.casa });
+  // a vitrine (loja e guarda-roupa) chama isto duas vezes por quadro: a skin à mostra e, depois, a vestida. Por isso só liga e desliga o que
+  // aparece no retrato. O tema (cartões, pegadas e brilho no chão do mapa, comida dos insetos) fica com a skin vestida: trocá-lo aqui apagava as
+  // pegadas e o brilho no chão da mítica vestida e trocava a malha de todos os insetos duas vezes por quadro. A moldura da loja vem de P.desenha
   const aparencia = (f) => { K.uniformes.fantasia.value = FANTASIAS[f]?.tinta ?? 0; for (const [k, o] of Object.entries(enfeites)) o.visible = k === f; for (const k in novas) for (const g of novas[k].partes) g.visible = k === f; receitas.pintar(receitas.tem(f) ? f : null); receitas.enfeitar(f); efeitos.vestir(f); especiais.vestir(f); };
   /** controles e cartões na cor da skin mítica (papel.js e ui.js) */
   const tema = (id = est.fantasia) => { const f = RECEITAS[id]; window.__papel.tema(f?.tema ?? null); mitico.vestir(f?.tema ? id : null); comidas.vestir(f?.tema ? id : null); };
@@ -89,7 +92,7 @@ export function criarDivertido(K) {
       fazer: (it) => { if (it.folha) { D.folhear(it.folha); K.salvar(); } else if (it.fant) D.vestir(it.fant); else { if (est.fantasia) D.vestir(null); sapo.vestir(it.chapeu); K.salvar(); } som.presente(); } }); };
   let abrirLojaAoEntrar = new URLSearchParams(location.search).get('abrir-loja') === '1';
   D.abrirLoja = () => {
-    const p = abrirLoja({ est, sapo, som, avisar, salvar: K.salvar, papel: window.__papel, vestir: D.vestir, aparencia: (f) => { aparencia(f); tema(f); }, mostra: mostraPulo, folhear: D.folhear, mostrarFolha, morar: K.morar, reais: K.reais });
+    const p = abrirLoja({ est, sapo, som, avisar, salvar: K.salvar, papel: window.__papel, vestir: D.vestir, aparencia, mostra: mostraPulo, folhear: D.folhear, mostrarFolha, morar: K.morar, reais: K.reais });
     const produto = new URLSearchParams(location.search).get('produto');
     if (produto?.startsWith('skin_')) { const faixa = SKINS[produto.slice(5)]?.faixa; if (faixa) p.irPara(faixa); }
     else if (produto?.startsWith('coins_')) p.irPara('moedas');

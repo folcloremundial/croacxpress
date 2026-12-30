@@ -22,7 +22,7 @@ export function topo(atual, portal = false) {
   <header class="topo">
     <div class="topo-dentro">
       <a class="marca" href="${portal ? 'index.html' : 'sobre.html'}"><img src="assets/abertura-logo.png" width="236" height="84" alt="CroacXpress"></a>
-      <a class="botao botao-jogar" href="${portal ? 'index.html' : '/'}">Jogar agora</a>
+      <a class="botao botao-jogar" href="${portal ? 'index.html' : '/#jogar'}">Jogar agora</a>
       <nav class="menu" aria-label="Páginas do site"><ul>${itens}</ul></nav>
     </div>
   </header>`;
@@ -38,7 +38,7 @@ export function rodape(contato, portal = false) {
         <p>Um jogo de aventura em 3D do sapo carteiro, para jogar no navegador. Um jogo de Caio, feito com muito amor.</p>
         <p>Contato: <a href="mailto:${contato}">${contato}</a></p>
       </div>
-      ${portal ? '' : `<div><h2>O jogo</h2><ul><li><a href="/">Jogar</a></li>${lista(PAGINAS.slice(0, 5))}</ul></div>`}
+      ${portal ? '' : `<div><h2>O jogo</h2><ul><li><a href="/#jogar">Jogar</a></li>${lista(PAGINAS.slice(0, 5))}</ul></div>`}
       <div><h2>Ajuda</h2><ul>${portal ? '' : lista(PAGINAS.slice(5))}${lista(LEGAIS)}<li><a href="licencas.txt">Créditos e licenças</a></li></ul></div>
     </div>
   </footer>`;
@@ -77,7 +77,7 @@ const fala = (quem, texto) => `<blockquote class="fala"><cite>${quem}</cite>${te
 const chamada = (titulo = 'Pronto para a primeira entrega?', [aonde, rotulo] = ['guia', 'Ver o guia'], texto = 'O CroacXpress abre direto no navegador, no celular ou no computador. Os capítulos 1 e 2 são de graça.') => `<section class="chamada">
         <h2>${titulo}</h2>
         <p>${texto}</p>
-        <div class="botoes"><a class="botao botao-jogar" href="/">Jogar agora</a><a class="botao botao-claro" href="${aonde}.html">${rotulo}</a></div>
+        <div class="botoes"><a class="botao botao-jogar" href="/#jogar">Jogar agora</a><a class="botao botao-claro" href="${aonde}.html">${rotulo}</a></div>
       </section>`;
 
 // ───────────────────────────── as páginas ─────────────────────────────
