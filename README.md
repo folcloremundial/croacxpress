@@ -70,3 +70,11 @@ esta pasta é a do site público.
   Esses botões levam ao site oficial. Portal novo: o domínio que serve o jogo entra em `src/config/officialLinks.js` (`__PORTAL__`).
 - O workflow `.github/workflows/build-itch.yml` roda em cada push para `main` e também pode ser disparado manualmente em Actions. Ele instala dependências, executa `npm run build` e `npm run portal`, publica `croacxpress-itch.zip` como artifact e anexa o mesmo arquivo a uma GitHub Release.
 - Conferir: `tools/sapo/testar-offline.mjs [gratis | passe | versao | portal]` e `tools/sapo/estresse.mjs` (celular fraco, processador 4 vezes mais lento).
+
+## Revisão automática em cada PR
+
+- `.github/workflows/revisao.yml` roda em todo pull request e comenta o resultado no próprio PR, em português. Não usa IA nem chave paga e não publica nada.
+- `tools/sapo/ci-jogar.mjs`: robô que começa um jogo novo, faz as 16 lições do treino (teclado e toque de verdade sempre que dá), sai pelo portão e entrega as 2 primeiras cartas do Vale. Falha com erro no console, exceção num quadro ou etapa que não termina (jogo travado). Relógio virtual, então não depende da velocidade da máquina.
+- `tools/sapo/ci-site.mjs`: abre o `dist/` com os cabeçalhos do `vercel.json` (CSP incluída) num celular deitado, toca em COMEÇAR e confere que não houve erro, bloqueio da CSP, arquivo faltando, pedido para site de fora nem arquivo interno servido.
+- `tools/sapo/ci-seguranca.mjs`: procura chaves e senhas no código e no `dist/`, testa que os avisos da Stripe e do Mercado Pago sem assinatura certa são recusados e que `/api/painel` não abre sem a chave, compara a CSP e os cabeçalhos com a base do PR e roda o `npm audit`.
+- Rodar aqui: `npm ci && npm install --no-save playwright && npx playwright install chromium && npm run build`, depois os três comandos acima.
