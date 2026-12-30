@@ -119,7 +119,7 @@ for (const e of erros) grupos.push({ tipo: 'erro', area: e.split(':')[0], nome: 
 const NOMES = { malhao: 'peça do cenário (tronco, pedra ou casa, juntados numa malha só em js/juntos.js)', soltos: 'objetos soltos juntados (js/juntos.js juntarSoltos)', BufferGeometry: 'objeto sem nome' };
 for (const g of grupos) if (g.objeto) g.objeto = NOMES[g.objeto] ?? g.objeto;
 const lugar = (g) => (g.x === undefined ? '' : `x=${g.x.toFixed(1)}, z=${g.z.toFixed(1)}`);
-const idDe = (g) => [g.tipo, g.area, g.x === undefined ? (g.nome ?? '') : `${Math.round(g.x / 4) * 4},${Math.round(g.z / 4) * 4}`].join('|');
+const idDe = (g) => [g.tipo, g.area, g.tipo === 'triangulos' ? '' : g.x === undefined ? (g.nome ?? '') : `${Math.round(g.x / 4) * 4},${Math.round(g.z / 4) * 4}`].join('|');   // triângulos: um por área (o ponto do pico muda à toa)
 
 const SKILL = 'Leia o CLAUDE.md e a skill croacxpress-master antes de mexer, e só os arquivos citados aqui mais o que eles chamam direto.';
 const TESTE = 'Teste só com `node tools/sapo/ci-inspetor.mjs .` (este problema tem de sumir sem aparecer outro) e `node tools/sapo/ci-fotos.mjs .` (diga quais fotos mudaram de propósito). Não rode a regressão completa. Avalie os triângulos antes e depois (teto de 92.000) e informe o diff e o resultado dos testes.';
