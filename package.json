@@ -2,7 +2,7 @@
   "name": "croacxpress",
   "private": true,
   "type": "module",
-  "sideEffects": ["./js/main.js", "./js/veloz.js", "./js/avisos.js", "./js/quadros.js", "./js/idioma.js", "./js/ingles.js", "./js/papel.js", "./js/carregando.js", "./js/estudio.js"],
+  "sideEffects": ["./js/main.js", "./js/veloz.js", "./js/avisos.js", "./js/quadros.js", "./js/idioma.js", "./js/ingles.js", "./js/papel.js", "./js/carregando.js", "./js/estudio.js", "./js/metrica.js"],
   "scripts": { "build": "node construir.mjs", "portal": "node construir.mjs --portal && cd dist-portal && rm -f ../croacxpress-itch.zip && zip -qr9X ../croacxpress-itch.zip ." },
   "dependencies": { "nodemailer": "11.4.0" },
   "devDependencies": { "esbuild": "0.28.2" }

@@ -4,6 +4,7 @@
 // Sem internet o passe continua valendo. Com internet, ele é conferido de novo uma vez por dia; só um "não" claro da Stripe tira o passe.
 import { guardarPasse, lerPasse } from '../../js/integridade.js';
 import { MOEDAS, PASSE_LIVRE, PRECOS, PRODUTO } from '../config/passe.js';
+import { marcar } from '../../js/metrica.js';
 
 // a chave pública entra no build (construir.mjs). Rodando pelos arquivos soltos (bancada) ela não existe, e aí basta o formato
 const NA_BANCADA = typeof __CHAVE_PASSE__ === 'undefined', CHAVE = NA_BANCADA ? null : __CHAVE_PASSE__, de64 = (t) => Uint8Array.from(atob(t.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
@@ -48,9 +49,9 @@ export function criarPasse({ aberto = false, doSave = null } = {}) {
   P.emTeste = teste; 
   P.precos = () => pedir('create-checkout').then((d) => Object.fromEntries(MOEDAS.map((m) => [m, d.precos[m]])));
   P.previsto = (m) => ({ moeda: m, valor: PRECOS[m] });
-  P.comprar = async (moeda) => { const { url } = await pedir('create-checkout', { productId: PRODUTO, moeda, aparelho: aparelho() }), u = new URL(url); if (u.protocol !== 'https:' || !/(^|\.)stripe\.com$/.test(u.hostname)) throw new Error('endereco'); return u.href; };
+  P.comprar = async (moeda) => { marcar('clicou_comprar'); const { url } = await pedir('create-checkout', { productId: PRODUTO, moeda, aparelho: aparelho() }), u = new URL(url); if (u.protocol !== 'https:' || !/(^|\.)stripe\.com$/.test(u.hostname)) throw new Error('endereco'); return u.href; };
   // Mercado Pago: o código da compra fica guardado antes de sair, porque quem paga por Pix nem sempre volta pelo botão da página
-  P.comprarMp = async (email, useCoupon = false) => { const { url, ordem } = await pedir('mercadopago/checkout', { productId: PRODUTO, email, useCoupon, aparelho: aparelho() }), u = new URL(url); if (u.protocol !== 'https:' || !/(^|\.)mercadopago\.com(\.br)?$/.test(u.hostname)) throw new Error('endereco'); R.o = { id: ordem, q: Date.now() }; gravar(); lembrar(email); return u.href; };
+  P.comprarMp = async (email, useCoupon = false) => { marcar('clicou_comprar'); const { url, ordem } = await pedir('mercadopago/checkout', { productId: PRODUTO, email, useCoupon, aparelho: aparelho() }), u = new URL(url); if (u.protocol !== 'https:' || !/(^|\.)mercadopago\.com(\.br)?$/.test(u.hostname)) throw new Error('endereco'); R.o = { id: ordem, q: Date.now() }; gravar(); lembrar(email); return u.href; };
   P.precoMp = () => ({ moeda: 'BRL', valor: PRECOS.BRL });
   const receberMp = async (d, ordem) => {
     if (d.pago) return (await aceitar(d, { l: 'mp' })) ? 'pago' : 'selo';

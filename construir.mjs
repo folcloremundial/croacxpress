@@ -10,7 +10,7 @@ import { chavePublica } from './api/_selo.js';
 import { construirComPartes } from './construir-partes.mjs';
 // --portal: o pacote dos portais (itch.io e parecidos) sai em dist-portal/, sem AdSense (só vale no domínio aprovado), sem compra, sem nuvem e sem service worker. O site oficial não muda
 const PORTAL = process.argv.includes('--portal'), AQUI = dirname(fileURLToPath(import.meta.url)), de = (...p) => join(AQUI, ...p), para = (...p) => join(AQUI, PORTAL ? 'dist-portal' : 'dist', ...p);
-const comum = { minify: true, sourcemap: false, legalComments: 'none', drop: ['console', 'debugger'], target: 'es2022', charset: 'utf8', logLevel: 'warning', define: { __PRODUCAO__: 'true', __PORTAL__: String(PORTAL) } };
+const comum = { minify: true, sourcemap: false, legalComments: 'none', drop: ['console', 'debugger'], target: 'es2022', charset: 'utf8', logLevel: 'warning', define: { __PRODUCAO__: 'true', __PORTAL__: String(PORTAL), __METRICA__: String(!PORTAL) } };   // __METRICA__: contagem anônima de uso (js/metrica.js), só no site oficial
 // modos de teste: a declaração sai de main.js e o nome vira "false" no texto todo, senão o compilador deixa o código deles no arquivo
 const CHAVES = ['TESTES', 'depurar', 'testePantano', 'testeSerra'], DO_ARQUIVO = { main: CHAVES, malandros: ['COCOS'] };   // COCOS: o jogo de aposta espera a revisão jurídica
 const semTestes = { name: 'sem-testes', setup(b) { b.onLoad({ filter: /[\\/]js[\\/](main|malandros)\.js$/ }, async ({ path }) => {
@@ -35,7 +35,8 @@ await build({ ...comum, entryPoints: ['anuncio-pausa', 'avisos', 'quadros', 'idi
 await build({ ...comum, entryPoints: ['estilo.css', 'texto.css', 'sem-js.css'].map((f) => de(f)), outdir: para() }); if (!PORTAL) await writeFile(para('ads.txt'), ADS_TXT);
 
 // o mapa de importação só serve aos módulos soltos: no arquivo único não há o que mapear
-const TAG = CLIENTE ? `  <script src="js/anuncio-pausa.js"></script>\n  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${CLIENTE}" crossorigin="anonymous"></script>\n` : '';
+// Vercel Web Analytics (visitas, sem cookie): o script vem do próprio site, então a CSP não muda. Fora do pacote dos portais
+const TAG = (PORTAL ? '' : '  <script defer src="/_vercel/insights/script.js"></script>\n') + (CLIENTE ? `  <script src="js/anuncio-pausa.js"></script>\n  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${CLIENTE}" crossorigin="anonymous"></script>\n` : '');
 const html = (await readFile(de('index.html'), 'utf8')).replace('</head>', `${TAG}</head>`).replace(/\s*<script type="importmap">[\s\S]*?<\/script>/, '').replace(/<!--[\s\S]*?-->/g, '');
 if (/<script(?![^>]*\ssrc=)/i.test(html)) throw new Error('index.html tem script embutido: a CSP bloquearia');
 await cp(de('manifest.webmanifest'), para('manifest.webmanifest')); let pagina = html;
@@ -46,7 +47,7 @@ if (APP_TESTE) {
 }
 await writeFile(para('index.html'), pagina);
 // Termos, Privacidade e Suporte em HTML comum, sem script: o mesmo texto que o jogo mostra (legal.js e legal-en.js)
-globalThis.__VENDEDOR__ = VENDEDOR; globalThis.__ADSENSE__ = ADSENSE; const { TEXTOS, CONTATO, DATA, VENDEDOR: QUEM } = await import('./js/legal.js'), { DATA_EN, textosEmIngles } = await import('./js/legal-en.js'), { SUPORTE } = await import('./js/suporte.js');
+globalThis.__VENDEDOR__ = VENDEDOR; globalThis.__ADSENSE__ = ADSENSE; globalThis.__METRICA__ = !PORTAL; const { TEXTOS, CONTATO, DATA, VENDEDOR: QUEM } = await import('./js/legal.js'), { DATA_EN, textosEmIngles } = await import('./js/legal-en.js'), { SUPORTE } = await import('./js/suporte.js');
 // o CPF de uma pessoa não vai para página que o buscador indexa: fica nos Termos dentro do jogo
 const semCpf = (s, en) => s.replace(/(?:CPF[^\d.]{0,12})?(?<!\d)\d{3}\.?\d{3}\.?\d{3}-?\d{2}(?!\d)/gi, en ? 'CPF (Brazilian tax number): shown in the Terms inside the game' : 'CPF: informado nos Termos dentro do jogo');
 const seguro = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]), LIGA = /(adssettings\.google\.com|policies\.google\.com\/technologies\/partner-sites)/g, corpo = (s, en) => seguro(semCpf(s, en)).replaceAll(CONTATO, `<a href="mailto:${CONTATO}">${CONTATO}</a>`).replace(LIGA, '<a href="https://$1" rel="noopener">$1</a>');
