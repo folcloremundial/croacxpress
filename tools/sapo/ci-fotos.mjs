@@ -29,7 +29,7 @@ async function area(nome, opcoes, roteiro) {
     window.__foto = (alvo, frente, dist, alto, giro = 0.35, corta = 0) => { const a = frente + giro, C = M.camera; C.fov = 34; C.near = Math.max(0.1, dist * corta); C.updateProjectionMatrix();   // corta: some o que está entre a câmera e o alvo
       C.position.set(alvo[0] + Math.sin(a) * dist, alvo[1] + alto, alvo[2] + Math.cos(a) * dist); C.lookAt(...alvo); C.updateMatrixWorld(); J.mundo.recorte?.atualizar?.(C);
       M.renderer.render(M.cenaAtual(), C); const im = document.getElementById('tela').toDataURL('image/png'); C.near = 0.1; C.updateProjectionMatrix(); return im; };
-    window.__sapoFoto = (giro = 0.6, dist = 2.6) => __foto([s().x, s().y + 0.35, s().z], s().rumo ?? 0, dist, 0.6, giro);
+    window.__sapoFoto = (giro = 0.6, dist = 2.6) => __foto([s().x, s().y + 0.35, s().z], s().rumo ?? 0, dist, 0.6, giro, 0.55);   // corta o capim e a pedra entre a câmera e o sapo
     window.__tecla = (code, desce) => window.dispatchEvent(new KeyboardEvent(desce ? 'keydown' : 'keyup', { code, bubbles: true }));
   });
   const r = await b.p.evaluate(roteiro).catch((e) => ({ fotos: {}, erro: e.message }));
