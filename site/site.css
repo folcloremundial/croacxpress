@@ -80,7 +80,7 @@ body.site { position: relative; margin: 0; min-height: 100vh; display: flex; fle
 .site .menu a:hover { background: var(--noite); color: var(--c); }
 .site .menu a[aria-current=page] { background: var(--c); border: 3px solid var(--preto); box-shadow: inset 0 -6px 0 var(--s); color: var(--noite); padding-bottom: .7rem; }
 .site .menu a[aria-current=page]::after { content: ''; position: absolute; left: 0; right: 0; bottom: 6px; height: 4px; background: repeating-conic-gradient(var(--s) 0 25%, transparent 0 50%) 0 0 / 4px 4px; }
-@media (min-width: 46rem) { .menu { flex-basis: auto; } .menu ul { display: flex; flex-wrap: wrap; gap: .4rem; } .menu a { padding: .35rem .75rem .45rem; } .marca { margin-right: 0; } .topo-dentro { flex-wrap: nowrap; } .botao-jogar { margin-left: auto; order: 3; } }
+@media (min-width: 46rem) { .menu { flex-basis: auto; } .menu ul { display: flex; flex-wrap: wrap; gap: .4rem; } .menu a { padding: .35rem .75rem .45rem; } .marca { margin-right: 0; } .topo-dentro { flex-wrap: nowrap; } .topo-dentro .botao-jogar { margin-left: auto; order: 3; } }
 
 /* miolo: o painel grande da página, opaco, com a etiqueta no canto */
 main.miolo { flex: 1; width: calc(100% - 1.6rem); max-width: 68rem; margin: 1.6rem auto 2.6rem; padding: 0 1.1rem 2.4rem; background: var(--noite); }
