@@ -63,10 +63,10 @@ export function cabeca({ k, titulo, desc, img = 'menu' }) {
 
 const quadro = (img, alt, legenda) => `<figure class="quadro"><img src="imagens/${img}.png" width="320" height="180" loading="lazy" decoding="async" alt="${alt}">${legenda ? `<figcaption>${legenda}</figcaption>` : ''}</figure>`;
 const fala = (quem, texto) => `<blockquote class="fala"><cite>${quem}</cite>${texto}</blockquote>`;
-const chamada = (titulo = 'Pronto para a primeira entrega?', texto = 'O CroacXpress abre direto no navegador, no celular ou no computador. Os capítulos 1 e 2 são de graça.') => `<section class="chamada">
+const chamada = (titulo = 'Pronto para a primeira entrega?', [aonde, rotulo] = ['guia', 'Ver o guia'], texto = 'O CroacXpress abre direto no navegador, no celular ou no computador. Os capítulos 1 e 2 são de graça.') => `<section class="chamada">
         <h2>${titulo}</h2>
         <p>${texto}</p>
-        <div class="botoes"><a class="botao botao-jogar" href="/">Jogar agora</a><a class="botao botao-claro" href="guia.html">Ver o guia</a></div>
+        <div class="botoes"><a class="botao botao-jogar" href="/">Jogar agora</a><a class="botao botao-claro" href="${aonde}.html">${rotulo}</a></div>
       </section>`;
 
 // ───────────────────────────── as páginas ─────────────────────────────
@@ -235,7 +235,7 @@ const CONTEUDO = {
         <p>Abra o jogo uma vez com internet e espere alguns segundos: os capítulos 1 e 2 ficam guardados no aparelho. Com o Passe Completo, os capítulos 3 a 6 também. Para instalar, use Opções, Instalar o jogo, ou o menu do navegador. No iPhone, use o botão Compartilhar do Safari e depois Adicionar à Tela de Início. Compras e nuvem precisam de internet.</p>
         <h2>Progresso e nuvem</h2>
         <p>O progresso fica no navegador em que você jogou. Um adulto pode confirmar um e-mail e guardar uma cópia na nuvem, sem custo, pelo botão Nuvem do menu principal. Mais respostas na página de <a href="suporte.html">Suporte</a>.</p>
-        ${chamada('Hora de pôr a bolsa no ombro')}`,
+        ${chamada('Hora de pôr a bolsa no ombro', ['personagens', 'Ver os personagens'])}`,
   },
 
   novidades: {
