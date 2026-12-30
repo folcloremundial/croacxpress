@@ -1,0 +1,140 @@
+name: Vigia diária
+
+# Todo dia às 6h (Brasília): o código do main passa pelas mesmas conferências da revisão dos PRs (robô jogador, fotos e
+# movimento, compras simuladas e segurança, que pega dependência com falha descoberta depois) e o site no ar
+# (croacxpress.com.br) é conferido: jogo abre, arquivos carregam, loja em modo real com o caderno ligado, preços,
+# painel fechado, páginas legais, cabeçalhos e anúncios. Não compra nada e não pede anúncio.
+# Se algo quebrar, abre (ou atualiza) um aviso em Issues e o GitHub manda e-mail. Quando volta a funcionar, fecha o aviso.
+
+on:
+  schedule:
+    - cron: '0 9 * * *'
+  workflow_dispatch:
+  pull_request:            # só quando um PR mexe na própria vigia, para testar antes de entrar no main (não abre aviso)
+    paths:
+      - '.github/workflows/vigia-diaria.yml'
+      - 'tools/sapo/ci-producao.mjs'
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: vigia-diaria
+  cancel-in-progress: false
+
+jobs:
+  vigia:
+    name: Main e site no ar
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      PLAYWRIGHT_VERSAO: 1.63.0
+      SITE: https://croacxpress.com.br
+    steps:
+      - name: Baixar o main
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || 'main' }}
+
+      - name: Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Dependências do jogo e navegador de teste
+        run: |
+          npm ci --no-audit --no-fund
+          npm install --no-save --no-audit --no-fund playwright@${PLAYWRIGHT_VERSAO}
+
+      - name: Guardar o Chromium entre rodadas
+        id: cache-navegador
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: chromium-${{ runner.os }}-${{ env.PLAYWRIGHT_VERSAO }}
+
+      - name: Instalar o Chromium e o Redis do teste de compras
+        run: |
+          if [ "${{ steps.cache-navegador.outputs.cache-hit }}" = "true" ]; then npx playwright install-deps chromium; else npx playwright install --with-deps chromium; fi
+          sudo apt-get install -y -qq redis-server >/dev/null
+
+      - name: Construir o site (dist)
+        env:
+          STRIPE_SECRET_KEY: sk_test_de_mentira
+        run: npm run build
+
+      - name: Site no ar
+        id: producao
+        continue-on-error: true
+        run: node tools/sapo/ci-producao.mjs "$SITE" revisao-producao.png revisao-producao.md
+
+      - name: Robô joga o treino e o começo do capítulo 1
+        id: jogo
+        continue-on-error: true
+        run: node tools/sapo/ci-jogar.mjs . revisao-jogo.md
+
+      - name: Fotos e movimento comparados com os aprovados
+        id: fotos
+        continue-on-error: true
+        run: node tools/sapo/ci-fotos.mjs . revisao-fotos revisao-fotos.md
+
+      - name: Compras de ponta a ponta (simuladas, sem cobrar)
+        id: compras
+        continue-on-error: true
+        run: node tools/sapo/ci-compras.mjs revisao-compras.md
+
+      - name: Revisor de segurança
+        id: seguranca
+        continue-on-error: true
+        run: node tools/sapo/ci-seguranca.mjs --base=HEAD --relatorio=revisao-seguranca.md
+
+      - name: Guardar relatórios e fotos
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: vigia-diaria
+          path: |
+            revisao-*.md
+            revisao-producao.png
+            revisao-fotos/
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Aviso em Issues
+        if: always() && github.event_name != 'pull_request'
+        uses: actions/github-script@v7
+        env:
+          PRODUCAO: ${{ steps.producao.outcome }}
+          JOGO: ${{ steps.jogo.outcome }}
+          FOTOS: ${{ steps.fotos.outcome }}
+          COMPRAS: ${{ steps.compras.outcome }}
+          SEGURANCA: ${{ steps.seguranca.outcome }}
+        with:
+          script: |
+            const fs = require('fs'), { execFileSync } = require('child_process'), e = process.env;
+            const run = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
+            execFileSync('node', ['tools/sapo/ci-resumo.mjs', 'resumo.md', 'diaria', run, '', '--',
+              `revisao-producao.md=${e.PRODUCAO}`, `revisao-jogo.md=${e.JOGO}`, `revisao-fotos.md=${e.FOTOS}`, `revisao-compras.md=${e.COMPRAS}`, `revisao-seguranca.md=${e.SEGURANCA}`], { stdio: 'inherit' });
+            const corpo = fs.readFileSync('resumo.md', 'utf8'), MARCA = '<!-- vigia-diaria-croacxpress -->';
+            fs.writeFileSync(e.GITHUB_STEP_SUMMARY, corpo.replace(MARCA, ''));
+            const quebrou = [e.PRODUCAO, e.JOGO, e.FOTOS, e.COMPRAS, e.SEGURANCA].some((r) => r !== 'success');
+            const { data: abertas } = await github.rest.issues.listForRepo({ ...context.repo, state: 'open', creator: 'github-actions[bot]', per_page: 50 });
+            const aviso = abertas.find((i) => i.body?.includes(MARCA));
+            const dia = new Date().toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' });
+            if (quebrou && aviso) await github.rest.issues.createComment({ ...context.repo, issue_number: aviso.number, body: `Continua quebrado em ${dia}.\n\n${corpo}` });
+            else if (quebrou) await github.rest.issues.create({ ...context.repo, title: `🐸 Vigia diária: algo quebrou no CroacXpress (${dia})`, body: corpo });
+            else if (aviso) { await github.rest.issues.createComment({ ...context.repo, issue_number: aviso.number, body: `Voltou a funcionar em ${dia}. Fechando o aviso.` }); await github.rest.issues.update({ ...context.repo, issue_number: aviso.number, state: 'closed' }); }
+
+      - name: Resumo da rodada (PR que mexe na vigia)
+        if: always() && github.event_name == 'pull_request'
+        run: |
+          node tools/sapo/ci-resumo.mjs resumo.md diaria "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" "" -- revisao-producao.md=${{ steps.producao.outcome }} revisao-jogo.md=${{ steps.jogo.outcome }} revisao-fotos.md=${{ steps.fotos.outcome }} revisao-compras.md=${{ steps.compras.outcome }} revisao-seguranca.md=${{ steps.seguranca.outcome }}
+          cat resumo.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Resultado final
+        if: always()
+        run: |
+          echo "site no ar: ${{ steps.producao.outcome }} | robô: ${{ steps.jogo.outcome }} | fotos: ${{ steps.fotos.outcome }} | compras: ${{ steps.compras.outcome }} | segurança: ${{ steps.seguranca.outcome }}"
+          for r in "${{ steps.producao.outcome }}" "${{ steps.jogo.outcome }}" "${{ steps.fotos.outcome }}" "${{ steps.compras.outcome }}" "${{ steps.seguranca.outcome }}"; do test "$r" = success; done
