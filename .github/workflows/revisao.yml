@@ -95,7 +95,9 @@ jobs:
         with:
           script: |
             const fs = require('fs');
-            const ler = (f, falta) => { try { return fs.readFileSync(f, 'utf8'); } catch { return falta; } };
+            // cada relatório vira uma linha; os detalhes ficam fechados e só abrem sozinhos quando aquela parte falhou
+            const ler = (f, falta) => { let t; try { t = fs.readFileSync(f, 'utf8'); } catch { return falta; } const [titulo, ...resto] = t.trim().split('\n'), nome = titulo.replace(/^#+\s*/, '');
+              return `<details${/❌/.test(nome) ? ' open' : ''}><summary><b>${nome}</b></summary>\n\n${resto.join('\n').trim()}\n\n</details>`; };
             const r = { jogo: process.env.JOGO, site: process.env.SITE, seguranca: process.env.SEGURANCA };
             const tudo = Object.values(r).every((v) => v === 'success');
             const run = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
