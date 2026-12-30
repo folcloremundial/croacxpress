@@ -71,8 +71,12 @@ const FRAG = `
 export function criarEfeitos(sapo, R) {
   const N = LISTA.length, px = new Uint8Array(N * 64); LISTA.forEach((q, f) => q.forEach((l, y) => { for (let x = 0; x < 8; x++) px[(7 - y) * N * 8 + f * 8 + x] = +l[x] || 0; }));
   const tex = new THREE.DataTexture(px, N * 8, 8, THREE.RedFormat); tex.unpackAlignment = 1; tex.needsUpdate = true;
-  const g = new THREE.InstancedBufferGeometry(), quad = new THREE.PlaneGeometry(1, 1); g.index = quad.index; g.setAttribute('position', quad.attributes.position); g.setAttribute('uv', quad.attributes.uv); g.instanceCount = 0;
-  const A = Object.fromEntries([['aA', 4], ['aB', 4], ['aQ', 4], ['aR', 4], ['aN', 2]].map(([n, k]) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(MAX * k), k); g.setAttribute(n, a); return [n, a]; }));
+  // uma malha pronta por skin e nível gráfico: a vitrine da loja troca entre a skin à mostra e a vestida duas vezes por quadro, e reescrever e reenviar
+  // os pontos à placa a cada troca custava ~14 KB por vez. Agora a troca só aponta para a malha guardada (cada uma tem 192 pontos, ~14 KB, feita uma vez)
+  const quad = new THREE.PlaneGeometry(1, 1), prontas = {};
+  const nova = () => { const g = new THREE.InstancedBufferGeometry(); g.index = quad.index; g.setAttribute('position', quad.attributes.position); g.setAttribute('uv', quad.attributes.uv); g.instanceCount = 0;
+    const A = Object.fromEntries([['aA', 4], ['aB', 4], ['aQ', 4], ['aR', 4], ['aN', 2]].map(([n, k]) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(MAX * k), k); g.setAttribute(n, a); return [n, a]; })); return { g, A, pal: null }; };
+  let { g, A } = nova();
   const u = { osso: { value: NOMES.map(() => new THREE.Matrix4()) }, t: { value: 0 }, vel: { value: new THREE.Vector3() }, pe: { value: new THREE.Vector3() }, agua: { value: 0 }, desenho: { value: tex }, pal: { value: Array.from({ length: 12 }, () => new THREE.Vector3()) } };
   const mat = new THREE.ShaderMaterial({ uniforms: u, vertexShader: VERT, fragmentShader: FRAG, side: THREE.DoubleSide }), m = new THREE.Mesh(g, mat), ossos = NOMES.map((n) => sapo.osso(n)); m.frustumCulled = false; m.visible = false; m.name = 'efeito'; sapo.corpo.add(m);
   m.onBeforeRender = () => { ossos.forEach((o, i) => u.osso.value[i].multiplyMatrices(o.matrixWorld, R.deRepouso[i])); u.pe.value.setFromMatrixPosition(sapo.corpo.matrixWorld); mat.uniformsNeedUpdate = true; };
@@ -82,6 +86,8 @@ export function criarEfeitos(sapo, R) {
     malha: m, estado: () => ({ id: quem, n: g.instanceCount, visivel: m.visible }),
     vestir(id) {
       const e = EFEITOS[id]; m.visible = !!e; const nv = uniformes.nivelEfeito.value, mit = SKINS[id]?.faixa === 'mitica', brilhos = e ? (mit ? [0, 0, 4, 7] : [0, 0, 0, 5])[nv] : 0; if (!e || (quem === id && feito === nv)) return; quem = id; feito = nv; cheio = 0;
+      const chave = `${id}:${nv}`, pronta = prontas[chave]; if (pronta) { m.geometry = g = pronta.g; A = pronta.A; pronta.pal.forEach((c, i) => u.pal.value[i].copy(c)); return; }
+      ({ g, A } = prontas[chave] = nova()); m.geometry = g;
       const camadas = brilhos ? [...e.camadas, { forma: 'estrela', jeito: 'pisca', cores: [7, 7, e.camadas[0].cores[1]], n: brilhos, vida: 1.1, tam: 0.09, fixo: 1 }] : e.camadas;
       camadas.forEach((c0, k) => { const cresce = !c0.fixo && c0.jeito !== 'preso' && !(c0.jeito === 'orbita' && c0.n < 9), c = cresce && c0.n && c0.jeito !== 'arco' ? { ...c0, n: Math.max(3, Math.round(c0.n * QUANTAS[nv])), tam: c0.tam * TAMANHO[nv] } : c0;
         c.cores.forEach((i, q) => u.pal.value[k * 3 + q].copy(rgb3(i))); const j = JEITO[c.jeito], [f0, nf] = QUADRO[c.forma] ?? [0, 1];
@@ -89,7 +95,7 @@ export function criarEfeitos(sapo, R) {
         if (j === 3) c.liga.forEach(([a, b], n) => { for (let i = 0; i < c.n; i++) um(ancora(a), ancora(b), [(n * 0.37 + k * 0.19) % 1, k, j, 0], [i, c.tam, c.n, c.solto], [1, 0]); });
         else for (let i = 0; i < c.n; i++) um(c.de ? ancora(c.de[i % c.de.length]) : [0, 0, 0, 0], [c.desce ?? 0, c.fogo ? QUADRO.fumaca[0] : 0, 0, 0], [c.jeito === 'orbita' ? i / c.n + (c.fase ?? 0) : (i * 0.618 + k * 0.23) % 1, k, j, f0], [c.vida, c.tam * (c.some ? 1 - c.some * i / c.n : 1), c.raio ?? 0, c.alto ?? 0], [nf, c.bate ?? 0]);
       });
-      g.instanceCount = cheio; for (const a of Object.values(A)) a.needsUpdate = true;
+      g.instanceCount = cheio; for (const a of Object.values(A)) a.needsUpdate = true; prontas[chave].pal = u.pal.value.map((c) => c.clone());
     },
     passo(dt) { if (feito !== uniformes.nivelEfeito.value && quem && m.visible) this.vestir(quem); if (!m.visible || dt <= 0) return; u.t.value = (u.t.value + dt) % 3600; const k = 1 - Math.exp(-dt * 7), V = u.vel.value; V.x += ((sapo.vx ?? 0) - V.x) * k; V.z += ((sapo.vz ?? 0) - V.z) * k; V.y += ((sapo.estado === 'ar' ? sapo.vy ?? 0 : 0) - V.y) * k; u.agua.value = sapo.nadando ? 1 : 0; },
   };
