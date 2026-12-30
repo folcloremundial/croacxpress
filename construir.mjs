@@ -8,6 +8,7 @@ import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chavePublica } from './api/_selo.js';
 import { construirComPartes } from './construir-partes.mjs';
+import { montarSite, rodape, topo } from './site/paginas.mjs';
 // --portal: o pacote dos portais (itch.io e parecidos) sai em dist-portal/, sem AdSense (só vale no domínio aprovado), sem compra, sem nuvem e sem service worker. O site oficial não muda
 const PORTAL = process.argv.includes('--portal'), AQUI = dirname(fileURLToPath(import.meta.url)), de = (...p) => join(AQUI, ...p), para = (...p) => join(AQUI, PORTAL ? 'dist-portal' : 'dist', ...p);
 const comum = { minify: true, sourcemap: false, legalComments: 'none', drop: ['console', 'debugger'], target: 'es2022', charset: 'utf8', logLevel: 'warning', define: { __PRODUCAO__: 'true', __PORTAL__: String(PORTAL), __METRICA__: String(!PORTAL) } };   // __METRICA__: contagem anônima de uso (js/metrica.js), só no site oficial
@@ -32,7 +33,7 @@ const APP_TESTE = !PORTAL && process.env.VERCEL_ENV === 'preview' || !PORTAL && 
 const { metafiles, nomes, pecas } = await construirComPartes({ raiz: AQUI.replace(/[\\/]$/, ''), destino: para('js'), op: { ...comum, plugins: [semTestes], define: { ...comum.define, ...(APP_TESTE ? {} : { 'window.__pontos': 'undefined' }), __ADSENSE__: JSON.stringify(ADSENSE), __VENDEDOR__: JSON.stringify(VENDEDOR), __CHAVE_PASSE__: JSON.stringify(chavePublica()), ...Object.fromEntries([...CHAVES, 'COCOS'].map((c) => [c, 'false'])) }, entryPoints: [de('js/main.js')], outfile: para('js/main.js'), bundle: true, format: 'esm', alias: { three: de('vendor/three/build/three.module.js'), 'three/addons': de('vendor/three/examples/jsm') } } });
 const saidas = metafiles.flatMap((m) => Object.values(m.outputs));
 await build({ ...comum, entryPoints: ['anuncio-pausa', 'avisos', 'quadros', 'idioma', 'ingles', 'papel', 'deitado', 'carregando'].map((n) => de('js', `${n}.js`)), outdir: para('js') });
-await build({ ...comum, entryPoints: ['estilo.css', 'texto.css', 'sem-js.css'].map((f) => de(f)), outdir: para() }); if (!PORTAL) await writeFile(para('ads.txt'), ADS_TXT);
+await build({ ...comum, entryPoints: ['estilo.css', 'texto.css', 'sem-js.css'].map((f) => de(f)), outdir: para() }); await build({ ...comum, entryPoints: [de('site/site.css')], outfile: para('site.css') }); if (!PORTAL) await writeFile(para('ads.txt'), ADS_TXT);
 
 // o mapa de importação só serve aos módulos soltos: no arquivo único não há o que mapear
 // Vercel Web Analytics (visitas, sem cookie): o script vem do próprio site, então a CSP não muda. Fora do pacote dos portais
@@ -62,13 +63,13 @@ for (const [k, resumo] of [['termos', 'Regras de uso, compras, reembolso e respo
   <meta name="description" content="${seguro(resumo)}">
   <link rel="canonical" href="https://croacxpress.com.br/${k}.html">
   <link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png">
-  <link rel="stylesheet" href="texto.css">
+  <link rel="stylesheet" href="site.css">
 </head>
-<body class="leitura">
-  <main class="folha">
-    <nav aria-label="Páginas do site"><a href="${PORTAL ? 'index.html' : '/'}">Jogar CroacXpress</a><a href="termos.html">Termos de Uso</a><a href="privacidade.html">Política de Privacidade</a><a href="suporte.html">Suporte</a><a href="#en">English</a></nav>
+<body class="site">
+  ${topo(k, PORTAL)}
+  <main id="conteudo" class="miolo legal">
     <h1>${seguro(PT[k].titulo)}</h1>
-    <p>Atualizado em ${DATA}.</p>
+    <p>Atualizado em ${DATA}. <a href="#en" lang="en">Read in English</a>.</p>
 ${partes(PT[k])}
     <section lang="en" id="en">
       <h1>${seguro(EN[k].titulo)}</h1>
@@ -76,9 +77,13 @@ ${partes(PT[k])}
 ${partes(EN[k], true)}
     </section>
   </main>
+  ${rodape(CONTATO, PORTAL)}
 </body>
 </html>
 `);
+
+// o site em volta do jogo: Sobre, História, Personagens, Guia, Novidades e Fale conosco, os quadros do jogo, robots.txt e sitemap.xml (site/paginas.mjs). Fora do pacote dos portais
+if (!PORTAL) await montarSite({ de, para, contato: CONTATO });
 
 // só vai o arquivo que o jogo pronto usa
 const usa = [await readFile(para('js/main.js'), 'utf8'), ...await Promise.all(Object.values(nomes).map((f) => readFile(para('js', f), 'utf8'))), await readFile(para('js/papel.js'), 'utf8'), await readFile(para('estilo.css'), 'utf8'), html, await readFile(de('manifest.webmanifest'), 'utf8')].join('\n'), fora = [];
@@ -98,7 +103,7 @@ await writeFile(para('licencas.txt'), `${cred}\n\n--- three.js ---\n${await read
 
 // jogo sem internet: a lista fechada desta versão, com o resumo de cada arquivo (sw.js). ads.txt e licencas.txt ficam só na rede
 if (!PORTAL) {
-  const lista = {}; for (const f of (await readdir(para(), { recursive: true, withFileTypes: true })).filter((f) => f.isFile()).map((f) => join(f.parentPath, f.name).slice(para().length + 1).replaceAll('\\', '/')).sort()) if (!/\.txt$/.test(f)) lista[f] = createHash('sha256').update(await readFile(para(f))).digest('hex').slice(0, 16);
+  const lista = {}; for (const f of (await readdir(para(), { recursive: true, withFileTypes: true })).filter((f) => f.isFile()).map((f) => join(f.parentPath, f.name).slice(para().length + 1).replaceAll('\\', '/')).sort()) if (!/\.(txt|xml)$/.test(f)) lista[f] = createHash('sha256').update(await readFile(para(f))).digest('hex').slice(0, 16);
   const cab = await readFile(de('vercel.json')), versao = createHash('sha256').update(JSON.stringify(lista)).update(cab).digest('hex').slice(0, 12);   // os cabeçalhos ficam guardados junto com as páginas
   const { code } = await transform(await readFile(de('sw.js'), 'utf8'), { minify: true, charset: 'utf8', target: 'es2022' }); if (code.split('__LISTA__').length !== 2 || code.split('__VERSAO__').length !== 2) throw new Error('sw.js: não achei onde pôr a lista');
   await writeFile(para('sw.js'), code.replace('__LISTA__', JSON.stringify(lista)).replace('__VERSAO__', versao));

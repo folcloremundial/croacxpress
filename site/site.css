@@ -1,0 +1,110 @@
+/* O site do CroacXpress (Sobre, História, Personagens, Guia, Novidades, Fale conosco e as páginas legais).
+   Só as 16 cores da paleta PICO-8, bordas pretas e sombra dura, como os botões do jogo. Letra do próprio aparelho, sem fonte de fora. */
+:root { --preto: #000; --noite: #1d2b53; --vinho: #7e2553; --mata: #008751; --barro: #ab5236; --pedra: #5f574f; --nevoa: #c2c3c7; --papel: #fff1e8;
+  --vermelho: #ff004d; --laranja: #ffa300; --amarelo: #ffec27; --verde: #00e436; --azul: #29adff; --lilas: #83769c; --rosa: #ff77a8; --pele: #ffccaa;
+  --pixel: ui-monospace, 'SFMono-Regular', Menlo, Consolas, 'Courier New', monospace; --texto: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body.site { margin: 0; min-height: 100vh; display: flex; flex-direction: column; color: var(--papel); font: 1.0625rem/1.65 var(--texto);
+  background: var(--noite) repeating-linear-gradient(0deg, transparent 0 3px, rgba(0, 0, 0, .12) 3px 4px); -webkit-user-select: text; user-select: text; }
+.site a { color: var(--azul); text-underline-offset: .18em; }
+.site a:hover { color: var(--amarelo); }
+.site :focus-visible { outline: 3px solid var(--amarelo); outline-offset: 2px; }
+.pular { position: absolute; left: -999px; top: .5rem; z-index: 5; padding: .6rem 1rem; background: var(--amarelo); color: var(--preto); font-weight: 700; }
+.pular:focus { left: .5rem; }
+
+/* topo: o logo, o botão de jogar e o menu */
+.topo { background: var(--preto); border-bottom: 4px solid var(--vinho); }
+.topo-dentro { max-width: 68rem; margin: 0 auto; padding: .7rem 1rem .8rem; display: flex; flex-wrap: wrap; align-items: center; gap: .7rem 1rem; }
+.marca { display: block; line-height: 0; margin-right: auto; }
+.marca img { width: 9.5rem; height: auto; image-rendering: pixelated; }
+.botao { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: .55rem 1.1rem; border: 2px solid var(--preto);
+  box-shadow: 0 4px 0 var(--preto); font: 800 1rem/1.1 var(--pixel); letter-spacing: .04em; text-transform: uppercase; text-decoration: none; }
+.site a.botao { color: var(--preto); }
+.botao:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--preto); }
+.botao-jogar { background: var(--verde); }
+.site a.botao-jogar:hover { background: var(--amarelo); color: var(--preto); }
+.botao-claro { background: var(--amarelo); }
+.site a.botao-claro:hover { background: var(--laranja); color: var(--preto); }
+.menu { flex-basis: 100%; }
+.menu ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: .45rem; }
+.menu a { display: flex; align-items: center; justify-content: center; min-height: 44px; padding: .35rem .4rem; text-align: center; background: var(--noite);
+  border: 2px solid var(--lilas); color: var(--papel); font: 700 .82rem/1.15 var(--pixel); text-transform: uppercase; letter-spacing: .03em; text-decoration: none; }
+.site .menu a:hover { border-color: var(--amarelo); color: var(--amarelo); }
+.site .menu a[aria-current=page] { background: var(--amarelo); border-color: var(--amarelo); color: var(--preto); }
+@media (min-width: 46rem) { .menu { flex-basis: auto; } .menu ul { display: flex; flex-wrap: wrap; gap: .4rem; } .menu a { padding: .35rem .7rem; } .marca { margin-right: 0; } .topo-dentro { flex-wrap: nowrap; } .botao-jogar { margin-left: auto; order: 3; } }
+
+/* miolo */
+main.miolo { flex: 1; width: 100%; max-width: 68rem; margin: 0 auto; padding: 1.6rem 1rem 3rem; }
+.cabeca { margin: 0 0 1.8rem; }
+.selo { display: inline-block; margin: 0 0 .7rem; padding: .2rem .55rem; background: var(--vinho); color: var(--pele); font: 700 .78rem/1.3 var(--pixel); text-transform: uppercase; letter-spacing: .08em; }
+.site h1, .site h2, .site h3 { font-family: var(--pixel); text-transform: uppercase; letter-spacing: .03em; line-height: 1.2; }
+.site h1 { margin: 0 0 .8rem; font-size: clamp(1.7rem, 6vw, 2.7rem); color: var(--amarelo); text-shadow: 3px 3px 0 var(--vinho); }
+.site h2 { margin: 2.4rem 0 .8rem; font-size: clamp(1.25rem, 4vw, 1.6rem); color: var(--laranja); }
+.site h3 { margin: 0 0 .5rem; font-size: 1.05rem; color: var(--amarelo); }
+.site p, .site ul, .site ol { margin: 0 0 1rem; }
+.site li { margin-bottom: .4rem; }
+.lide { max-width: 44rem; font-size: 1.15rem; color: var(--pele); }
+.texto { max-width: 46rem; }
+.site strong { color: var(--papel); }
+
+/* imagens do jogo: pixel grande, nunca borrado */
+.quadro { margin: 0 0 1.2rem; }
+.quadro img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; image-rendering: pixelated; background: var(--preto);
+  border: 3px solid var(--preto); box-shadow: 5px 5px 0 var(--preto); }
+.quadro figcaption { margin-top: .6rem; color: var(--nevoa); font-size: .9rem; }
+.destaque .quadro img { aspect-ratio: auto; }
+
+/* cartões */
+.grade { display: grid; gap: 1.2rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); margin: 0 0 1.2rem; }
+.cartao { position: relative; padding: 1.1rem 1.1rem .4rem; background: rgba(0, 0, 0, .34); border: 2px solid var(--preto); box-shadow: 5px 5px 0 var(--preto); border-top: 6px solid var(--cor, var(--laranja)); }
+.cartao > .quadro { margin: -.2rem -.2rem 1rem; }
+.cartao .quadro img { box-shadow: none; border-width: 2px; }
+.cartao p { font-size: 1rem; }
+.cor-verde { --cor: var(--verde); } .cor-azul { --cor: var(--azul); } .cor-lilas { --cor: var(--lilas); } .cor-laranja { --cor: var(--laranja); } .cor-rosa { --cor: var(--rosa); } .cor-amarelo { --cor: var(--amarelo); } .cor-vermelho { --cor: var(--vermelho); }
+.numero { display: inline-block; min-width: 2.2rem; margin-right: .4rem; padding: .05rem .4rem; background: var(--cor, var(--laranja)); color: var(--preto); font: 800 .85rem/1.5 var(--pixel); text-align: center; }
+.etiqueta { display: inline-block; margin: 0 0 .7rem; padding: .1rem .5rem; border: 2px solid var(--cor, var(--laranja)); color: var(--cor, var(--laranja)); font: 700 .75rem/1.4 var(--pixel); text-transform: uppercase; }
+.fala { margin: 0 0 .9rem; padding: .7rem .8rem; background: var(--papel); color: var(--noite); border: 2px solid var(--preto); font: 700 .86rem/1.45 var(--pixel); text-transform: uppercase; }
+.fala cite { display: block; margin-bottom: .25rem; color: var(--vinho); font-style: normal; font-size: .76rem; }
+
+/* duas colunas: imagem e texto */
+.lado { display: grid; gap: 1.4rem; align-items: center; margin: 0 0 1.4rem; }
+@media (min-width: 52rem) { .lado { grid-template-columns: 1.1fr 1fr; } .lado.inverte > :first-child { order: 2; } }
+
+/* chamada para jogar */
+.chamada { margin: 2.6rem 0 0; padding: 1.4rem; background: var(--vinho); border: 3px solid var(--preto); box-shadow: 6px 6px 0 var(--preto); }
+.chamada h2 { margin-top: 0; color: var(--amarelo); }
+.chamada p { color: var(--pele); }
+.botoes { display: flex; flex-wrap: wrap; gap: .8rem; margin-top: .6rem; }
+
+/* tabela de controles */
+.controles { width: 100%; border-collapse: collapse; margin: 0 0 1.2rem; background: rgba(0, 0, 0, .3); font-size: .98rem; }
+.controles th, .controles td { padding: .6rem .7rem; border: 2px solid var(--preto); text-align: left; vertical-align: top; }
+.controles thead th { background: var(--preto); color: var(--amarelo); font: 700 .85rem/1.3 var(--pixel); text-transform: uppercase; }
+.controles tbody th { color: var(--laranja); font-weight: 700; }
+kbd { display: inline-block; min-width: 1.6em; padding: 0 .35em; background: var(--papel); color: var(--preto); border: 2px solid var(--preto); border-bottom-width: 4px; font: 700 .82rem/1.5 var(--pixel); text-align: center; }
+
+/* diário de novidades */
+.diario { list-style: none; padding: 0; }
+.diario > li { margin: 0 0 1.4rem; }
+.diario time { display: inline-block; margin-bottom: .5rem; padding: .1rem .5rem; background: var(--amarelo); color: var(--preto); font: 700 .8rem/1.5 var(--pixel); text-transform: uppercase; }
+
+/* contato */
+.correio { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1rem; margin: 0 0 1.4rem; padding: 1.1rem; background: var(--papel); color: var(--noite); border: 3px solid var(--preto); box-shadow: 6px 6px 0 var(--preto); }
+.correio strong { color: var(--vinho); font: 800 1rem/1.3 var(--pixel); text-transform: uppercase; }
+.site .correio a.endereco { color: var(--noite); font: 700 clamp(1rem, 4.6vw, 1.25rem)/1.3 var(--pixel); word-break: break-all; }
+
+/* rodapé */
+.rodape { background: var(--preto); border-top: 4px solid var(--vinho); color: var(--nevoa); font-size: .92rem; }
+.rodape-dentro { max-width: 68rem; margin: 0 auto; padding: 1.6rem 1rem 2rem; display: grid; gap: 1.2rem; }
+@media (min-width: 46rem) { .rodape-dentro { grid-template-columns: 1.3fr 1fr 1fr; } }
+.rodape h2 { margin: 0 0 .5rem; font-size: .9rem; color: var(--amarelo); }
+.rodape ul { list-style: none; margin: 0; padding: 0; }
+.rodape li { margin: 0; }
+.rodape a { display: inline-block; padding: .3rem 0; }
+.rodape p { margin: 0 0 .5rem; }
+
+/* páginas legais dentro do site: o texto do jogo, em largura de leitura */
+.legal { max-width: 46rem; }
+.legal section[lang=en] { margin-top: 2.6rem; padding-top: 1.6rem; border-top: 3px solid var(--lilas); }
+.legal h1 + p { color: var(--nevoa); }

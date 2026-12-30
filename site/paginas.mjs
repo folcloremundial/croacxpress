@@ -1,0 +1,324 @@
+// O site do CroacXpress em volta do jogo: Sobre, História, Personagens, Guia, Novidades e Fale conosco, mais o topo e o rodapé
+// que as páginas legais também usam (construir.mjs). HTML comum, sem script e sem estilo embutido (a CSP do vercel.json bloquearia).
+// Tudo o que está aqui vem do jogo: nomes, capítulos, dicas e falas são os mesmos de js/. Fala nova de morador entra lá primeiro.
+// As imagens (site/img/) são quadros do próprio jogo, 320 × 180, mostrados em pixel grande.
+import { cp, mkdir, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
+
+const SITE = 'https://croacxpress.com.br';
+export const PAGINAS = [
+  ['sobre', 'Sobre'], ['historia', 'História'], ['personagens', 'Personagens'], ['guia', 'Guia'], ['novidades', 'Novidades'], ['contato', 'Fale conosco'],
+];
+const LEGAIS = [['suporte', 'Suporte'], ['termos', 'Termos de Uso'], ['privacidade', 'Política de Privacidade']];
+
+/** o topo de toda página do site. atual: o nome do arquivo sem .html. portal: o pacote dos portais só tem o jogo e as páginas legais */
+export function topo(atual, portal = false) {
+  const lista = portal ? LEGAIS : PAGINAS;
+  const itens = lista.map(([k, nome]) => `<li><a href="${k}.html"${k === atual ? ' aria-current="page"' : ''}>${nome}</a></li>`).join('');
+  return `<a class="pular" href="#conteudo">Pular para o conteúdo</a>
+  <header class="topo">
+    <div class="topo-dentro">
+      <a class="marca" href="${portal ? 'index.html' : 'sobre.html'}"><img src="assets/abertura-logo.png" width="236" height="84" alt="CroacXpress"></a>
+      <a class="botao botao-jogar" href="${portal ? 'index.html' : '/'}">Jogar agora</a>
+      <nav class="menu" aria-label="Páginas do site"><ul>${itens}</ul></nav>
+    </div>
+  </header>`;
+}
+
+/** o rodapé de toda página. contato: o e-mail público do suporte (js/legal.js) */
+export function rodape(contato, portal = false) {
+  const lista = (l) => l.map(([k, nome]) => `<li><a href="${k}.html">${nome}</a></li>`).join('');
+  return `<footer class="rodape">
+    <div class="rodape-dentro">
+      <div>
+        <h2>CroacXpress</h2>
+        <p>Um jogo de aventura em 3D do sapo carteiro, para jogar no navegador. Um jogo de Caio, feito com muito amor.</p>
+        <p>Contato: <a href="mailto:${contato}">${contato}</a></p>
+      </div>
+      ${portal ? '' : `<div><h2>O jogo</h2><ul><li><a href="/">Jogar</a></li>${lista(PAGINAS.slice(0, 5))}</ul></div>`}
+      <div><h2>Ajuda</h2><ul>${portal ? '' : lista(PAGINAS.slice(5))}${lista(LEGAIS)}<li><a href="licencas.txt">Créditos e licenças</a></li></ul></div>
+    </div>
+  </footer>`;
+}
+
+/** o <head> comum. desc: até uns 160 caracteres. img: quadro de site/img para a prévia em rede social */
+export function cabeca({ k, titulo, desc, img = 'menu' }) {
+  return `<meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#000000">
+  <title>${titulo}</title>
+  <meta name="description" content="${desc}">
+  <link rel="canonical" href="${SITE}/${k}.html">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="CroacXpress">
+  <meta property="og:locale" content="pt_BR">
+  <meta property="og:title" content="${titulo}">
+  <meta property="og:description" content="${desc}">
+  <meta property="og:url" content="${SITE}/${k}.html">
+  <meta property="og:image" content="${SITE}/imagens/${img}.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png">
+  <link rel="stylesheet" href="site.css">`;
+}
+
+const quadro = (img, alt, legenda) => `<figure class="quadro"><img src="imagens/${img}.png" width="320" height="180" loading="lazy" decoding="async" alt="${alt}">${legenda ? `<figcaption>${legenda}</figcaption>` : ''}</figure>`;
+const fala = (quem, texto) => `<blockquote class="fala"><cite>${quem}</cite>${texto}</blockquote>`;
+const chamada = (titulo = 'Pronto para a primeira entrega?', texto = 'O CroacXpress abre direto no navegador, no celular ou no computador. Os capítulos 1 e 2 são de graça.') => `<section class="chamada">
+        <h2>${titulo}</h2>
+        <p>${texto}</p>
+        <div class="botoes"><a class="botao botao-jogar" href="/">Jogar agora</a><a class="botao botao-claro" href="guia.html">Ver o guia</a></div>
+      </section>`;
+
+// ───────────────────────────── as páginas ─────────────────────────────
+const CONTEUDO = {
+  sobre: {
+    titulo: 'Sobre o CroacXpress: o jogo do sapo carteiro',
+    desc: 'Conheça o CroacXpress, um jogo brasileiro de aventura em 3D no navegador: quem faz, como ele é feito, o estilo em pixel e como o jogo se mantém.',
+    selo: 'Sobre o jogo', h1: 'Um sapo, uma bolsa de cartas e um vale inteiro esperando',
+    corpo: (c) => `<p class="lide">CroacXpress é um jogo de aventura em 3D que abre direto no navegador, sem instalar nada. Você é o Carteiro, um sapo no primeiro dia de trabalho no Correio do Brejo, e as cartas precisam chegar, mesmo quando a caixa de correio fica no alto de uma pedra, dentro de um bosque escuro ou acima das nuvens.</p>
+      </div>
+      <div class="lado destaque">
+        ${quadro('menu', 'Tela inicial do CroacXpress: o sapo carteiro numa vitória-régia ao entardecer, com a caixa de correio e o logo do jogo', 'A tela inicial do jogo, ao entardecer no brejo.')}
+        <div>
+          <h2>Quem faz</h2>
+          <p>O CroacXpress é um jogo independente brasileiro. Nos créditos do próprio jogo está escrito: <strong>um jogo de Caio, feito com muito amor</strong>. As músicas e os sons foram feitos para o jogo, e cada morador tem a sua própria voz.</p>
+          <p>O jogo existe em português e em inglês. O botão de idioma fica no menu principal.</p>
+        </div>
+      </div>
+      <div class="texto">
+        <h2>Como ele é feito</h2>
+        <p>Tudo roda no navegador, em 3D, com o motor three.js. O visual segue o estilo picoCAD: pixel grande, poucas faces e só as 16 cores da paleta PICO-8, com o xadrez de dois tons que faz as sombras. As imagens deste site são quadros do próprio jogo, sem retoque.</p>
+        <p>O mundo não é só cenário. Quando a chuva volta para uma parte do Vale do Brejo, a água corre de verdade: enche os buracos, desce o riacho e o capim volta a ficar verde. Bolotas, pedrinhas e folhas rolam, boiam e são levadas pela correnteza.</p>
+        <p>O sapo foi feito a partir de um modelo livre de Quaternius (CC0) e ganhou bolsa, chapéus e manchas novas. Alguns moradores partem de modelos livres, refeitos no estilo do jogo. A lista completa de créditos e licenças está em <a href="licencas.txt">Créditos e licenças</a>.</p>
+      </div>
+      <div class="grade">
+        <article class="cartao cor-verde"><span class="etiqueta">Jogo</span><h3>Seis capítulos</h3><p>Do Vale do Brejo ao Lago Real, passando por bosque, pântano, serra e nuvens. Veja a <a href="historia.html">história completa</a>.</p></article>
+        <article class="cartao cor-azul"><span class="etiqueta">Onde jogar</span><h3>Celular e computador</h3><p>Abre no navegador, com o celular deitado ou no computador, e também dá para instalar e jogar sem internet. O <a href="guia.html">guia</a> explica.</p></article>
+        <article class="cartao cor-rosa"><span class="etiqueta">Para todos</span><h3>Livre para todos os públicos</h3><p>O jogo não pede nome, idade nem localização de quem joga. O progresso fica guardado no próprio aparelho.</p></article>
+      </div>
+      <div class="texto">
+        <h2>Como o jogo se mantém</h2>
+        <p>Os capítulos 1 e 2 são de graça. Os capítulos 3 a 6 vêm no Passe Completo, uma compra única e opcional, feita por um adulto: toda compra passa antes por uma pergunta feita para adultos. Quando há anúncios, eles aparecem só em telas paradas, como a pausa e as opções, e nunca no meio da aventura.</p>
+        <p>Os detalhes estão nos <a href="termos.html">Termos de Uso</a> e na <a href="privacidade.html">Política de Privacidade</a>. Dúvidas, ideias e problemas chegam pelo <a href="contato.html">Fale conosco</a> ou pelo e-mail <a href="mailto:${c}">${c}</a>.</p>
+        ${chamada()}`,
+  },
+
+  historia: {
+    titulo: 'A história do CroacXpress: o Vale do Brejo e os seis capítulos',
+    desc: 'A chuva sumiu do Vale do Brejo e só o carteiro novo pode trazê-la de volta. Conheça a lenda do Deus Sapo e os seis capítulos do CroacXpress.',
+    selo: 'História', h1: 'A chuva sumiu do Vale do Brejo',
+    corpo: () => `<p class="lide">É o primeiro dia do carteiro novo no Correio do Brejo, e o vale está seco. Entre uma entrega e outra, os moradores contam a seca, e a Dona Coruja conta uma lenda antiga: a do Deus Sapo, que trouxe a primeira chuva.</p>
+      </div>
+      <div class="lado">
+        ${quadro('vale-panorama', 'O Vale do Brejo visto do alto: trilhas de terra, árvores, pedras e o riacho ao fundo', 'O Vale do Brejo, do alto do morro.')}
+        <div>
+          <h2>A lenda do Deus Sapo</h2>
+          <p>O Deus Sapo dorme numa estátua de pedra no alto das montanhas. Para acordá-lo, o carteiro precisa subir e convocá-lo. Ele pede três coisas: as gotas escondidas pelo vale, os vaga-lumes do bosque e o coral dos grilos. Quando tudo chega, a chuva volta e a água corre de novo.</p>
+          ${fala('Uma carta antiga', '"ELE TROUXE A CHUVA. EU LEVEI A NOTÍCIA. FOI ASSIM QUE O CORREIO NASCEU."')}
+        </div>
+      </div>
+      <div class="texto">
+        <p>Daí em diante, cada carta leva o sapo um pouco mais longe. Ele recolhe os selos do carteiro em cada lugar e descobre por que, no reino do brejo, nunca pode faltar carteiro.</p>
+        <h2>Os seis capítulos</h2>
+        <p>Cada capítulo abre com um cartão, um subtítulo e uma dica, como uma carta. Estes são os de verdade, do jeito que aparecem no jogo.</p>
+      </div>
+      <ol class="grade diario">
+        <li class="cartao cor-verde">${quadro('vale-correio', 'Trilha do Vale do Brejo com capim alto, pedras e árvores')}<h3><span class="numero">1</span>O Vale do Brejo</h3><p>O primeiro dia de trabalho. Casinhas, horta, lagoa e as primeiras caixas de correio. É aqui que a seca começa e onde a chuva volta primeiro.</p>${fala('Dica do capítulo', 'SIGA A LUZ AMARELA ATÉ CADA CAIXA DE CORREIO')}<p><span class="etiqueta">Grátis</span></p></li>
+        <li class="cartao cor-azul">${quadro('bosque-arvores', 'O Bosque dos Vaga-lumes à noite, com cogumelos, troncos e uma trilha de tábuas')}<h3><span class="numero">2</span>O Bosque dos Vaga-lumes</h3><p>Árvores gigantes, trilhas de tábuas e moradores que vivem lá no alto. O sapo aprende a subir com as ventosas.</p>${fala('Dica do capítulo', 'SUBA NAS ÁRVORES GIGANTES COM AS VENTOSAS')}<p><span class="etiqueta">Grátis</span></p></li>
+        <li class="cartao cor-lilas"><h3><span class="numero">3</span>O Pântano dos Sapos Mudos</h3><p>Uma neblina cobriu o pântano e os sapos de lá perderam a voz. O coaxo do carteiro abre caminho, e os troncos descem o canal com quem tiver coragem.</p>${fala('Dica do capítulo', 'TOQUE NA NOTA: O COAXO ABRE A NEBLINA')}<p><span class="etiqueta">Passe Completo</span></p></li>
+        <li class="cartao cor-laranja"><h3><span class="numero">4</span>A Serra dos Ecos</h3><p>Subidas, cachoeiras, corridas e entregas frágeis, urgentes e aéreas. Na nascente mora o Eco, que tem o costume de responder antes da hora.</p>${fala('A cachoeira que respondia antes', 'ESCUTAR TAMBÉM É RESPONDER')}<p><span class="etiqueta">Passe Completo</span></p></li>
+        <li class="cartao cor-rosa"><h3><span class="numero">5</span>O Ninho das Nuvens</h3><p>Um correio acima das nuvens, varais, redemoinhos e uma folha de embaúba para planar. A pergunta do capítulo é simples: quem recebe lá em cima?</p>${fala('Quem recebe lá em cima?', 'O QUE O VENTO LEVA, ALGUÉM RECEBE')}<p><span class="etiqueta">Passe Completo</span></p></li>
+        <li class="cartao cor-amarelo"><h3><span class="numero">6</span>O Lago Real</h3><p>As cartas reais, o portão, a torre e o fim da lenda. O último capítulo fica guardado para quem chega até ele.</p>${fala('Dica do capítulo', 'QUEM ENTREGA TAMBÉM CHEGA')}<p><span class="etiqueta">Passe Completo</span></p></li>
+      </ol>
+      <div class="texto">
+        <p>Os capítulos 1 e 2 são de graça. Os capítulos 3 a 6 vêm no Passe Completo, uma compra única e opcional, feita por um adulto. Quer saber quem você vai encontrar pelo caminho? Veja os <a href="personagens.html">personagens</a>.</p>
+        ${chamada('Comece pelo Vale do Brejo')}`,
+  },
+
+  personagens: {
+    titulo: 'Personagens do CroacXpress: os moradores do Brejo',
+    desc: 'Chefe do Correio, Dona Coruja, Luminho, Rita Rã, o Eco e muitos outros: conheça os moradores do CroacXpress, com falas tiradas do jogo.',
+    selo: 'Personagens', h1: 'Quem espera carta no Brejo',
+    corpo: () => `<p class="lide">Cada morador tem a sua casa, a sua voz e os seus pedidos estranhos. As falas abaixo são do jogo, do jeito que aparecem nos balões.</p>
+        <h2>O Carteiro</h2>
+        <p>Você. Um sapo no primeiro dia de trabalho, com uma bolsa de cartas e muita disposição para pular. Ele anda aos pulinhos, nada, gruda em pedras e árvores com as ventosas, pega insetos com a língua e coaxa para acordar o que está dormindo. Pelo caminho ganha chapéus e roupas, da capa de chuva amarela à roupa de alpinista.</p>
+        ${quadro('movimento-andar-12', 'O sapo carteiro no capim alto do Vale, ao lado de uma placa', 'O Carteiro no primeiro dia de trabalho.')}
+      </div>
+      <h2>Capítulo 1: o Vale do Brejo</h2>
+      <div class="grade">
+        <article class="cartao cor-verde">${quadro('treino-chefe', 'O Chefe do Correio de quepe, segurando uma prancheta, na porta do correio')}<h3>Chefe do Correio</h3><p>O chefe do carteiro novo, lá no Correio do Brejo.</p>${fala('Chefe do Correio', 'ESTÁ CHOVENDO CARTA! ...DESTA VEZ EU APROVO!')}</article>
+        <article class="cartao cor-verde">${quadro('vale-morador-coruja', 'A Dona Coruja, de óculos redondos, no meio do capim do Vale')}<h3>Dona Coruja</h3><p>A que sabe contar. Foi ela quem contou ao carteiro a lenda do Deus Sapo.</p>${fala('Dona Coruja', 'EU OUÇO UM INSETO A CEM METROS. IMAGINA A SUA BARRIGA.')}</article>
+        <article class="cartao cor-verde">${quadro('vale-morador-tartaruga', 'A Dona Tartaruga, de casco verde e flor na cabeça')}<h3>Dona Tartaruga</h3><p>Sem pressa nenhuma, e com muita história para contar.</p>${fala('Dona Tartaruga', 'QUANDO EU ERA MOÇA O REI ERA OUTRO. DEMORA PRA TROCAR.')}</article>
+        <article class="cartao cor-verde">${quadro('vale-morador-tatu', 'O Seu Tatu andando perto da casa dele')}<h3>Seu Tatu</h3><p>Já nasceu de armadura e entende de túnel como ninguém.</p>${fala('Seu Tatu', 'ESSE RONCO É SUA BARRIGA? PENSEI QUE FOSSE UM TÚNEL CAINDO.')}</article>
+        <article class="cartao cor-verde"><h3>Os Grilos</h3><p>A banda do Vale. Tudo vira música, até a barriga roncando.</p>${fala('Os Grilos', 'CRI! UM REI! VAMOS TOCAR A MARCHA REAL! UM, DOIS, CRI!')}</article>
+        <article class="cartao cor-verde"><h3>Dona Lesma</h3><p>Generosa, carinhosa e sempre com alguma folha começada.</p>${fala('Dona Lesma', 'TÁ COM FOME, QUERIDO? TENHO ALFACE. METADE DE UMA. EU JÁ COMECEI.')}</article>
+      </div>
+      <h2>Capítulo 2: o Bosque dos Vaga-lumes</h2>
+      <div class="grade">
+        <article class="cartao cor-azul">${quadro('bosque-luminho', 'O Luminho, de antenas e olhos grandes, diante de um pote de vidro no bosque escuro')}<h3>Luminho</h3><p>Um morador do bosque que às vezes se confunde com a própria luz.</p>${fala('Luminho', 'A MINHA BRILHA! AH, NÃO. SOU EU.')}</article>
+        <article class="cartao cor-azul"><h3>Vovó Mariposa</h3><p>Tricota, recebe carta com alegria e procura os óculos que já está usando.</p>${fala('Vovó Mariposa', 'UMA CARTA? PRA MIM? DEIXA EU PEGAR MEUS ÓCULOS... AH, JÁ ESTOU DE ÓCULOS.')}</article>
+        <article class="cartao cor-azul"><h3>Dona Aranha</h3><p>Mora lá no alto e acha o correio de primeira.</p>${fala('Dona Aranha', 'OITO PATAS E AINDA FALTA MÃO PARA TANTA CARTA!')}</article>
+        <article class="cartao cor-azul"><h3>Seu Preguiça</h3><p>Responde todas as cartas. Um dia.</p>${fala('Seu Preguiça', '...DIGA A ELE... QUE EU RESPONDO... AMANHÃ.')}</article>
+        <article class="cartao cor-azul"><h3>Faísca</h3><p>Sempre atrasado, sempre com pressa.</p>${fala('Faísca', 'ESTOU ATRASADO! ATRASADÍSSIMO! TENHO QUE ACENDER ÀS SETE!')}</article>
+      </div>
+      <h2>Capítulo 3: o Pântano dos Sapos Mudos</h2>
+      <div class="grade">
+        <article class="cartao cor-lilas"><h3>Tio Cururu</h3><p>Um sapo do pântano que conhece o caminho para a serra.</p>${fala('Tio Cururu', 'A TRILHA DA SERRA COMEÇA ATRÁS DA MINHA CASA. LEVE CASACO. LÁ ATÉ O ECO TEM PRESSA.')}</article>
+        <article class="cartao cor-lilas"><h3>Rita Rã</h3><p>A estrela do pântano, morrendo de saudade da própria voz.</p>${fala('Rita Rã', 'LÁ-LÁ-LÁÁÁ! ...AI, QUE SAUDADE QUE EU ESTAVA DE MIM.')}</article>
+        <article class="cartao cor-lilas"><h3>Maestro Boi</h3><p>O maestro do pântano, com um segredo sobre a nota mais comprida do mundo.</p>${fala('Maestro Boi', 'A CULPA FOI MINHA. EU QUIS A NOTA MAIS COMPRIDA DO MUNDO.')}</article>
+        <article class="cartao cor-lilas"><h3>Pim</h3><p>Pequeno, tímido e mais importante do que parece.</p>${fala('Pim', 'MINHA VOZ É PEQUENA.')}</article>
+        <article class="cartao cor-lilas"><h3>Ladislau</h3><p>Um caranguejo que recebe cartas da prima do mangue.</p>${fala('Ladislau', 'É DA MINHA PRIMA, LÁ DO MANGUE. ELA PERGUNTA SE EU JÁ APRENDI A ANDAR PRA FRENTE.')}</article>
+        <article class="cartao cor-lilas"><h3>Seu Jaca</h3><p>Quieto, fala baixinho e nunca tinha recebido uma carta.</p>${fala('Seu Jaca', '(UMA CARTA... PARA MIM?... EU NUNCA TINHA RECEBIDO UMA...)')}</article>
+      </div>
+      <h2>Capítulo 4: a Serra dos Ecos</h2>
+      <div class="grade">
+        <article class="cartao cor-laranja"><h3>O Eco</h3><p>Mora na nascente e responde antes de você terminar de falar.</p>${fala('O Eco', 'ELE FALOU PRIMEIRO? ELE NUNCA FALA PRIMEIRO! ...OI! OI! OI!')}</article>
+        <article class="cartao cor-laranja"><h3>Nina</h3><p>Conhece bem o Eco e o jeito dele.</p>${fala('Nina', 'ELE MORA NA NASCENTE. RESPONDE ANTES PORQUE TEM MEDO DE A CONVERSA ACABAR SEM ELE.')}</article>
+        <article class="cartao cor-laranja"><h3>Lalá</h3><p>Corredora da serra, rápida e sem paciência para esperar a bandeira.</p>${fala('Lalá', 'A CARTA CHEGOU ANTES DA BANDEIRA! VALE!')}</article>
+        <article class="cartao cor-laranja"><h3>Capitão Zum</h3><p>Do Expresso Andorinhão, o correio mais apressado da serra.</p>${fala('Capitão Zum', 'ALTO LÁ! EXPRESSO ANDORINHÃO. ENTREGA TÃO RÁPIDA QUE NEM EXISTE CARTA AINDA.')}</article>
+        <article class="cartao cor-laranja"><h3>Dona Alva</h3><p>Leva muito a sério o trabalho de esperar.</p>${fala('Dona Alva', 'SHHH. ESTOU PARADA DESDE CEDO. É TRABALHO.')}</article>
+        <article class="cartao cor-laranja"><h3>Seu Bento</h3><p>Vive confundindo as vozes da serra.</p>${fala('Seu Bento', 'PARABÉNS! AH, É O SENHOR. ACHEI QUE ERA A PAREDE.')}</article>
+      </div>
+      <h2>Capítulo 5: o Ninho das Nuvens</h2>
+      <div class="grade">
+        <article class="cartao cor-rosa"><h3>Dona Cegonha</h3><p>Cuida do correio das nuvens e carimba a carta de todo mundo.</p>${fala('Dona Cegonha', 'NENHUMA É MINHA! EU CARIMBEI O CORREIO DE TODO MUNDO!')}</article>
+        <article class="cartao cor-rosa"><h3>Seu Urbano</h3><p>Ensina o carteiro a planar entre as ilhas de nuvem.</p>${fala('Seu Urbano', 'POUSE NO VARAL. DEPOIS, NO REDEMOINHO. DEVAGAR É UM JEITO DE CHEGAR.')}</article>
+      </div>
+      <div class="texto">
+        <p>Quem mora no Lago Real fica de surpresa para quem chega lá. Sabe como achar cada um? O <a href="guia.html">guia</a> tem as dicas.</p>
+        ${chamada('Vá conhecer cada um')}`,
+  },
+
+  guia: {
+    titulo: 'Guia do CroacXpress: controles, dicas e tudo o que o sapo faz',
+    desc: 'Como jogar CroacXpress no celular e no computador: controles, mega pulo, ventosas, língua, coaxo, nado, cartas do dia, casa, horta e jogar sem internet.',
+    selo: 'Guia', h1: 'Guia do carteiro',
+    corpo: () => `<p class="lide">Tudo o que você precisa para o primeiro dia de trabalho: os controles, o que o sapo sabe fazer e as dicas que o próprio jogo dá.</p>
+        <h2>Controles</h2>
+        <table class="controles">
+          <thead><tr><th scope="col">Ação</th><th scope="col">No celular</th><th scope="col">No computador</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Andar</th><td>Arraste o dedo no lado esquerdo da tela. Perto do centro o sapo dá pulinhos curtos; mais longe, ele acelera.</td><td><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> ou as setas</td></tr>
+            <tr><th scope="row">Olhar em volta</th><td>Arraste o dedo no lado direito da tela.</td><td><kbd>Q</kbd> e <kbd>E</kbd></td></tr>
+            <tr><th scope="row">Pular</th><td>Toque na seta. Segure e solte para o mega pulo.</td><td><kbd>Espaço</kbd>. Segure para carregar o mega pulo.</td></tr>
+            <tr><th scope="row">Comer</th><td>Toque no botão do inseto para usar a língua.</td><td><kbd>F</kbd></td></tr>
+            <tr><th scope="row">Coaxar</th><td>Toque na nota musical.</td><td><kbd>C</kbd></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <h2>O que o sapo sabe fazer</h2>
+      <div class="grade">
+        <article class="cartao cor-amarelo">${quadro('movimento-pulo-alto-24', 'O sapo carteiro no ar, no meio de um pulo alto no Vale')}<h3>Mega pulo</h3><p>Segure o pulo para carregar e solte para subir alto. Ele gasta fôlego, a barra azul. Ficou sem fôlego? Pare no chão por um instante e a barra enche de novo.</p></article>
+        <article class="cartao cor-verde">${quadro('vale-arvores-da-lagoa', 'Árvores na beira da lagoa do Vale do Brejo')}<h3>Ventosas</h3><p>Encoste numa pedra alta e pule de novo: o sapo gruda e salta para a pedra da frente. As ventosas também servem para subir em árvores, e de cima é mais fácil achar atalhos e cartas perdidas.</p></article>
+        <article class="cartao cor-azul">${quadro('movimento-nadar-24', 'O sapo nadando na lagoa entre vitórias-régias')}<h3>Nadar</h3><p>Na água, o mesmo controle de andar faz o sapo nadar. Dá para pousar nas vitórias-régias e seguir pulando de folha em folha.</p></article>
+        <article class="cartao cor-vermelho"><h3>Língua</h3><p>Toque no botão do inseto para pegar insetos com a língua. A barra verde mostra a fome.</p></article>
+        <article class="cartao cor-rosa"><h3>Coaxo</h3><p>O coaxo acorda coisas e abre os botões de flor. No Pântano dos Sapos Mudos, ele também abre caminho na neblina.</p></article>
+        <article class="cartao cor-lilas"><h3>Sopro e planar</h3><p>Mais adiante, o sapo aprende a soprar e, no Ninho das Nuvens, a planar com uma folha de embaúba.</p></article>
+      </div>
+      <h2>Dicas para o primeiro dia</h2>
+      <div class="lado">
+        ${quadro('vale-caixa-de-correio', 'Uma caixa de correio vermelha diante de uma casinha redonda no Vale', 'Cada morador tem a sua caixa de correio.')}
+        <div>
+          <ul>
+            <li>A seta amarela na borda da tela aponta para a próxima entrega. Siga a luz amarela até cada caixa de correio.</li>
+            <li>Um losango flutua sobre o que dá para usar. Chegando perto, ele vira um balão com o que fazer.</li>
+            <li>No Correio tem também as cartas do dia, que rendem moedas, e a venda de peixes.</li>
+            <li>Com as moedas, o carteiro compra chapéus, roupas e móveis para a própria casa.</li>
+            <li>Se o jogo ficar lento, abra Opções, depois Gráficos, e escolha a qualidade básica.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="texto">
+        <h2>Além das entregas</h2>
+        <p>O Brejo tem muito para fazer entre uma carta e outra: pescar, cuidar da horta, cozinhar, tomar banho de espuma, montar o álbum, decorar a casa com o catálogo da bolsa e trocar de chapéu. O dia vira noite, a chuva vai e volta, e às vezes passam meteoros.</p>
+        <h2>Jogar sem internet e instalar</h2>
+        <p>Abra o jogo uma vez com internet e espere alguns segundos: os capítulos 1 e 2 ficam guardados no aparelho. Com o Passe Completo, os capítulos 3 a 6 também. Para instalar, use Opções, Instalar o jogo, ou o menu do navegador. No iPhone, use o botão Compartilhar do Safari e depois Adicionar à Tela de Início. Compras e nuvem precisam de internet.</p>
+        <h2>Progresso e nuvem</h2>
+        <p>O progresso fica no navegador em que você jogou. Um adulto pode confirmar um e-mail e guardar uma cópia na nuvem, sem custo, pelo botão Nuvem do menu principal. Mais respostas na página de <a href="suporte.html">Suporte</a>.</p>
+        ${chamada('Hora de pôr a bolsa no ombro')}`,
+  },
+
+  novidades: {
+    titulo: 'Novidades do CroacXpress',
+    desc: 'O que há de novo no CroacXpress: capítulos, recursos e mudanças no jogo do sapo carteiro.',
+    selo: 'Novidades', h1: 'Novidades do Correio',
+    corpo: () => `<p class="lide">O que chegou ao CroacXpress. As próximas novidades do jogo entram aqui.</p>
+      </div>
+      <ol class="diario">
+        <li class="cartao cor-amarelo">
+          <time datetime="2026-12">Dezembro de 2026</time>
+          <h3>Um site novo para o CroacXpress</h3>
+          <p>O jogo ganhou um site com a <a href="historia.html">história</a>, os <a href="personagens.html">personagens</a>, o <a href="guia.html">guia do carteiro</a>, esta página de novidades e um <a href="contato.html">Fale conosco</a>.</p>
+        </li>
+        <li class="cartao cor-verde">
+          <time datetime="2026-12">Dezembro de 2026</time>
+          <h3>A aventura inteira no croacxpress.com.br</h3>
+          ${quadro('vale-casinha', 'Uma casa de telhado vermelho no Vale, cercada de horta e flores')}
+          <p>Esta é a versão que está no ar:</p>
+          <ul>
+            <li>Os seis capítulos, do Vale do Brejo ao Lago Real. Os capítulos 1 e 2 são de graça.</li>
+            <li>Português e inglês, com o botão de idioma no menu principal.</li>
+            <li>Jogo instalável, que roda sem internet depois de aberto uma vez.</li>
+            <li>Cópia do progresso na nuvem, confirmada por um adulto, sem custo.</li>
+            <li>Casa com móveis, horta, cozinha, pesca, álbum, chapéus e fantasias.</li>
+            <li>Opção de gráficos básicos para celulares mais simples.</li>
+          </ul>
+        </li>
+      </ol>
+      <div class="texto">
+        <p>Encontrou um problema ou tem uma ideia para o jogo? Conte pelo <a href="contato.html">Fale conosco</a>.</p>
+        ${chamada()}`,
+  },
+
+  contato: {
+    titulo: 'Fale conosco | CroacXpress',
+    desc: 'Fale com o CroacXpress: dúvidas, problemas no jogo, compras, reembolso, pedidos sobre dados e ideias. Escreva para o e-mail oficial do jogo.',
+    selo: 'Fale conosco', h1: 'Fale conosco',
+    corpo: (c) => `<p class="lide">Dúvida, problema, compra ou uma ideia para o jogo? Escreva para o Correio do Brejo.</p>
+        <div class="correio"><strong>E-mail oficial</strong><a class="endereco" href="mailto:${c}">${c}</a></div>
+        <h2>Sobre o que escrever</h2>
+        <ul>
+          <li><strong>Problemas no jogo:</strong> conte qual é o aparelho, o navegador e o que aconteceu.</li>
+          <li><strong>Compras e reembolso:</strong> escreva pelo mesmo e-mail usado na compra e diga a data. Você tem 7 dias corridos, contados da compra, para desistir e receber tudo de volta.</li>
+          <li><strong>Dados e privacidade:</strong> pedidos sobre os dados guardados, como apagar a cópia na nuvem.</li>
+          <li><strong>Ideias e recados:</strong> sugestões para o jogo e para os próximos capítulos também são bem-vindas.</li>
+        </ul>
+        <h2>Antes de enviar</h2>
+        <ul>
+          <li>Este canal é para os responsáveis. Se você é criança ou adolescente, peça a um adulto para escrever.</li>
+          <li>Nunca envie senha nem número de cartão.</li>
+          <li>Muitas respostas já estão na página de <a href="suporte.html">Suporte</a>: progresso que sumiu, compra que não apareceu, jogo lento e jogo sem internet.</li>
+        </ul>
+        <p>As regras de compra e reembolso estão nos <a href="termos.html">Termos de Uso</a>, e o que é feito com cada dado está na <a href="privacidade.html">Política de Privacidade</a>.</p>
+        ${chamada('Enquanto isso, que tal uma entrega?')}`,
+  },
+};
+
+const pagina = (k, contato) => { const p = CONTEUDO[k]; return `<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  ${cabeca({ k, titulo: p.titulo, desc: p.desc, img: { historia: 'vale-panorama', personagens: 'vale-morador-coruja', guia: 'movimento-pulo-alto-24' }[k] })}
+</head>
+<body class="site">
+  ${topo(k)}
+  <main id="conteudo" class="miolo">
+    <div class="cabeca texto">
+      <p class="selo">${p.selo}</p>
+      <h1>${p.h1}</h1>
+      ${p.corpo(contato)}
+    </div>
+  </main>
+  ${rodape(contato)}
+</body>
+</html>
+`; };
+
+/** escreve as páginas, o CSS, os quadros, o robots.txt e o sitemap.xml em dist/ */
+export async function montarSite({ de, para, contato }) {
+  for (const [k] of PAGINAS) await writeFile(para(`${k}.html`), pagina(k, contato));
+  await mkdir(para('imagens'), { recursive: true }); await cp(de('site', 'img'), para('imagens'), { recursive: true });
+  await writeFile(para('robots.txt'), `User-agent: *\nAllow: /\n\nSitemap: ${SITE}/sitemap.xml\n`);
+  const urls = ['', ...PAGINAS.map(([k]) => `${k}.html`), ...LEGAIS.map(([k]) => `${k}.html`)];
+  await writeFile(para('sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => `  <url><loc>${SITE}/${u}</loc></url>`).join('\n')}\n</urlset>\n`);
+}
+export const pastaImagens = (raiz) => join(raiz, 'site', 'img');
