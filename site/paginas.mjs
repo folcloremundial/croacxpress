@@ -11,11 +11,14 @@ export const PAGINAS = [
 ];
 const LEGAIS = [['suporte', 'Suporte'], ['termos', 'Termos de Uso'], ['privacidade', 'Política de Privacidade']];
 
+// o fundo de toda página: a noite da tela de abertura do jogo (estilo.css, #carregando), com as mesmas imagens. Fica atrás dos painéis, que são opacos
+const CENARIO = '<div class="cenario" aria-hidden="true"><div class="cn-lua"><div class="cn-clarao"></div><div class="cn-disco"></div></div><div class="cn-nuvem"></div><div class="cn-nuvem cn-nuvem2"></div><div class="cn-margem"></div><div class="cn-margem cn-direita"></div><div class="cn-lumes"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="cn-anda"><div class="cn-pulo"><div class="cn-janela"><div class="cn-tira"></div></div></div></div></div>';
 /** o topo de toda página do site. atual: o nome do arquivo sem .html. portal: o pacote dos portais só tem o jogo e as páginas legais */
 export function topo(atual, portal = false) {
   const lista = portal ? LEGAIS : PAGINAS;
   const itens = lista.map(([k, nome]) => `<li><a href="${k}.html"${k === atual ? ' aria-current="page"' : ''}>${nome}</a></li>`).join('');
   return `<a class="pular" href="#conteudo">Pular para o conteúdo</a>
+  ${CENARIO}
   <header class="topo">
     <div class="topo-dentro">
       <a class="marca" href="${portal ? 'index.html' : 'sobre.html'}"><img src="assets/abertura-logo.png" width="236" height="84" alt="CroacXpress"></a>
@@ -42,7 +45,7 @@ export function rodape(contato, portal = false) {
 }
 
 /** o <head> comum. desc: até uns 160 caracteres. img: quadro de site/img para a prévia em rede social */
-export function cabeca({ k, titulo, desc, img = 'menu' }) {
+export function cabeca({ k, titulo, desc, img = 'menu', anuncio }) {
   return `<meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#000000">
@@ -58,8 +61,16 @@ export function cabeca({ k, titulo, desc, img = 'menu' }) {
   <meta property="og:image" content="${SITE}/imagens/${img}.png">
   <link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png">
   <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png">
-  <link rel="stylesheet" href="site.css">`;
+  <link rel="stylesheet" href="site.css">${anuncio?.client && anuncio.slot ? `
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${anuncio.client}" crossorigin="anonymous"></script>` : ''}`;
 }
+
+/** um espaço de anúncio do AdSense, com o rótulo que a política permite ("Anúncios") e nada que chame atenção para ele.
+    Sem bloco (slot), nada; na prévia da Vercel, uma caixa de teste no lugar, para ver onde ele fica */
+const espaco = (a) => a?.client && a.slot ? `<aside class="anuncio" aria-label="Anúncios"><p class="anuncio-rotulo">Anúncios</p><ins class="adsbygoogle" data-ad-client="${a.client}" data-ad-slot="${a.slot}" data-ad-format="auto" data-full-width-responsive="true" data-tag-for-child-directed-treatment="1"></ins></aside>`
+  : a?.teste ? '<aside class="anuncio" aria-label="Anúncios"><p class="anuncio-rotulo">Anúncios</p><div class="anuncio-teste">Espaço de anúncio (só na prévia)</div></aside>' : '';
+// onde entram os anúncios: no meio (o marcador ANUNCIO no texto) e no fim de cada página de conteúdo. Fale conosco e as páginas legais ficam sem
+const COM_ANUNCIO = ['sobre', 'historia', 'personagens', 'guia', 'novidades'], MEIO = '<!--ANUNCIO-->';
 
 const quadro = (img, alt, legenda) => `<figure class="quadro"><img src="imagens/${img}.png" width="320" height="180" loading="lazy" decoding="async" alt="${alt}">${legenda ? `<figcaption>${legenda}</figcaption>` : ''}</figure>`;
 const fala = (quem, texto) => `<blockquote class="fala"><cite>${quem}</cite>${texto}</blockquote>`;
@@ -85,6 +96,7 @@ const CONTEUDO = {
           <p>O jogo existe em português e em inglês. O botão de idioma fica no menu principal.</p>
         </div>
       </div>
+      ${MEIO}
       <div class="texto">
         <h2>Como ele é feito</h2>
         <p>Tudo roda no navegador, em 3D, com o motor three.js. O visual segue o estilo picoCAD: pixel grande, poucas faces e só as 16 cores da paleta PICO-8, com o xadrez de dois tons que faz as sombras. As imagens deste site são quadros do próprio jogo, sem retoque.</p>
@@ -117,6 +129,7 @@ const CONTEUDO = {
           ${fala('Uma carta antiga', '"ELE TROUXE A CHUVA. EU LEVEI A NOTÍCIA. FOI ASSIM QUE O CORREIO NASCEU."')}
         </div>
       </div>
+      ${MEIO}
       <div class="texto">
         <p>Daí em diante, cada carta leva o sapo um pouco mais longe. Ele recolhe os selos do carteiro em cada lugar e descobre por que, no reino do brejo, nunca pode faltar carteiro.</p>
         <h2>Os seis capítulos</h2>
@@ -161,6 +174,7 @@ const CONTEUDO = {
         <article class="cartao cor-azul"><h3>Seu Preguiça</h3><p>Responde todas as cartas. Um dia.</p>${fala('Seu Preguiça', '...DIGA A ELE... QUE EU RESPONDO... AMANHÃ.')}</article>
         <article class="cartao cor-azul"><h3>Faísca</h3><p>Sempre atrasado, sempre com pressa.</p>${fala('Faísca', 'ESTOU ATRASADO! ATRASADÍSSIMO! TENHO QUE ACENDER ÀS SETE!')}</article>
       </div>
+      ${MEIO}
       <h2>Capítulo 3: o Pântano dos Sapos Mudos</h2>
       <div class="grade">
         <article class="cartao cor-lilas"><h3>Tio Cururu</h3><p>Um sapo do pântano que conhece o caminho para a serra.</p>${fala('Tio Cururu', 'A TRILHA DA SERRA COMEÇA ATRÁS DA MINHA CASA. LEVE CASACO. LÁ ATÉ O ECO TEM PRESSA.')}</article>
@@ -215,6 +229,7 @@ const CONTEUDO = {
         <article class="cartao cor-rosa"><h3>Coaxo</h3><p>O coaxo acorda coisas e abre os botões de flor. No Pântano dos Sapos Mudos, ele também abre caminho na neblina.</p></article>
         <article class="cartao cor-lilas"><h3>Sopro e planar</h3><p>Mais adiante, o sapo aprende a soprar e, no Ninho das Nuvens, a planar com uma folha de embaúba.</p></article>
       </div>
+      ${MEIO}
       <h2>Dicas para o primeiro dia</h2>
       <div class="lado">
         ${quadro('vale-caixa-de-correio', 'Uma caixa de correio vermelha diante de uma casinha redonda no Vale', 'Cada morador tem a sua caixa de correio.')}
@@ -294,10 +309,10 @@ const CONTEUDO = {
   },
 };
 
-const pagina = (k, contato) => { const p = CONTEUDO[k]; return `<!DOCTYPE html>
+const pagina = (k, contato, anuncio) => { const p = CONTEUDO[k], tem = COM_ANUNCIO.includes(k) && espaco(anuncio), corpo = p.corpo(contato).replaceAll(MEIO, tem || ''); return `<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-  ${cabeca({ k, titulo: p.titulo, desc: p.desc, img: { historia: 'vale-panorama', personagens: 'vale-morador-coruja', guia: 'movimento-pulo-alto-24' }[k] })}
+  ${cabeca({ k, titulo: p.titulo, desc: p.desc, img: { historia: 'vale-panorama', personagens: 'vale-morador-coruja', guia: 'movimento-pulo-alto-24' }[k], anuncio: tem ? anuncio : null })}
 </head>
 <body class="site">
   ${topo(k)}
@@ -305,17 +320,18 @@ const pagina = (k, contato) => { const p = CONTEUDO[k]; return `<!DOCTYPE html>
     <div class="cabeca texto">
       <p class="selo">${p.selo}</p>
       <h1>${p.h1}</h1>
-      ${p.corpo(contato)}
+      ${corpo}
     </div>
+    ${tem || ''}
   </main>
-  ${rodape(contato)}
+  ${rodape(contato)}${tem && anuncio.client && anuncio.slot ? '\n  <script src="js/anuncio-site.js"></script>' : ''}
 </body>
 </html>
 `; };
 
 /** escreve as páginas, o CSS, os quadros, o robots.txt e o sitemap.xml em dist/ */
-export async function montarSite({ de, para, contato }) {
-  for (const [k] of PAGINAS) await writeFile(para(`${k}.html`), pagina(k, contato));
+export async function montarSite({ de, para, contato, anuncio }) {
+  for (const [k] of PAGINAS) await writeFile(para(`${k}.html`), pagina(k, contato, anuncio));
   await mkdir(para('imagens'), { recursive: true }); await cp(de('site', 'img'), para('imagens'), { recursive: true });
   await writeFile(para('robots.txt'), `User-agent: *\nAllow: /\n\nSitemap: ${SITE}/sitemap.xml\n`);
   const urls = ['', ...PAGINAS.map(([k]) => `${k}.html`), ...LEGAIS.map(([k]) => `${k}.html`)];

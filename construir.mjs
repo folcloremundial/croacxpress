@@ -27,12 +27,14 @@ if (!VENDEDOR) console.warn('aviso: sem NEXT_PUBLIC_SELLER_INFO, os Termos saem 
 // Google AdSense (valores públicos). CLIENT põe o código no <head>; o anúncio em si só existe quando houver também o SLOT (ver src/anuncios/adManager.js)
 const limpo = (k) => (process.env[k] ?? '').replace(/['"\s]/g, ''), CLIENTE = PORTAL ? '' : limpo('NEXT_PUBLIC_ADSENSE_CLIENT'), ESPACO = limpo('NEXT_PUBLIC_ADSENSE_SLOT');
 if (CLIENTE && !/^ca-pub-\d{16}$/.test(CLIENTE)) throw new Error('NEXT_PUBLIC_ADSENSE_CLIENT não tem o formato ca-pub-0000000000000000'); if (ESPACO && !/^\d{6,20}$/.test(ESPACO)) throw new Error('NEXT_PUBLIC_ADSENSE_SLOT deve ter só números');
-const ADSENSE = { client: CLIENTE, slot: CLIENTE ? ESPACO : '' }; console.log(PORTAL ? 'pacote dos portais: sem AdSense' : !CLIENTE ? 'AdSense: desligado (falta NEXT_PUBLIC_ADSENSE_CLIENT)' : ESPACO ? 'AdSense: código no site e anúncio na pausa e nas opções' : 'AdSense: código no site, sem anúncio (falta NEXT_PUBLIC_ADSENSE_SLOT)');
+const ADSENSE = { client: CLIENTE, slot: CLIENTE ? ESPACO : '' };
+// as páginas de texto do site (site/paginas.mjs) usam NEXT_PUBLIC_ADSENSE_SLOT_SITE, um bloco de display responsivo; sem ele, o mesmo bloco do jogo. Sem nenhum, as páginas não têm espaço de anúncio
+const SLOT_SITE = limpo('NEXT_PUBLIC_ADSENSE_SLOT_SITE') || ESPACO; if (SLOT_SITE && !/^\d{6,20}$/.test(SLOT_SITE)) throw new Error('NEXT_PUBLIC_ADSENSE_SLOT_SITE deve ter só números'); console.log(PORTAL ? 'pacote dos portais: sem AdSense' : !CLIENTE ? 'AdSense: desligado (falta NEXT_PUBLIC_ADSENSE_CLIENT)' : ESPACO ? 'AdSense: código no site e anúncio na pausa e nas opções' : 'AdSense: código no site, sem anúncio (falta NEXT_PUBLIC_ADSENSE_SLOT)');
 const ADS_TXT = await readFile(de('public/ads.txt'), 'utf8'); if (CLIENTE && !ADS_TXT.includes(`google.com, ${CLIENTE.slice(3)}, DIRECT, f08c47fec0942fa0`)) throw new Error('public/ads.txt não é da mesma conta de NEXT_PUBLIC_ADSENSE_CLIENT');
 const APP_TESTE = !PORTAL && process.env.VERCEL_ENV === 'preview' || !PORTAL && process.argv.includes('--app-teste');
 const { metafiles, nomes, pecas } = await construirComPartes({ raiz: AQUI.replace(/[\\/]$/, ''), destino: para('js'), op: { ...comum, plugins: [semTestes], define: { ...comum.define, ...(APP_TESTE ? {} : { 'window.__pontos': 'undefined' }), __ADSENSE__: JSON.stringify(ADSENSE), __VENDEDOR__: JSON.stringify(VENDEDOR), __CHAVE_PASSE__: JSON.stringify(chavePublica()), ...Object.fromEntries([...CHAVES, 'COCOS'].map((c) => [c, 'false'])) }, entryPoints: [de('js/main.js')], outfile: para('js/main.js'), bundle: true, format: 'esm', alias: { three: de('vendor/three/build/three.module.js'), 'three/addons': de('vendor/three/examples/jsm') } } });
 const saidas = metafiles.flatMap((m) => Object.values(m.outputs));
-await build({ ...comum, entryPoints: ['anuncio-pausa', 'avisos', 'quadros', 'idioma', 'ingles', 'papel', 'deitado', 'carregando'].map((n) => de('js', `${n}.js`)), outdir: para('js') });
+await build({ ...comum, entryPoints: ['anuncio-pausa', 'anuncio-site', 'avisos', 'quadros', 'idioma', 'ingles', 'papel', 'deitado', 'carregando'].map((n) => de('js', `${n}.js`)), outdir: para('js') });
 await build({ ...comum, entryPoints: ['estilo.css', 'texto.css', 'sem-js.css'].map((f) => de(f)), outdir: para() }); await build({ ...comum, entryPoints: [de('site/site.css')], outfile: para('site.css') }); if (!PORTAL) await writeFile(para('ads.txt'), ADS_TXT);
 
 // o mapa de importação só serve aos módulos soltos: no arquivo único não há o que mapear
@@ -83,7 +85,7 @@ ${partes(EN[k], true)}
 `);
 
 // o site em volta do jogo: Sobre, História, Personagens, Guia, Novidades e Fale conosco, os quadros do jogo, robots.txt e sitemap.xml (site/paginas.mjs). Fora do pacote dos portais
-if (!PORTAL) await montarSite({ de, para, contato: CONTATO });
+if (!PORTAL) await montarSite({ de, para, contato: CONTATO, anuncio: { client: CLIENTE, slot: CLIENTE ? SLOT_SITE : '', teste: APP_TESTE } });
 
 // só vai o arquivo que o jogo pronto usa
 const usa = [await readFile(para('js/main.js'), 'utf8'), ...await Promise.all(Object.values(nomes).map((f) => readFile(para('js', f), 'utf8'))), await readFile(para('js/papel.js'), 'utf8'), await readFile(para('estilo.css'), 'utf8'), html, await readFile(de('manifest.webmanifest'), 'utf8')].join('\n'), fora = [];
