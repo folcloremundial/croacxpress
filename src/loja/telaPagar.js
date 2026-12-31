@@ -5,11 +5,12 @@ import { criarLeitor } from '../passe/leitor.js';
 import { escrever } from '../passe/passe.js';
 import { emailLimpo } from '../nuvem/formato.js';
 import { recadoDe } from '../passe/telaPasse.js';
+import { DICA_CODIGO, RECADOS, criarCodigoEmail } from './codigoEmail.js';
 import { REGRA_CUPOM, SEM_ANUNCIOS, comCupom } from '../config/loja.js';
 const DIZ = { email: 'ESSE E-MAIL PARECE INCOMPLETO.', cupom: 'CUPOM JÁ USADO, OU DE OUTRO E-MAIL. CONFIRA O E-MAIL.', cupom_em_uso: 'O CUPOM ESTÁ EM OUTRO PAGAMENTO ABERTO. ESPERE.', loja_fora: 'A LOJA NÃO RESPONDEU. NADA FOI COBRADO. TENTE DE NOVO.', entregue: 'AS MOEDAS DESTA COMPRA JÁ FORAM ENTREGUES.', valor: 'O VALOR PAGO NÃO CONFERE COM O PREÇO. ESCREVA PARA O SUPORTE (EM TERMOS DE USO).', processando: 'O PAGAMENTO AINDA ESTÁ SENDO CONFIRMADO. QUANDO CAIR, A COMPRA CHEGA SOZINHA NESTE APARELHO.', sem_chave: 'O PAGAMENTO AINDA NÃO ESTÁ LIGADO.' };
-const recado = (e) => DIZ[e] ?? recadoDe(e);
+const recado = (e) => DIZ[e] ?? RECADOS[e] ?? recadoDe(e);
 
-/** K: { recibos, tela, som, sugestao, produto: { id, nome, centavos, texto } ou null, aoReceber(fez) → frases, porEmail(email) → frases ou lança o motivo, antesDeSair(), aoFechar() }. modo: 'pagar', 'email' (JÁ COMPREI) ou 'espera' */
+/** K: { recibos, tela, som, sugestao, produto: { id, nome, centavos, texto } ou null, aoReceber(fez) → frases, porEmail(email, codigo?) → frases ou lança o motivo, pedirCodigo(email), antesDeSair(), aoFechar() }. modo: 'pagar', 'email' (JÁ COMPREI) ou 'espera' */
 export function abrirTelaPagar(K, modo = 'pagar') {
   const { lang, rotulo } = window.__idioma, soCartao = lang === 'en';   // Pix só existe no Brasil: em inglês, a Stripe é o único botão de pagar
   const { recibos: L, tela, som, produto } = K, P = window.__papel, X = { aberta: true, modo }, host = document.createElement('div'), cv = document.createElement('canvas'), g = cv.getContext('2d'), campo = document.createElement('input'), falso = document.createElement('button'), botoes = new Map(), dedo = usaTeclado();
@@ -18,9 +19,10 @@ export function abrirTelaPagar(K, modo = 'pagar') {
   host.setAttribute('role', 'dialog'); host.setAttribute('aria-modal', 'true'); host.setAttribute('aria-label', rotulo('Pagamento da loja')); por(host, 'position:absolute;left:0;top:0;width:100%;height:100%;z-index:50;overflow:hidden;background:#1d2b53;touch-action:manipulation'); por(cv, 'position:absolute;left:0;top:0;width:100%;height:100%;image-rendering:pixelated');
   Object.assign(campo, { type: 'email', autocomplete: 'email', inputMode: 'email', maxLength: 200, placeholder: rotulo('seu@email.com'), value: K.sugestao || '', hidden: true }); campo.setAttribute('aria-label', rotulo('Seu e-mail')); campo.setAttribute('autocapitalize', 'off'); campo.setAttribute('spellcheck', 'false');
   falso.type = 'button'; falso.hidden = true; falso.addEventListener('click', () => { if (!ocupado) { aviso = ''; teclado.abrir(); } }); host.append(cv, campo, falso); window.__deitado.caixa.append(host); if (dedo) campo.hidden = false;
-  const PEDE = () => (X.modo === 'email' ? 'ESCREVA O E-MAIL USADO NA COMPRA.' : 'E-MAIL DE UM ADULTO, PARA O RECIBO E PARA RECUPERAR A COMPRA:'), escreve = () => X.modo === 'pagar' || X.modo === 'email';
-  const teclado = dedo ? criarTeclado({ campo, tela, enviar: () => (X.modo === 'email' ? recuperar() : teclado.fechar()), textos: () => ({ titulo: X.modo === 'email' ? 'JÁ COMPREI' : 'SEU E-MAIL', pede: PEDE(), dica: 'ELE SÓ SERVE PARA A SUA COMPRA.', aviso, enviar: X.modo === 'email' ? 'RECUPERAR' : 'PRONTO', curto: X.modo === 'email' ? 'RECUPERAR' : 'PRONTO' }) }) : null;
+  const PEDE = () => (X.modo === 'email' ? (cod.para ? cod.pede() : 'ESCREVA O E-MAIL USADO NA COMPRA.') : 'E-MAIL DE UM ADULTO, PARA O RECIBO E PARA RECUPERAR A COMPRA:'), escreve = () => X.modo === 'pagar' || X.modo === 'email';
+  const teclado = dedo ? criarTeclado({ campo, tela, enviar: () => (X.modo === 'email' ? recuperar() : teclado.fechar()), textos: () => ({ titulo: X.modo === 'email' ? (cod.para ? 'CÓDIGO DO E-MAIL' : 'JÁ COMPREI') : 'SEU E-MAIL', pede: PEDE(), dica: cod.para ? DICA_CODIGO : 'ELE SÓ SERVE PARA A SUA COMPRA.', aviso, enviar: X.modo === 'email' ? VAI() : 'PRONTO', curto: X.modo === 'email' ? VAI() : 'PRONTO' }) }) : null;
   campo.addEventListener('input', () => { if (!ocupado) aviso = ''; });
+  const cod = criarCodigoEmail(campo, rotulo, (e) => K.pedirCodigo(e)), VAI = () => (cod.para ? 'CONFIRMAR' : 'RECUPERAR');
   for (const n of ['pointerdown', 'pointerup', 'pointermove', 'touchstart', 'touchend', 'touchmove', 'mousedown', 'mouseup', 'click', 'contextmenu', 'selectstart', 'dblclick']) host.addEventListener(n, (e) => e.stopPropagation());
   const tecla = (e) => { if (e.key === 'Escape') { if (leitor.aberto) leitor.fechar(); else if (teclado?.aberto) teclado.fechar(); else X.fechar(); } else if (e.key === 'Enter' && e.target === campo && X.modo === 'email') recuperar(); else if (host.contains(e.target)) { e.stopPropagation(); return; } e.stopPropagation(); }; window.addEventListener('keydown', tecla, true);
   X.fechar = () => { if (!X.aberta || (ocupado && X.modo !== 'espera')) return; X.aberta = false; window.removeEventListener('keydown', tecla, true); campo.blur(); teclado?.sumir(); host.remove(); window.scrollTo(0, 0); K.aoFechar(); };
@@ -30,7 +32,17 @@ export function abrirTelaPagar(K, modo = 'pagar') {
     try { const u = await L.comprar(produto.id, onde, e, cupom); K.antesDeSair(); location.assign(u); setTimeout(() => { ocupado = false; aviso = ''; }, 8000); } catch (x) { ocupado = false; aviso = recado(x.message); }
   }
   const mostrar = (frases) => { chegou = frases; aviso = ''; X.modo = 'feito'; som.presente(); };
-  async function recuperar() { if (ocupado) return; const e = emailCerto(); if (!e) return; teclado?.fechar(); ocupado = true; aviso = 'PROCURANDO AS SUAS COMPRAS...'; som.toque(); try { const f = await K.porEmail(e); ocupado = false; mostrar(f); } catch (x) { ocupado = false; aviso = recado(x.message); } }
+  // JÁ COMPREI: tenta só com o e-mail (vale se este aparelho já confirmou aquele e-mail há pouco ou no save na nuvem); o servidor pedindo
+  // o código, ele vai para o e-mail e o campo passa a pedir os 6 números
+  async function recuperar() {
+    if (ocupado) return; const c = cod.para ? cod.codigo() : null; if (cod.para && !c) { aviso = recado('codigo'); return; } const e = cod.para ?? emailCerto(); if (!e) return;
+    teclado?.fechar(); ocupado = true; aviso = c ? 'CONFERINDO...' : 'PROCURANDO AS SUAS COMPRAS...'; som.toque();
+    try { const f = await K.porEmail(e, c ?? undefined); ocupado = false; cod.voltar(); mostrar(f); }
+    catch (x) {
+      if (x.message !== 'pede_codigo' || c) { ocupado = false; aviso = recado(x.message); return; }
+      aviso = 'ENVIANDO O CÓDIGO...'; try { await cod.pedir(e); ocupado = false; aviso = ''; } catch (y) { ocupado = false; aviso = recado(y.message); }
+    }
+  }
   /** voltou da página de pagamento */
   X.esperar = async (f) => { X.modo = 'espera'; ocupado = true; aviso = ''; try { const r = await f(), l = K.aoReceber(r); ocupado = false; if (l.length) mostrar(l); else aviso = r.motivo === 'aberta' ? recado('aberta') : recado(r.motivo ?? 'nao_achei'); } catch (x) { ocupado = false; aviso = recado(x.message); } };
 
@@ -48,7 +60,7 @@ export function abrirTelaPagar(K, modo = 'pagar') {
     if (X.modo === 'espera' || X.modo === 'feito') {
       const t = X.modo === 'feito' ? chegou : [aviso || 'CONFERINDO O SEU PAGAMENTO...'], h = 21 + t.reduce((s, l) => s + nl(l) * 8 + 3, 0) + 27, y = cartao(h, X.modo === 'feito' ? 'COMPRA ENTREGUE!' : 'LOJA DO BREJO'); if (y > 30) P.quadro(g, 'lado0', x + w - 34, y + 1); let ly = y + 20; for (const l of t) ly = linhas(l, ly, X.modo === 'feito' ? 10 : 7) + 3; if (!ocupado) botao('fechar', 'VOLTAR AO JOGO', i, y + h - 25, li, 18, 11, X.fechar); return;
     }
-    if (X.modo === 'email') { const b = aviso || 'ROUPAS, SEM ANÚNCIOS E PASSE VOLTAM. MOEDAS SÃO ENTREGUES UMA VEZ SÓ.', h = 21 + nl(PEDE()) * 8 + 27 + nl(b) * 8 + 27, y = cartao(h, 'JÁ COMPREI'); let ly = linhas(PEDE(), y + 20, 7) + 2; escreverNo(ly); linhas(b, ly + 24, aviso ? 10 : 6); botao('voltar', 'VOLTAR', i, y + h - 25, meio, 18, 6, () => { if (ocupado) return; som.toque(); if (produto) { X.modo = 'pagar'; aviso = ''; } else X.fechar(); }); botao('achar', 'RECUPERAR', i + meio + 5, y + h - 25, li - meio - 5, 18, ocupado ? 13 : 11, recuperar); return; }
+    if (X.modo === 'email') { const b = aviso || (cod.para ? DICA_CODIGO : 'ROUPAS, SEM ANÚNCIOS E PASSE VOLTAM. MOEDAS SÃO ENTREGUES UMA VEZ SÓ.'), h = 21 + nl(PEDE()) * 8 + 27 + nl(b) * 8 + 27, y = cartao(h, cod.para ? 'CÓDIGO DO E-MAIL' : 'JÁ COMPREI'); let ly = linhas(PEDE(), y + 20, 7) + 2; escreverNo(ly); linhas(b, ly + 24, aviso ? 10 : 6); botao('voltar', 'VOLTAR', i, y + h - 25, meio, 18, 6, () => { if (ocupado) return; som.toque(); if (cod.voltar()) aviso = ''; else if (produto) { X.modo = 'pagar'; aviso = ''; } else X.fechar(); }); botao('achar', VAI(), i + meio + 5, y + h - 25, li - meio - 5, 18, ocupado ? 13 : 11, recuperar); return; }
     const tem = podeCupom(); if (!tem) cupom = false; const texto = aviso || (tem ? REGRA_CUPOM : 'PAGAMENTO ÚNICO, SEM MENSALIDADE.'), pede = P.quebrar(PEDE(), li), pc = linhasDoProduto(li), h = 20 + pc.length * 8 + 14 + (tem ? 18 : 0) + pede.length * 8 + 22 + nl(texto) * 8 + 2 + 41, y = cartao(h, produto.nome, H - M.b - 37); let ly = y + 19;
     for (const l of pc) { P.texto(g, l, i, ly, 7); ly += 8; } ly += 1; const cheio = escrever(produto.centavos, 'BRL'); P.texto(g, escrever(cupom ? comCupom(produto.centavos) : produto.centavos, 'BRL'), i, ly, 10, { e: 2 }); if (cupom) P.texto(g, `ANTES: ${cheio}`, i + li - P.medir(`ANTES: ${cheio}`), ly + 3, 13); ly += 13;
     if (tem) { botao('cupom', cupom ? 'CUPOM DE 50% LIGADO: TOQUE PARA TIRAR' : 'USAR O CUPOM DE 50%', i, ly, li, 15, cupom ? 10 : 14, () => { if (!ocupado) { cupom = !cupom; aviso = ''; som.toque(); } }); ly += 18; }
