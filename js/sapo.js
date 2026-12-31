@@ -6,6 +6,7 @@
 // Poderes: encostado num tronco com o dedo empurrando, agarra e sobe a árvore (lá em cima anda nas copas);
 // batendo numa parede no ar (tronco, pedra alta, barranco), o botão dá o pulo de parede para o lado oposto.
 // Tudo que é construído tem colisão (colisao.js): o baixo vira degrau, o alto barra; dá pra pousar em cima.
+import { abrirGlb } from './rede-segura.js';
 import { alisar, caixaMacia } from './liso.js';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -42,7 +43,7 @@ const easeOut = (u) => 1 - (1 - u) ** 3, easeIn = (u) => u ** 3;                
 // marcas da animação Jump (s), medidas na base: 0 → 0,3 agacha, 0,4 pernas no máximo (impulso),
 // 0,62 recolhendo para o pouso, 0,875 de volta à pose de descanso (igual ao quadro 0 e ao Idle)
 export async function carregarSapo(cena, url, manchas) {
-  const gltf = await new GLTFLoader().loadAsync(url);
+  const gltf = await abrirGlb(new GLTFLoader(), url);
   const raiz = gltf.scene;
   const partes = {};
   raiz.traverse((o) => {
@@ -886,6 +887,7 @@ export async function carregarSapo(cena, url, manchas) {
   const ss = THREE.MathUtils.smoothstep, lerpV = (a, b, t) => a.lerp(b, t);
   const doCorpo = (v) => v.applyMatrix4(corpo.matrixWorld), paraCorpo = (v) => v.applyMatrix4(_mc);   // corpo-local (chão em y = 0) ↔ mundo
   const doPivo = (v) => v.applyMatrix4(pivo.matrixWorld), paraPivo = (v) => v.applyMatrix4(_mpi);
+  const VIRA = 0.38, _mp3 = new THREE.Matrix4();
   /** joelho/cotovelo de uma IK de 2 ossos (mundo); o alvo fica no alcance. Com teto, o joelho fica abaixo da linha lateral */
   function ik2(R, a, b, alvo, polo, comTeto, out, ant = null) {
     _pu.subVectors(alvo, R); let d = _pu.length(); if (d < 1e-6) { _pu.set(0, -1, 0); d = 1e-3; } else _pu.divideScalar(d);
@@ -901,6 +903,9 @@ export async function carregarSapo(cena, url, manchas) {
     let bt = 0, bn = nota(0);
     for (let i = 1; i < 32; i++) { const t = (i / 32) * 2 * Math.PI - Math.PI, n = nota(t); if (n > bn) { bn = n; bt = t; } }
     for (let i = -4; i <= 4; i++) { const t = bt + i * Math.PI / 128, n = nota(t); if (n > bn + 1e-9) { bn = n; bt = t; } }
+    // mesmo com a multa, a melhor nota às vezes trocava de lado de uma vez (o joelho pulava ~0,5 m num quadro só, no alto do pulo e ao soltar do
+    // tronco): agora ele dá a volta no círculo dele, no máximo VIRA rad por quadro
+    if (ant) { _pX.copy(ant).applyMatrix4(_mp3.copy(_mpi).invert()).sub(R).addScaledVector(_pu, -x); const c = _pX.dot(_pe1), q = _pX.dot(_pe2); if (h > 1e-3 && c * c + q * q > 1e-5) { const ta = Math.atan2(q, c), g = Math.atan2(Math.sin(bt - ta), Math.cos(bt - ta)); if (Math.abs(g) > VIRA) bt = ta + Math.sign(g) * VIRA; } }
     return ponto(bt, out);
   }
   /** põe a cadeia nos pontos: raiz→meio→fim e fim→ponta (o pé), com força w; devolve onde o fim e a ponta ficaram */
