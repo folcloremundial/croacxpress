@@ -17,6 +17,7 @@ import { criarVigia, autorizarTeleporte } from '../src/security/fisica.js';
 import { criarAneis } from './aneis.js';
 import { criarTela } from './tela.js';
 import { criarControle } from './controle.js';
+import { trocarPorTeclas } from './teclas.js';
 import { altura, regiao, NASCER, LAGOA, NASCENTE, MEIO, LADO, SALA, PANTANO } from './terreno.js';
 import { criarCasa, CASA_SAPO } from './casa.js';
 import { criarAgua } from './agua.js';
@@ -77,7 +78,7 @@ import { criarClima, CLIMAS, NOME_CLIMA } from './clima.js';
 import * as metrica from './metrica.js';
 await trocarVersao();
 await window.__entrada?.espera;   // celular no navegador: o site aparece primeiro e o 3D só começa no toque em JOGAR AGORA (entrada.js)
-await window.__idioma.espera; const { tr } = window.__idioma, corta = (s, n) => window.__idioma.pronto(tr(s).slice(0, n));   // em inglês, espera o dicionário (ingles.js); em português segue direto
+await window.__idioma.espera; const quemControla = {}; trocarPorTeclas(() => quemControla.c?.toque === false); const { tr } = window.__idioma, corta = (s, n) => window.__idioma.pronto(tr(s).slice(0, n));   // em inglês, espera o dicionário (ingles.js); em português segue direto
 
 const PASSO = 1 / 60;
 let capitulosOffline = null;
@@ -88,7 +89,7 @@ const painel = document.getElementById('depurar'); if (depurar) painel.hidden = 
 const medeFps = !depurar && new URLSearchParams(location.search).get('fps') === '1'; if (medeFps) painel.hidden = false;   // ?fps=1, também no publicado: só mostra os quadros por segundo e o nível gráfico
 
 const tela = criarTela(document.getElementById('tela'), document.getElementById('interface'));
-const controle = criarControle(tela);
+const controle = quemControla.c = criarControle(tela);
 const ui = criarUi(tela);
 const som = criarSom();
 
@@ -585,7 +586,21 @@ function montarMenu(nome, sel = 0) {
   else if (nome === 'brincadeiras') m = { titulo: 'BRINCADEIRAS E ATALHOS', linhas: [...tesouros.brinc.linhas(), ...tesouros.troncos.linhas()], itens: [{ rot: 'VOLTAR', acao: 'voltar' }] };
   else if (nome === 'sacos') m = { titulo: `CARTAS PERDIDAS ${tesouros.achados()}/${tesouros.total}`, linhas: tesouros.sacos.map((s) => (est.sacos.includes(s.i) ? corta(s.txt, 24) + '...' : '? ? ? ? ?')), itens: [{ rot: 'VOLTAR', acao: 'voltar' }] };
   else if (nome === 'lugares') m = { titulo: `LUGARES DESCOBERTOS ${Object.keys(est.lugares ?? {}).length}/${mundo.marcos.lista.length}`, linhas: mundo.marcos.lista.map((q) => (est.lugares?.[q.id] ? q.nome : '? ? ? ? ?')), itens: [{ rot: 'VOLTAR', acao: 'voltar' }] };
-  else if (nome === 'como') m = { titulo: 'COMO JOGAR', linhas: [
+  else if (nome === 'como') m = { titulo: 'COMO JOGAR', linhas: !controle.toque ? [
+    'W, A, S, D OU AS SETAS: ANDA',
+    'ARRASTAR O MOUSE, OU Q/E: GIRA A CÂMERA',
+    'ESPAÇO: PULO ALTO. GRUDADO NA PEDRA: PULA PARA A DA FRENTE',
+    'SEGURAR ESPAÇO E SOLTAR: MEGA PULO (GASTA FÔLEGO)',
+    'CAINDO DO ALTO: ESPAÇO PARA ROLAR',
+    'F: LÍNGUA. COME INSETOS (A BARRA VERDE É A FOME)',
+    'C: COAXO. ACORDA COISAS E ABRE BOTÕES DE FLOR',
+    ...(est.c3?.sopro ? ['SEGURAR C E SOLTAR: SOPRO, PARA ONDE ELE OLHA'] : []),
+    'V: SEGURAR E SOLTAR ARREMESSA A CARTA',
+    'ENTER: PASSA A CONVERSA E USA O QUE ESTÁ PERTO',
+    'ESC OU P: PAUSA',
+    'BARRA AZUL: FÔLEGO. PARADO NO CHÃO, ELE VOLTA',
+    'ENCOSTE NUMA ÁRVORE PARA SUBIR (COM AS VENTOSAS)',
+    'A SETA AMARELA NA BORDA MOSTRA A PRÓXIMA ENTREGA'] : [
     'DEDO NA ESQUERDA DA TELA: ANDA (POUCO: PULINHO CURTO)',
     'DEDO NA DIREITA DA TELA: GIRA A CÂMERA',
     'SETA: PULO ALTO. GRUDADO NA PEDRA: PULA PARA A DA FRENTE',
@@ -2589,7 +2604,7 @@ function quadro(agora) {
   est.tMenu += dt; est.musT += dt;
   divertido.chapeu(dt); if (NINHO) { folhaChapeu.passo(dt); coroaReal.passo(dt); } cap3?.extras.passoFino();
   som.musica(naInicial ? 'menu' : est.dentro ? { ...som.cancao(est.vitrola), ganho: 0.85 } : est.zona === 'pantano' ? { trilha: 'pantano', vozes: est.livre ? est.pv.vozes : cap3.vozes() } : est.zona === 'bosque' || est.zona === 'serra' || est.zona === 'ninho' ? { trilha: est.zona, noite: false } : est.zona === 'lago' ? { trilha: cap6.trilha(), noite: false } : est.zona === 'patio' ? (sapo.nadando ? 4 : 1) : { trilha: clima.nome, noite: clima.ehNoite() });
-  est.arremesso = arremessoTela(); ui.comCarta = !!est.arremesso; ui.comBolsa = podeBolsa(); est.bolsaNova = noCorreio() && (est.peixes.length > 0 || cartasLiberadas() && !est.cartasDia.length && restam(est) && est.relogio >= est.cartasProx);
+  est.arremesso = arremessoTela(); ui.toque = controle.toque; ui.comCarta = !!est.arremesso; ui.comBolsa = podeBolsa(); est.bolsaNova = noCorreio() && (est.peixes.length > 0 || cartasLiberadas() && !est.cartasDia.length && restam(est) && est.relogio >= est.cartasProx);
   ui.comDecorar = est.dentro && !est.painel && !est.titulo;
   // o sapo fala mexendo o papo (o corpo pulsa a cada sílaba)
   const fal = est.falaQuem === 'CARTEIRO' && est.falas.length && est.falaTexto.length < (est.falas[0].length - 10);

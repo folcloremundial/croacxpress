@@ -1,10 +1,10 @@
 // Controles no computador (teclado nos menus, painéis e falas; câmera) e celular que recusa o áudio.
-// node tools/sapo/testar-pc-audio.mjs [raiz do jogo] [teclado|audio] [pasta das fotos]
+// node tools/sapo/testar-pc-audio.mjs [raiz do jogo] [teclado|toque|audio] [pasta das fotos]
 import { abrir } from './bancada.mjs';
 const [raiz = '.', parte = 'tudo', fotos] = process.argv.slice(2); let ruins = 0;
 const ok = (n, v, extra = '') => { if (!v) ruins++; console.log((v ? 'ok     ' : 'FALHOU ') + n, extra === '' ? '' : JSON.stringify(extra)); };
 const opcoes = { grafico: 0, graficoAuto: false };
-if (parte !== 'audio') {
+if (parte === 'tudo' || parte === 'teclado') {
   const { p, erros, fechar } = await abrir(raiz, { tela: { width: 1280, height: 720 }, dpr: 1, opcoes, menu: true });
   const J = (f, a) => p.evaluate(f, a), dorme = (t) => p.waitForTimeout(t), tecla = async (k, t = 350) => { await p.keyboard.press(k, { delay: 60 }); await dorme(t); }, foto = (n) => fotos && p.screenshot({ path: `${fotos}/${n}.png` });
   const est = () => J(() => { const e = __jogo.est; return { titulo: e.titulo, menu: e.menu?.nome, trans: !!e.trans, foco: __jogo.ui.cartoes.foco ?? null, painel: e.painel?.titulo ?? null, sel: e.painel?.sel, falas: e.falas.length }; });
@@ -29,7 +29,38 @@ if (parte !== 'audio') {
   await tecla('KeyP'); await p.mouse.click(4, 716); await dorme(200); ok('voltou para o mouse: a moldura some', !(await est()).foco); await tecla('KeyP');
   ok('nenhum erro', !erros.length, erros); await fechar();
 }
-if (parte !== 'teclado') {
+if (parte === 'tudo' || parte === 'toque') {
+  // joystick e botões de toque: somem no computador, voltam com um toque na tela do notebook e nunca saem do celular
+  const pinta = (p, k) => p.evaluate((k) => { const J = __jogo, T = J.tela, b = J.ui.botoes()[k] ?? { x: 49, y: T.alt - 50, r: 35 }, q = T.ui.getImageData(Math.round(b.x - 4), Math.round(b.y - 4), 9, 9).data; let n = 0; for (let i = 3; i < q.length; i += 4) if (q[i]) n++; return n; }, k);
+  const estado = (p) => p.evaluate(() => ({ toque: __jogo.controle.toque, anel: !!__jogo.controle.anel() })), quatro = async (p) => { const r = {}; for (const k of ['pulo', 'canto', 'lingua', 'chapeu', 'som']) r[k] = await pinta(p, k); return r; };
+  const entra = async (p) => { await p.evaluate(() => { __jogo.est.trans = null; __jogo.entrar(); __jogo.est.falas = []; }); await p.waitForTimeout(1500); await p.evaluate(() => { __jogo.est.falas = []; __jogo.est.avisoT = 0; }); await p.waitForTimeout(400); };
+  for (const [w, h] of [[1366, 768], [1920, 1080]]) {
+    const { p, erros, fechar } = await abrir(raiz, { tela: { width: w, height: h }, dpr: 1, opcoes, menu: true }); await entra(p);
+    const d = await quatro(p), e = await estado(p); ok(`PC ${w}x${h}: sem joystick nem botões de toque`, !e.toque && !e.anel && !d.pulo && !d.canto && !d.lingua, [e, d]); ok('PC: coroa e pausa continuam', d.chapeu && d.som, d);
+    if (fotos) await p.screenshot({ path: `${fotos}/jogo-${w}x${h}.png` });
+    if (w === 1366) {
+      const lugar = (k) => p.evaluate((k) => { const J = __jogo, b = J.ui.botoes()[k], z = innerWidth / J.tela.larg; return [b.x * z, b.y * z]; }, k), y0 = await p.evaluate(() => __jogo.sapo.y);
+      await p.mouse.click(...await lugar('pulo')); await p.waitForTimeout(250); ok('PC: clicar onde ficava a seta não pula', await p.evaluate((y) => __jogo.sapo.estado === 'chao' && Math.abs(__jogo.sapo.y - y) < 0.1, y0));
+      const a = await p.evaluate(() => [__jogo.sapo.x, __jogo.sapo.z, __jogo.controle.giroTotal ?? 0]); await p.mouse.move(150, h - 150); await p.mouse.down(); await p.mouse.move(250, h - 150, { steps: 6 }); await p.waitForTimeout(300); await p.mouse.up(); await p.waitForTimeout(200);
+      const b = await p.evaluate(() => [__jogo.sapo.x, __jogo.sapo.z, __jogo.controle.giroTotal ?? 0]); ok('PC: arrastar onde ficava o joystick gira a câmera e não anda', Math.hypot(b[0] - a[0], b[1] - a[1]) < 0.1 && Math.abs(b[2] - a[2]) > 0.1, [a, b]);
+      await p.evaluate(() => __jogo.abrirMenu('como')); await p.waitForTimeout(700); const l = await p.evaluate(() => __jogo.est.menu.linhas.join(' / ')); ok('PC: Como jogar mostra as teclas', /ESPAÇO/.test(l) && /ESC/.test(l) && !/DEDO|TOQUE/.test(l), l); if (fotos) await p.screenshot({ path: `${fotos}/como-${w}x${h}.png` });
+    }
+    ok('nenhum erro', !erros.length, erros); await fechar();
+  }
+  { // primeira conversa e as outras lições do treino
+    const { p, erros, fechar } = await abrir(raiz, { tela: { width: 1366, height: 768 }, dpr: 1, opcoes, menu: true, salvo: { fase: undefined, tutFeito: 0, vistos: {} } }); await p.evaluate(() => { __jogo.est.trans = null; __jogo.entrar(); });
+    await p.waitForFunction(() => __jogo.est.fase === 'tutorial' && __jogo.est.falas.length && !__jogo.est.trans, null, { timeout: 60000 }).catch(() => {}); await p.evaluate(() => { while (__jogo.est.falas.length > 1) { __jogo.est.falas.shift(); } __jogo.est.falaT = 0; }); await p.waitForTimeout(600); await p.keyboard.press('Enter', { delay: 60 }); await p.waitForTimeout(700);
+    const f = await p.evaluate(() => __jogo.est.falaTexto); ok('PC: a primeira conversa do treino diz as teclas', /W, A, S, D/.test(f) && /ESPAÇO/.test(f), f); if (fotos) await p.screenshot({ path: `${fotos}/tutorial-1366x768.png` });
+    await p.keyboard.press('Enter', { delay: 60 }); await p.waitForTimeout(1800); if (fotos) await p.screenshot({ path: `${fotos}/licao-1366x768.png` }); ok('nenhum erro', !erros.length, erros); await fechar(); }
+  { // notebook com tela de toque: o mouse é o principal, mas o dedo também vale
+    const { p, erros, fechar } = await abrir(raiz, { tela: { width: 1366, height: 768 }, dpr: 1, opcoes, menu: true }); await entra(p); const c = await p.context().newCDPSession(p); await c.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
+    const toca = async (x, y) => { await c.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] }); await p.waitForTimeout(80); await c.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await p.waitForTimeout(400); };
+    ok('notebook: começa sem os botões', !(await estado(p)).toque); await toca(683, 300); let d = await quatro(p), e = await estado(p); ok('notebook: um toque na tela traz tudo de volta', e.toque && e.anel && d.pulo && d.canto && d.lingua, [e, d]); if (fotos) await p.screenshot({ path: `${fotos}/notebook-toque.png` });
+    await p.keyboard.press('KeyW', { delay: 60 }); await p.waitForTimeout(300); d = await quatro(p); e = await estado(p); ok('notebook: voltou ao teclado, some de novo', !e.toque && !d.pulo, [e, d]); ok('nenhum erro', !erros.length, erros); await fechar(); }
+  { const { p, erros, fechar } = await abrir(raiz, { toque: true, opcoes, menu: true }); await entra(p); const d = await quatro(p), e = await estado(p); ok('celular: joystick e botões no lugar', e.toque && e.anel && d.pulo && d.canto && d.lingua, [e, d]);
+    await p.keyboard.press('KeyW', { delay: 60 }); await p.waitForTimeout(200); ok('celular: um teclado ligado não tira os botões', (await estado(p)).toque); await p.evaluate(() => __jogo.abrirMenu('como')); ok('celular: Como jogar continua falando do dedo', await p.evaluate(() => /DEDO/.test(__jogo.est.menu.linhas.join()))); ok('nenhum erro', !erros.length, erros); await fechar(); }
+}
+if (parte === 'tudo' || parte === 'audio') {
   // o celular recusa o áudio nas primeiras vezes e depois libera
   const { p, erros, fechar } = await abrir(raiz, { toque: true, opcoes, args: ['--autoplay-policy=user-gesture-required'], antes: () => {
     const r = AudioContext.prototype.resume; window.__recusa = true; window.__pedidos = 0; AudioContext.prototype.resume = function () { window.__ctx = this; __pedidos++; return __recusa ? Promise.reject(new DOMException('Failed to start the audio device', 'InvalidStateError')) : r.call(this); }; } });
