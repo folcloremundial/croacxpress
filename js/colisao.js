@@ -127,13 +127,13 @@ export function criarColisao() {
   }
   /** a câmera em (x, y, z), olhando para (mx, mz), está dentro de um tronco ou de um toco alto, ou colada na casca? Devolve a que distância da mira ela sai
    *  pela frente e por trás da madeira, em metros no chão; null se está livre. O que é baixo ela passa por cima (porCima) */
-  const GRUDA = 0.75, _m = [0, 0];
+  const GRUDA = 0.75, ANTES = 0.3, _m = [0, 0, 0];   // [frente, trás, quanto já vale: vai de 0 a 1 nos últimos ANTES metros até encostar]
   function madeira(mx, mz, x, y, z) {
     const D = Math.hypot(x - mx, z - mz) || 1, ux = (x - mx) / D, uz = (z - mz) / D; let achou = false;
     for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const s of perto(x + i * 1.5, z + j * 1.5)) {
       if (s.sup || s.soApoio || s.tipo !== 'arvore' && s.tipo !== 'toco-alto' || s.base > y + 0.4 || s.topo < y - 0.3) continue;
-      const R = s.r + GRUDA; if (Math.hypot(x - s.x, z - s.z) >= R) continue; const a = (s.x - mx) * ux + (s.z - mz) * uz, l2 = (s.x - mx) ** 2 + (s.z - mz) ** 2 - a * a, m = Math.sqrt(Math.max(0, R * R - l2));
-      _m[0] = achou ? Math.min(_m[0], a - m) : a - m; _m[1] = achou ? Math.max(_m[1], a + m) : a + m; achou = true;
+      const R = s.r + GRUDA, falta = Math.hypot(x - s.x, z - s.z) - R; if (falta >= ANTES) continue; const a = (s.x - mx) * ux + (s.z - mz) * uz, l2 = (s.x - mx) ** 2 + (s.z - mz) ** 2 - a * a, m = Math.sqrt(Math.max(0, R * R - l2));
+      _m[0] = achou ? Math.min(_m[0], a - m) : a - m; _m[1] = achou ? Math.max(_m[1], a + m) : a + m; _m[2] = Math.max(achou ? _m[2] : 0, Math.min(1, 1 - falta / ANTES)); achou = true;
     }
     return achou ? _m : null;
   }

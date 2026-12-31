@@ -2475,8 +2475,10 @@ function atualizarCamera(dt) {
   // tronco que só passa entre os dois se abre em pontilhado; mas ela não PARA dentro dele, nem colada na casca: desliza na mesma linha (nunca para o lado)
   // até a frente da madeira ou, quando fica mais perto, até logo atrás dela
   { const c = oco || naNuvem ? null : calc(cam.dAt, pitch(cam.sobe)), t = c && col.madeira(mira.x, mira.z, c.x, c.y, c.z), k = Math.cos(pitch(cam.sobe)), h = Math.min(dt, 0.05); let quer = 0;
-    if (t) { const a = t[0] / k - cam.dAt, b = t[1] / k - cam.dAt, cabe = cam.dAt + a > 2; quer = b < 0.9 && (!cabe || b < -a - ((cam.foge ?? 0) < -0.05 ? 0.6 : 0)) ? b : cabe ? a : 0; }
-    cam.foge ??= 0; cam.fogeV ??= 0; const w = quer ? 13 : 3.2; cam.fogeQ = quer + ((cam.fogeQ ?? 0) - quer) * Math.exp(-(quer ? 12 : 30) * h); cam.fogeV += ((cam.fogeQ - cam.foge) * w * w - 2 * w * cam.fogeV) * h; cam.foge += cam.fogeV * h; if (!quer && Math.abs(cam.foge) < 0.002) cam.foge = cam.fogeV = cam.fogeQ = 0; }
+    if (t) { const a = t[0] / k - cam.dAt, b = t[1] / k - cam.dAt, cabe = cam.dAt + a > 2; quer = b < 0.9 && (!cabe || b < -a - ((cam.foge ?? 0) < -0.05 ? 0.6 : 0)) ? b : cabe ? a : 0; quer *= t[2]; }
+    cam.funde = THREE.MathUtils.damp(cam.funde ?? 0, t ? 0.7 : 0, t ? 22 : 6, h);   // cruzando a madeira, a janela em que o que está colado na lente some em pontilhado fica maior
+    cam.foge ??= 0; cam.fogeV ??= 0; const w = quer ? 13 : 3.2; cam.fogeQ = quer + ((cam.fogeQ ?? 0) - quer) * Math.exp(-(quer ? 24 : 30) * h); cam.fogeV += ((cam.fogeQ - cam.foge) * w * w - 2 * w * cam.fogeV) * h; cam.foge += cam.fogeV * h; const giro = Math.abs(Math.sin((cam.yaw - (cam.yawF ?? cam.yaw)) / 2)); cam.yawF = cam.yaw; if (giro > 0.15) { cam.foge = cam.fogeQ = quer; cam.fogeV = 0; }   // virou de uma vez (mais de 17° num quadro): já nasce no lugar certo
+    if (!quer && Math.abs(cam.foge) < 0.002) cam.foge = cam.fogeV = cam.fogeQ = 0; }
   const p = calc(cam.dAt + cam.foge, pitch(cam.sobe));
   // o que ficar entre a câmera e o sapo se abre em pontilhado (só enquanto tapa)
   if (!tapado && (livres(p) < N || livres(p, false, _camR.set(sapo.marcha.x, sapo.marcha.y + 0.3, sapo.marcha.z)) < N)) tapado = 1;
@@ -2588,7 +2590,7 @@ function quadro(agora) {
   }
   // perto: o que ficar colado na lente (folha, tronco) some em pontilhado; só no jogo, não nos retratos nem no menu
   if (naInicial) { if (est.carregou && est.tMenu > 0.5) aquecer(); const f = uniformes.fantasia.value, d = uniformes.dorme.value, l = _t1.copy(uniformes.luz.value); uniformes.fantasia.value = 0; telaInicio.atualizar(dt); renderer.render(telaInicio.cena, telaInicio.camera); uniformes.fantasia.value = f; uniformes.dorme.value = d; uniformes.luz.value.copy(l); }   // o sapo do menu está de folga: sem roupa
-   else { const cn = cenaAtual(); graficos.sombras.atualizar(cn, sapo.x, sapo.y, sapo.z, forcaDoSol()); graficos.comNevoa(!est.dentro && est.zona !== 'pantano', () => { if (cn === cena) { mundo.recorte.atualizar(camera, uniformes.nevoaD.value.y + 3); moradores?.detalhar(camera); } uniformes.perto.value = 1; renderer.render(cn, camera); uniformes.perto.value = 0; if (cn === cena) mundo.recorte.desenhou(renderer.info.render.triangles); }); if (est.painel) renderizarPrevia(); }
+   else { const cn = cenaAtual(); graficos.sombras.atualizar(cn, sapo.x, sapo.y, sapo.z, forcaDoSol()); graficos.comNevoa(!est.dentro && est.zona !== 'pantano', () => { if (cn === cena) { mundo.recorte.atualizar(camera, uniformes.nevoaD.value.y + 3); moradores?.detalhar(camera); } uniformes.perto.value = 1 + (cam.funde ?? 0); renderer.render(cn, camera); uniformes.perto.value = 0; if (cn === cena) mundo.recorte.desenhou(renderer.info.render.triangles); }); if (est.painel) renderizarPrevia(); }
   if (!est.carregou) { est.carregou = true; conferirPasse(); requestAnimationFrame(() => requestAnimationFrame(() => window.__carregando?.fim())); }   // o primeiro quadro é o mais pesado (sobe tudo para a placa): a tela de abertura só começa a sair com ele já pintado
   const tr2 = travessia();
   ui.desenhar({

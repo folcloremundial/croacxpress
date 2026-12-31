@@ -375,7 +375,7 @@ const FRAG = `
     int rc = int(vR + 0.5); if (rc != ${R.chao} && rc != ${R.barranco} && rc != ${R.barrancoNoite} && rc != ${R.rochaAlta})
     #endif
     {
-    if (perto > 0.0) { float dc = distance(vW, cameraPosition); if (dc < 1.3 && bayer(p) > (dc - 0.55) / 0.75) discard; }
+    if (perto > 0.0) { float dc = distance(vW, cameraPosition) / perto; if (dc < 1.3 && bayer(p) > (dc - 0.55) / 0.75) discard; }
     // só enquanto algo tapa o sapo: o que está entre a câmera e ele se abre num buraco pontilhado
     if (tapa > 0.0) { vec3 cs = vec3(sombra.x, sombra.w + 0.4, sombra.y) - cameraPosition, cw = vW - cameraPosition; float ts = dot(cw, cs) / dot(cs, cs);
       if (ts > -0.05 && ts < 0.86 && bayer(p) < tapa * 0.94 * (1.0 - smoothstep(0.45, 1.0, length(cw - cs * ts) / max(ts, 0.3)))) discard; }
