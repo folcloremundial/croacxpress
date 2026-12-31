@@ -14,7 +14,7 @@ Nada aqui está valendo. É uma sugestão para o Caio aprovar: aprovada, o texto
 > ### Skins
 > - A silhueta parte de algo real (bicho, fruta, roupa) ou do cinema. Se, toda preta e em tamanho de celular, não der para dizer o que é, não está pronta.
 > - Use as formas curvas de `js/receitas.js` antes de caixa e bola: `h` chifre, `n` barbatana, `w` folha ou mecha, `u` gomo, `o` casca, `y` cúpula de gomos, `G` gorro, `H` chapéu de bruxo, `t` tricórnio, `q` capa, `j` gola. Pano é uma peça só, nunca tábuas lado a lado.
-> - Todo acessório encosta em algo: o papagaio pousa no ombro, o snorkel chega à boca. O olho fica pelo menos 60% livre, fora máscara e tapa-olho de propósito.
+> - Todo acessório encosta em algo: o pato pousa no ombro do pirata, o snorkel chega à boca. O olho fica pelo menos 60% livre, fora máscara e tapa-olho de propósito.
 > - `conferir-skins.mjs` e `conferir-cruzes.mjs` precisam passar em todas as skins antes do PR.
 > - Nenhuma skin passa da mais pesada da própria faixa, e a soma do catálogo não sobe sem motivo escrito no PR.
 > - O PR traz antes e depois de frente, de lado e de costas.
