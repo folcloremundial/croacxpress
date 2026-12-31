@@ -108,7 +108,7 @@ jobs:
         shell: bash
         run: |
           npm ci --no-audit --no-fund
-          curl -sLo redis.zip https://github.com/tporadowski/redis/releases/download/v5.0.14.1/Redis-x64-5.0.14.1.zip && unzip -q redis.zip -d redis
+          curl -sLo redis.zip https://github.com/tporadowski/redis/releases/download/v5.0.14.1/Redis-x64-5.0.14.1.zip && mkdir -p redis && /c/Windows/System32/tar.exe -xf redis.zip -C redis
           export PATH="$PWD/redis:$PATH"; node -e "require('fs').writeFileSync('pid.txt', String(require('child_process').spawn(process.execPath, ['apps/teste/servidor.mjs', '8443'], { detached: true, stdio: ['ignore', require('fs').openSync('servidor.txt', 'w'), 'inherit'] }).pid)); process.exit(0)"
           sleep 6; cat servidor.txt; SERVIDOR=$(cat pid.txt) node apps/teste/windows.mjs CroacXpress-Instalador.exe fotos
       - uses: actions/upload-artifact@v4
