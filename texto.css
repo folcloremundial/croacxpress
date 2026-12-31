@@ -11,3 +11,15 @@ body.leitura { margin: 0; background: #1d2b53; }
 #sobre { position: fixed; inset: 0; z-index: 0; overflow: auto; overscroll-behavior: contain; touch-action: pan-y; background: #1d2b53; }
 #sobre.aberto { z-index: 60; }
 #fechar-sobre { position: sticky; top: .75rem; float: right; margin: .75rem .75rem 0 0; min-height: 44px; padding: 0 1rem; border: 2px solid #000; background: #ffa300; color: #000; font: bold 1rem/1 system-ui, sans-serif; cursor: pointer; }
+/* porta de entrada no celular (js/entrada.js): o site na frente, o jogo parado atrás até o toque em JOGAR AGORA */
+.entrada-topo, #jogar { display: none; }
+html.entrada #sobre { z-index: 60; }
+html.entrada #fechar-sobre { display: none; }
+html.entrada #game-container { visibility: hidden; }
+html.entrada #carregando, html.entrada #carregando * { animation-play-state: paused !important; }
+html.entrada .entrada-topo { display: flex; flex-direction: column; align-items: center; gap: .9rem; position: sticky; top: 0; z-index: 1; padding: 1rem 1.25rem .9rem; background: #1d2b53; border-bottom: 2px solid #000; }
+html.entrada .entrada-topo img { width: min(236px, 62vw); height: auto; image-rendering: pixelated; }
+html.entrada #jogar { display: block; box-sizing: border-box; width: 100%; max-width: 22rem; min-height: 56px; padding: 0 1rem; border: 3px solid #000; box-shadow: 0 4px 0 #000; background: #ffa300; color: #000; font: 800 1.35rem/1 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; letter-spacing: .04em; cursor: pointer; touch-action: manipulation; }
+html.entrada #jogar:active { transform: translateY(3px); box-shadow: 0 1px 0 #000; }
+html.entrada #jogar:focus-visible { outline: 3px solid #ffec27; outline-offset: 3px; }
+@media (orientation: landscape) and (max-height: 500px) { html.entrada .entrada-topo { flex-direction: row; justify-content: center; padding: .5rem 1rem; } html.entrada .entrada-topo img { width: 150px; } html.entrada #jogar { min-height: 48px; max-width: 16rem; } }
