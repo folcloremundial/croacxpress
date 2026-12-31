@@ -1,0 +1,1 @@
+{ "name": "croacxpress-windows", "private": true, "scripts": { "build": "tauri build --bundles nsis" }, "devDependencies": { "@tauri-apps/cli": "2.13.1" } }

@@ -1,0 +1,6 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": { "namespace": "android_app", "package_name": "br.com.croacxpress.jogo", "sha256_cert_fingerprints": ["26:6A:17:87:62:2F:F9:1C:8B:F2:50:5D:8E:E3:9D:CB:E9:FC:4F:53:6A:93:87:86:9D:52:CC:F5:AF:AE:F6:ED"] }
+  }
+]
