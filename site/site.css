@@ -1,0 +1,171 @@
+/* O site do CroacXpress (Sobre, História, Personagens, Guia, Novidades, Fale conosco e as páginas legais).
+   Só as 16 cores da paleta PICO-8 e o desenho dos painéis do jogo (js/papel.js): contorno preto, fio lilás, fundo azul-noite,
+   etiqueta chapada no canto e botões que são blocos de duas faces com xadrez na passagem, como na Loja do Brejo.
+   Atrás, a noite da tela de abertura (lua, nuvens, taboas, vaga-lumes e o sapo pulando), por trás dos painéis, que são opacos. */
+:root { --preto: #000; --noite: #1d2b53; --vinho: #7e2553; --mata: #008751; --barro: #ab5236; --pedra: #5f574f; --nevoa: #c2c3c7; --papel: #fff1e8;
+  --vermelho: #ff004d; --laranja: #ffa300; --amarelo: #ffec27; --verde: #00e436; --azul: #29adff; --lilas: #83769c; --rosa: #ff77a8; --pele: #ffccaa;
+  --pixel: ui-monospace, 'SFMono-Regular', Menlo, Consolas, 'Courier New', monospace; --texto: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; --u: 2px; }
+@media (min-width: 46rem) { :root { --u: 3px; } }
+@media (min-width: 80rem) { :root { --u: 4px; } }
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body.site { position: relative; margin: 0; min-height: 100vh; display: flex; flex-direction: column; color: var(--papel); font: 1.0625rem/1.65 var(--texto); background: var(--preto); -webkit-user-select: text; user-select: text; }
+.site a { color: var(--azul); text-underline-offset: .18em; }
+.site a:hover { color: var(--amarelo); }
+.site :focus-visible { outline: 3px solid var(--amarelo); outline-offset: 2px; }
+.pular { position: absolute; left: -999px; top: .5rem; z-index: 5; padding: .6rem 1rem; background: var(--amarelo); color: var(--preto); font-weight: 700; }
+.pular:focus { left: .5rem; }
+.topo, main.miolo, .rodape { position: relative; z-index: 1; }
+
+/* ───── o cenário de fundo: a noite da abertura do jogo. Só transform e opacity, nada clicável ───── */
+.cenario { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none;
+  background: radial-gradient(circle, #83769c 0 calc(var(--u) * .6), transparent calc(var(--u) * .6)) calc(var(--u) * 11) calc(var(--u) * 7) / calc(var(--u) * 61) calc(var(--u) * 43),
+    radial-gradient(circle, #c2c3c7 0 calc(var(--u) * .6), transparent calc(var(--u) * .6)) calc(var(--u) * 37) calc(var(--u) * 23) / calc(var(--u) * 97) calc(var(--u) * 59),
+    linear-gradient(#000 0 calc(var(--u) * 5), #1d2b53 calc(var(--u) * 5) calc(var(--u) * 6), #000 calc(var(--u) * 6) calc(var(--u) * 10), #1d2b53 calc(var(--u) * 10) calc(var(--u) * 11), #000 calc(var(--u) * 11) calc(var(--u) * 14), #1d2b53 calc(var(--u) * 14) calc(var(--u) * 15), #000 calc(var(--u) * 15) calc(var(--u) * 17), #1d2b53 calc(var(--u) * 17) calc(var(--u) * 18), #000 calc(var(--u) * 18) calc(var(--u) * 19), #1d2b53 calc(var(--u) * 19) calc(var(--u) * 21), #000 calc(var(--u) * 21) calc(var(--u) * 22), #1d2b53 calc(var(--u) * 22) calc(var(--u) * 25), #000 calc(var(--u) * 25) calc(var(--u) * 26), #1d2b53 calc(var(--u) * 26) calc(var(--u) * 30), #000 calc(var(--u) * 30) calc(var(--u) * 31), #1d2b53 calc(var(--u) * 31)); }
+.cenario::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: calc(var(--u) * 13); background: linear-gradient(#008751 0 calc(var(--u) * 1), #000 calc(var(--u) * 1)); }
+.cenario div, .cenario i { display: block; position: absolute; image-rendering: pixelated; image-rendering: crisp-edges; }
+.cn-lua { right: calc(var(--u) * -14); top: calc(var(--u) * 30); width: calc(var(--u) * 136); height: calc(var(--u) * 136); }
+.cn-clarao, .cn-disco { inset: 0; background: url(assets/abertura-lua.png) 0 0 / calc(var(--u) * 136) calc(var(--u) * 176) no-repeat; }
+.cn-clarao { animation: cn-respira 3.4s ease-in-out infinite alternate; }
+.cn-disco { -webkit-clip-path: circle(calc(var(--u) * 41)); clip-path: circle(calc(var(--u) * 41)); }
+.cn-nuvem { left: 4%; top: 38%; width: calc(var(--u) * 84); height: calc(var(--u) * 26); background: url(assets/abertura-lua.png) 0 calc(var(--u) * -138) / calc(var(--u) * 136) calc(var(--u) * 176) no-repeat; animation: cn-nuvem 26s linear infinite alternate; }
+.cn-nuvem2 { left: auto; right: 6%; top: 62%; width: calc(var(--u) * 46); height: calc(var(--u) * 16); background-position: calc(var(--u) * -88) calc(var(--u) * -144); animation-duration: 19s; animation-direction: alternate-reverse; }
+.cn-margem { left: calc(var(--u) * -20); bottom: calc(var(--u) * 12); width: calc(var(--u) * 112); height: calc(var(--u) * 96); background: url(assets/abertura.png) 0 calc(var(--u) * -36) / calc(var(--u) * 224) calc(var(--u) * 132) no-repeat; }
+.cn-direita { left: auto; right: calc(var(--u) * -20); transform: scaleX(-1); }
+.cenario .cn-lumes { inset: 0; }
+.cenario .cn-lumes i { width: calc(var(--u) * 2); height: calc(var(--u) * 2); background: #ffec27; box-shadow: 0 0 0 calc(var(--u) * 1) rgba(255, 163, 0, .35); opacity: 0; animation: cn-lume 3.6s ease-in-out infinite; }
+.cenario .cn-lumes i:nth-child(1) { left: 3%; top: 30%; } .cenario .cn-lumes i:nth-child(2) { left: 8%; top: 74%; animation-delay: .7s; } .cenario .cn-lumes i:nth-child(3) { left: 2%; top: 52%; animation-delay: 1.9s; }
+.cenario .cn-lumes i:nth-child(4) { left: 95%; top: 44%; animation-delay: 1.2s; } .cenario .cn-lumes i:nth-child(5) { left: 91%; top: 82%; animation-delay: 2.6s; } .cenario .cn-lumes i:nth-child(6) { left: 97%; top: 66%; animation-delay: .3s; }
+.cenario .cn-lumes i:nth-child(7) { left: 14%; top: 88%; animation-delay: 3.1s; } .cenario .cn-lumes i:nth-child(8) { left: 85%; top: 24%; animation-delay: 2.1s; }
+/* o sapo carteiro atravessa a beira da lagoa aos pulos, com os quadros da abertura */
+.cn-anda { left: 0; bottom: calc(var(--u) * 12); width: calc(var(--u) * 40); height: calc(var(--u) * 32); animation: cn-anda 38s linear infinite; }
+.cn-pulo { inset: 0; animation: cn-pula .62s linear infinite; }
+.cn-janela { inset: 0; overflow: hidden; }
+.cn-tira { left: 0; top: 0; width: calc(var(--u) * 200); height: 100%; background: url(assets/abertura.png) 0 0 / calc(var(--u) * 224) calc(var(--u) * 132) no-repeat; animation: cn-quadros .62s step-end infinite; }
+@keyframes cn-lume { 0%, 100% { opacity: 0; transform: none; } 45%, 60% { opacity: 1; transform: translate(calc(var(--u) * 5), calc(var(--u) * -6)); } }
+@keyframes cn-pula { 0%, 18% { transform: none; animation-timing-function: cubic-bezier(.2, .7, .4, 1); } 50% { transform: translateY(calc(var(--u) * -9)); animation-timing-function: cubic-bezier(.6, 0, .8, .3); } 82%, 100% { transform: none; } }
+@keyframes cn-quadros { 0% { transform: none; } 18% { transform: translateX(-20%); } 36% { transform: translateX(-40%); } 58% { transform: translateX(-60%); } 82% { transform: translateX(-80%); } }
+@keyframes cn-anda { from { transform: translateX(calc(var(--u) * -44)); } to { transform: translateX(100vw); } }
+@keyframes cn-nuvem { from { transform: translateX(calc(var(--u) * -4)); } to { transform: translateX(calc(var(--u) * 28)); } }
+@keyframes cn-respira { from { opacity: .35; } to { opacity: .9; } }
+@media (prefers-reduced-motion: reduce) { .cenario div, .cenario i { animation: none !important; } .cenario .cn-lumes i { opacity: .8; } }
+
+/* ───── o cartão do jogo: contorno preto, fio lilás, azul-noite opaco ───── */
+.cartao, main.miolo, .chamada, .correio { border: 3px solid var(--lilas); box-shadow: 0 0 0 3px var(--preto), 7px 7px 0 3px var(--preto); }
+/* a etiqueta chapada colada no canto, como o "LOJA DO BREJO" */
+.selo, .cartao h3 { display: inline-block; margin: 0; padding: .3rem .6rem; background: var(--cor, var(--laranja)); color: var(--noite); font: 800 .8rem/1.3 var(--pixel); text-transform: uppercase; letter-spacing: .05em; }
+
+/* botões: blocos de duas faces, a de cima na cor e a da frente na sombra, com xadrez na passagem */
+.botao { position: relative; display: inline-flex; align-items: center; justify-content: center; min-height: 46px; padding: .5rem 1.1rem .85rem; background: var(--c); border: 3px solid var(--preto);
+  box-shadow: inset 0 -7px 0 var(--s); font: 800 1rem/1.1 var(--pixel); letter-spacing: .04em; text-transform: uppercase; text-decoration: none; }
+.botao::after { content: ''; position: absolute; left: 0; right: 0; bottom: 7px; height: 4px; background: repeating-conic-gradient(var(--s) 0 25%, transparent 0 50%) 0 0 / 4px 4px; }
+.site a.botao, .site a.botao:hover { color: var(--noite); }
+.botao:hover { filter: brightness(1.08); }
+.botao:active { transform: translateY(4px); box-shadow: inset 0 -3px 0 var(--s); }
+.botao:active::after { bottom: 3px; }
+.botao-jogar { --c: var(--verde); --s: var(--mata); }
+.botao-claro { --c: var(--amarelo); --s: var(--laranja); }
+
+/* topo: o logo, o botão de jogar e o menu em prateleiras, como as abas da loja */
+.topo { background: var(--preto); border-bottom: 3px solid var(--lilas); }
+.topo-dentro { max-width: 70rem; margin: 0 auto; padding: .7rem 1rem .9rem; display: flex; flex-wrap: wrap; align-items: center; gap: .7rem 1rem; }
+.marca { display: block; line-height: 0; margin-right: auto; }
+.marca img { width: 9.5rem; height: auto; image-rendering: pixelated; }
+.menu { flex-basis: 100%; }
+.menu ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; }
+.menu li:nth-child(1) { --c: var(--azul); --s: var(--lilas); } .menu li:nth-child(2) { --c: var(--laranja); --s: var(--barro); } .menu li:nth-child(3) { --c: var(--rosa); --s: var(--vermelho); }
+.menu li:nth-child(4) { --c: var(--verde); --s: var(--mata); } .menu li:nth-child(5) { --c: var(--amarelo); --s: var(--laranja); } .menu li:nth-child(6) { --c: var(--lilas); --s: var(--pedra); }
+.menu a { position: relative; display: flex; align-items: center; justify-content: center; min-height: 44px; padding: .35rem .4rem .45rem; text-align: center; background: var(--preto);
+  border-bottom: 3px solid var(--c); color: var(--c); font: 800 .8rem/1.15 var(--pixel); text-transform: uppercase; letter-spacing: .03em; text-decoration: none; }
+.site .menu a:hover { background: var(--noite); color: var(--c); }
+.site .menu a[aria-current=page] { background: var(--c); border: 3px solid var(--preto); box-shadow: inset 0 -6px 0 var(--s); color: var(--noite); padding-bottom: .7rem; }
+.site .menu a[aria-current=page]::after { content: ''; position: absolute; left: 0; right: 0; bottom: 6px; height: 4px; background: repeating-conic-gradient(var(--s) 0 25%, transparent 0 50%) 0 0 / 4px 4px; }
+@media (min-width: 46rem) { .menu { flex-basis: auto; } .menu ul { display: flex; flex-wrap: wrap; gap: .4rem; } .menu a { padding: .35rem .75rem .45rem; } .marca { margin-right: 0; } .topo-dentro { flex-wrap: nowrap; } .topo-dentro .botao-jogar { margin-left: auto; order: 3; } }
+
+/* miolo: o painel grande da página, opaco, com a etiqueta no canto */
+main.miolo { flex: 1; width: calc(100% - 1.6rem); max-width: 68rem; margin: 1.6rem auto 2.6rem; padding: 0 1.1rem 2.4rem; background: var(--noite); }
+@media (min-width: 46rem) { main.miolo { width: calc(100% - 4rem); margin: 2.4rem auto 3.4rem; padding: 0 2rem 3rem; } }
+.cabeca { margin: 0 0 1.8rem; }
+.selo { margin: 0 0 1.2rem -1.1rem; }
+@media (min-width: 46rem) { .selo { margin-left: -2rem; } }
+.legal > h1:first-child { margin-top: 1.6rem; }
+.site h1, .site h2, .site h3 { font-family: var(--pixel); text-transform: uppercase; letter-spacing: .03em; line-height: 1.2; }
+.site h1 { margin: 0 0 .8rem; font-size: clamp(1.7rem, 6vw, 2.7rem); color: var(--amarelo); text-shadow: 3px 3px 0 var(--vinho); }
+.site .miolo h2 { margin: 2.4rem 0 .9rem; padding-bottom: .45rem; border-bottom: 3px solid var(--lilas); font-size: clamp(1.2rem, 4vw, 1.55rem); color: var(--laranja); }
+.site p, .site ul, .site ol { margin: 0 0 1rem; }
+.site li { margin-bottom: .4rem; }
+.lide { max-width: 44rem; font-size: 1.15rem; color: var(--pele); }
+.texto { max-width: 46rem; }
+.site strong { color: var(--papel); }
+.texto ul li { padding-bottom: .4rem; border-bottom: 2px dotted var(--pedra); }
+
+/* imagens do jogo: pixel grande, nunca borrado, numa vitrine de contorno preto */
+.quadro { margin: 0 0 1.2rem; }
+.quadro img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; image-rendering: pixelated; background: var(--preto); border: 3px solid var(--preto); outline: 3px solid var(--lilas); }
+.quadro figcaption { margin-top: .8rem; color: var(--nevoa); font-size: .9rem; }
+.destaque .quadro img { aspect-ratio: auto; }
+
+/* cartões: cada um é um quadro da loja, com o nome na etiqueta do canto */
+.grade { display: grid; gap: 1.6rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); margin: 0 0 1.4rem; padding: 0 .5rem .5rem 0; }
+.cartao { position: relative; display: flex; flex-direction: column; padding: 0 1rem .5rem; background: var(--noite); }
+.cartao h3 { order: -1; align-self: flex-start; margin: 0 0 1rem -1rem; font-size: .82rem; }
+.cartao > .quadro { margin: 0 0 1rem; }
+.cartao .quadro img { outline-width: 0; }
+.cartao p { font-size: 1rem; }
+.cor-verde { --cor: var(--verde); } .cor-azul { --cor: var(--azul); } .cor-lilas { --cor: var(--lilas); } .cor-laranja { --cor: var(--laranja); } .cor-rosa { --cor: var(--rosa); } .cor-amarelo { --cor: var(--amarelo); } .cor-vermelho { --cor: var(--vermelho); }
+.numero { display: inline-block; min-width: 1.7rem; margin-right: .45rem; padding: 0 .3rem; background: var(--noite); color: var(--cor, var(--laranja)); text-align: center; }
+/* o preço da loja vira a etiqueta de acesso: GRÁTIS ou PASSE COMPLETO */
+.etiqueta { display: inline-block; margin: 0 0 .7rem; padding: .15rem .55rem; background: var(--preto); border-bottom: 3px solid var(--cor, var(--laranja)); color: var(--cor, var(--laranja)); font: 800 .75rem/1.4 var(--pixel); text-transform: uppercase; }
+/* o balão de fala do jogo */
+.fala { margin: 0 0 .9rem; padding: .7rem .8rem; background: var(--papel); color: var(--noite); border: 3px solid var(--preto); font: 700 .86rem/1.45 var(--pixel); text-transform: uppercase; }
+.fala cite { display: block; margin-bottom: .25rem; color: var(--vinho); font-style: normal; font-size: .76rem; }
+
+/* duas colunas: imagem e texto */
+.lado { display: grid; gap: 1.6rem; align-items: center; margin: 0 0 1.4rem; }
+@media (min-width: 52rem) { .lado { grid-template-columns: 1.1fr 1fr; } .lado.inverte > :first-child { order: 2; } }
+
+/* chamada para jogar: o quadro de compra da loja, sem preço */
+.chamada { margin: 2.8rem .5rem 0 0; padding: 0 1.2rem 1.3rem; background: var(--vinho); }
+.site .miolo .chamada h2 { display: inline-block; margin: 0 0 1rem -1.2rem; padding: .3rem .6rem; border: 0; background: var(--amarelo); color: var(--noite); font-size: .95rem; }
+.chamada p { color: var(--pele); }
+.botoes { display: flex; flex-wrap: wrap; gap: .9rem; margin-top: .6rem; }
+
+/* tabela de controles: a lista da loja, com o pontilhado entre as linhas */
+.controles { width: 100%; border-collapse: collapse; margin: 0 0 1.2rem; background: var(--noite); border: 3px solid var(--lilas); box-shadow: 0 0 0 3px var(--preto); font-size: .98rem; }
+.controles th, .controles td { padding: .65rem .7rem; text-align: left; vertical-align: top; border-bottom: 2px dotted var(--pedra); }
+.controles thead th { background: var(--preto); color: var(--amarelo); border-bottom: 3px solid var(--lilas); font: 800 .82rem/1.3 var(--pixel); text-transform: uppercase; }
+.controles tbody th { color: var(--laranja); font-weight: 700; }
+kbd { display: inline-block; min-width: 1.6em; padding: 0 .35em; background: var(--papel); color: var(--preto); border: 2px solid var(--preto); border-bottom-width: 4px; font: 700 .82rem/1.5 var(--pixel); text-align: center; }
+
+/* diário de novidades */
+.diario { list-style: none; padding: 0; }
+.diario > li { margin: 0 0 1.6rem; }
+.diario time { display: inline-block; margin-bottom: .6rem; padding: .1rem .5rem; background: var(--preto); border-bottom: 3px solid var(--amarelo); color: var(--amarelo); font: 800 .8rem/1.5 var(--pixel); text-transform: uppercase; }
+
+/* contato: a carta, em papel */
+.correio { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1rem; margin: 0 .5rem 1.6rem 0; padding: 1.1rem; background: var(--papel); color: var(--noite); }
+.correio strong { color: var(--vinho); font: 800 1rem/1.3 var(--pixel); text-transform: uppercase; }
+.site .correio a.endereco { color: var(--noite); font: 700 clamp(1rem, 4.6vw, 1.25rem)/1.3 var(--pixel); word-break: break-all; }
+
+/* espaços de anúncio: separados do texto, sem cor forte, sem animação e sem nada apontando para eles (política do AdSense).
+   O rótulo é "Anúncios", um dos dois que o Google aceita. Espaço que o Google deixou vazio some */
+.anuncio { clear: both; max-width: 46rem; margin: 2.6rem auto; padding: .5rem .6rem .7rem; background: var(--preto); border: 1px solid var(--pedra); }
+.anuncio-rotulo { margin: 0 0 .4rem; color: var(--nevoa); font: 600 .7rem/1.2 var(--texto); letter-spacing: .08em; text-transform: uppercase; }
+.anuncio ins.adsbygoogle { display: block; min-height: 90px; }
+.anuncio:has(ins[data-ad-status=unfilled]) { display: none; }
+.anuncio-teste { display: flex; align-items: center; justify-content: center; min-height: 100px; border: 1px dashed var(--pedra); color: var(--nevoa); font-size: .85rem; }
+
+/* rodapé */
+.rodape { background: var(--preto); border-top: 3px solid var(--lilas); color: var(--nevoa); font-size: .92rem; }
+.rodape-dentro { max-width: 68rem; margin: 0 auto; padding: 1.6rem 1rem 2rem; display: grid; gap: 1.2rem; }
+@media (min-width: 46rem) { .rodape-dentro { grid-template-columns: 1.3fr 1fr 1fr; } }
+.rodape h2 { margin: 0 0 .5rem; font-size: .9rem; color: var(--amarelo); }
+.rodape ul { list-style: none; margin: 0; padding: 0; }
+.rodape li { margin: 0; }
+.rodape a { display: inline-block; padding: .3rem 0; }
+.rodape p { margin: 0 0 .5rem; }
+
+/* páginas legais dentro do site: o texto do jogo, em largura de leitura */
+.legal > * { max-width: 46rem; }
+.legal section[lang=en] { margin-top: 2.6rem; padding-top: 1.6rem; border-top: 3px solid var(--lilas); }
+.legal h1 + p { color: var(--nevoa); }

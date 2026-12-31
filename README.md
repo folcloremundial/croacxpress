@@ -71,6 +71,13 @@ esta pasta é a do site público.
 - O workflow `.github/workflows/build-itch.yml` roda em cada push para `main` e também pode ser disparado manualmente em Actions. Ele instala dependências, executa `npm run build` e `npm run portal`, publica `croacxpress-itch.zip` como artifact e anexa o mesmo arquivo a uma GitHub Release.
 - Conferir: `tools/sapo/testar-offline.mjs [gratis | passe | versao | portal]` e `tools/sapo/estresse.mjs` (celular fraco, processador 4 vezes mais lento).
 
+## Site em volta do jogo
+
+- `site/paginas.mjs` monta Sobre, História, Personagens, Guia, Novidades e Fale conosco, mais o topo e o rodapé que Termos, Privacidade e Suporte também usam. `site/site.css` é o visual (paleta PICO-8, bordas pretas, sombra dura); `site/img/` são quadros do jogo (320 × 180) e saem em `dist/imagens/`.
+- O jogo continua na raiz (`/`), com o código do AdSense e o `ads.txt` como estavam. O build também escreve `robots.txt` e `sitemap.xml`. Nada disso entra no pacote dos portais.
+- HTML comum, sem script e sem estilo embutido (a CSP bloquearia). Falas e nomes dos moradores vêm do jogo: fala nova entra primeiro em `js/`.
+- Novidade do jogo: um item novo no topo da lista de `novidades` em `site/paginas.mjs`.
+
 ## Revisão automática em cada PR
 
 - `.github/workflows/revisao.yml` roda em todo pull request e comenta o resultado no próprio PR, em português. Não usa IA nem chave paga e não publica nada.
