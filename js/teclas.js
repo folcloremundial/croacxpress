@@ -1,5 +1,5 @@
 // No computador não há botão de toque na tela: as frases que falam deles trocam pelas teclas. Tudo o que se escreve ou mede passa por
-// __idioma.tr, então a troca acontece ali, na hora de mostrar: os roteiros continuam escritos uma vez só. As frases daqui também estão em ingles.js.
+// __idioma.tr, então a troca acontece ali (__idioma.antes), na hora de mostrar: os roteiros continuam escritos uma vez só. As frases daqui também estão em ingles.js.
 const PC = {
   // treino
   'ARRASTE O DEDO NA METADE ESQUERDA DA TELA PARA ANDAR. VÁ ATÉ A PLACA!': 'NO TECLADO: W, A, S, D OU AS SETAS ANDAM. ESPAÇO PULA, F É A LÍNGUA E C É O COAXO. ENTER PASSA A CONVERSA. VÁ ATÉ A PLACA!',
@@ -38,10 +38,10 @@ const PC = {
 const LISTA = Object.entries(PC).sort((a, b) => b[0].length - a[0].length);
 /** noPC() diz se a pessoa está no teclado e mouse agora */
 export function trocarPorTeclas(noPC) {
-  const I = window.__idioma; if (!I) return; const tr = I.tr, feitas = new Map();
-  I.tr = (s) => {
-    if (typeof s !== 'string' || s.length < 5 || !noPC()) return tr(s);
+  const I = window.__idioma, feitas = new Map(); if (!I) return;
+  I.antes = (s) => {
+    if (s.length < 5 || !noPC()) return s;
     let r = feitas.get(s); if (r === undefined) { r = s; for (const [a, b] of LISTA) if (s.includes(a)) { r = s.replace(a, b); break; } if (feitas.size > 3000) feitas.clear(); feitas.set(s, r); }
-    return tr(r);
+    return r;
   };
 }

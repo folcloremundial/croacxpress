@@ -49,8 +49,9 @@
   function moldeDe(u, fundo) { for (var i = 0; i < MOLDES.length; i++) { var q = MOLDES[i]; if (q.peso > 5 && u.slice(0, q.ini.length) === q.ini && q.re.test(u)) return acha(u, fundo); } return null; }
   function solta(s, fundo) { var a = s.trim(); if (!a) return s; var r = acha(a, fundo); if (r === null) { falta(a); return s; } return s.replace(a, function () { return r; }); }
   function falta(s) { if (LETRAS.test(s) && I.faltas.size < 3000) I.faltas.add(s); }
-  /** o texto como deve aparecer. Em português devolve o próprio texto */
+  /** o texto como deve aparecer. Em português devolve o próprio texto. I.antes (teclas.js) troca a frase antes de traduzir */
   I.tr = function (s) {
+    if (I.antes && typeof s === 'string') s = I.antes(s);
     if (I.lang !== 'en' || s === null || s === undefined) return s; s = String(s); var r = CACHE.get(s); if (r !== undefined) return r;
     r = FEITO.has(s.toUpperCase().trim()) ? s : solta(s.toUpperCase(), 0).replace(/(\d),(\d)/g, '$1.$2'); if (r === s.toUpperCase()) r = s; if (CACHE.size > 4000) CACHE.clear(); if (FEITO.size > 9000) FEITO.clear();
     CACHE.set(s, r); FEITO.add(r.toUpperCase().trim()); return r;
