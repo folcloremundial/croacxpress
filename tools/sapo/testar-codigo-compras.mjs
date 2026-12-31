@@ -7,7 +7,7 @@ import { ligarCaderno, ligarCorreio } from './caderno-de-verdade.mjs';
 const FOTOS = process.argv[2]; if (FOTOS) mkdirSync(FOTOS, { recursive: true });
 let falhas = 0; const ok = (n, v, x = '') => { if (!v) falhas++; console.log(v ? 'ok    ' : 'FALHOU', n, v || x === '' ? '' : JSON.stringify(x)); };
 const CAD = await ligarCaderno(), COR = await ligarCorreio(), rede = globalThis.fetch;
-Object.assign(process.env, { PASSE_SEGREDO: 'segredo-de-teste', STORAGE_KV_REST_API_URL: 'https://caderno.test', STORAGE_KV_REST_API_TOKEN: 'token-de-mentira', VIP_EMAILS: 'vip@brejo.com',
+Object.assign(process.env, { PASSE_SEGREDO: 'segredo-de-mentira', STORAGE_KV_REST_API_URL: 'https://caderno.test', STORAGE_KV_REST_API_TOKEN: 'token-de-mentira', VIP_EMAILS: 'vip@brejo.com',
   SMTP_USER: 'brejo', SMTP_PASS: 'x', SMTP_HOST: '127.0.0.1', SMTP_PORT: String(COR.porta), SMTP_FROM: 'correio@brejo.test' });
 for (const k of ['STRIPE_SECRET_KEY', 'MERCADOPAGO_ACCESS_TOKEN', 'RESEND_API_KEY']) delete process.env[k];
 globalThis.fetch = async (u, o) => (String(u) === 'https://caderno.test' ? CAD.atende(o) : rede(u, o));
