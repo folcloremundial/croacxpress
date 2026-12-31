@@ -68,11 +68,13 @@ export function criarPasse({ aberto = false, doSave = null } = {}) {
   };
   P.porSessao = async (id) => receber(await pedir('verify-purchase', { aparelho: aparelho(), session_id: id }), id);
   /** procura nas duas lojas. Loja sem chave conta como "não achei"; loja fora do ar só importa se a outra também não achar */
-  P.porEmail = async (email) => {
-    const lojas = [async () => receber(await pedir('verify-purchase', { aparelho: aparelho(), email })), async () => receberMp(await pedir('mercadopago/verify', { aparelho: aparelho(), email }))], disse = [], erros = [];
+  P.porEmail = async (email, codigo) => {
+    const lojas = [async () => receber(await pedir('verify-purchase', { aparelho: aparelho(), email, codigo })), async () => receberMp(await pedir('mercadopago/verify', { aparelho: aparelho(), email, codigo }))], disse = [], erros = [];
     for (const f of lojas) try { const r = await f(); if (r === 'pago') { lembrar(email); return r; } disse.push(r); } catch (e) { if (!['sem_chave', 'mp_desligado'].includes(e.message)) erros.push(e); }
     const util = disse.find((r) => r !== 'nao_achei'); if (util) lembrar(email); if (!util && erros.length) throw erros[0]; return util ?? 'nao_achei';
   };
+  /** JÁ COMPREI: o código de 6 números vai para o e-mail (o mesmo envio do save na nuvem, com o texto das compras) */
+  P.pedirCodigo = (email) => pedir('save-nuvem', { acao: 'codigo', aparelho: aparelho(), email, idioma: globalThis.window?.__idioma?.lang ?? 'pt', para: 'compras' });
   /** ao abrir o jogo: o boleto que faltava cair, ou a conferência do dia. Devolve 'pago' quando um passe acabou de chegar */
   P.emSilencio = async () => {
     try {

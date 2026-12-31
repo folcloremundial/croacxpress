@@ -37,5 +37,6 @@
       setTimeout(function () { raiz.classList.add('ab-sai'); }, 250); setTimeout(function () { raiz.remove(); }, 610);
     },
   };
-  etapa(0);
+  // no celular, o site vem antes (entrada.js): a abertura só conta o tempo a partir do toque em JOGAR AGORA
+  if (window.__entrada) window.__entrada.espera.then(function () { t0 = quando = performance.now(); etapa(0); }); else etapa(0);
 })();

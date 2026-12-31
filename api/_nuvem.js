@@ -7,6 +7,7 @@
 import { createHash, createHmac, randomBytes, randomInt } from 'node:crypto';
 import { Falha, origem } from './_comum.js';
 import { contar, mandar, nome, segredoDoCaderno, temRegistro } from './_registro.js';
+import { emailLimpo } from '../src/nuvem/formato.js';
 export const MINUTOS = 10, TENTATIVAS = 5, SESSOES = 3, DIAS_SESSAO = 180, MESES = 24;
 const sha = (t) => createHash('sha256').update(t).digest('hex'), HEX = /^[0-9a-f]{64}$/;
 export const contaDe = (email) => sha(email);
@@ -45,3 +46,16 @@ export async function lerSave(conta) { const t = await caderno('HGET', nome(chav
 export async function gravarSave(conta, vista, dados, resumo) { const agora = Date.now(), s = { versao: `${agora.toString(36)}-${randomBytes(4).toString('hex')}`, updatedAt: agora, resumo, dados }; return (await lua(GRAVA, [chaveSave(conta)], vista ?? '', s.versao, JSON.stringify(s), MESES * 30 * 86400)) === 1 ? s : null; }
 /** apaga o save e encerra a sessão em todos os aparelhos */
 export const apagarConta = (conta) => lua(FECHA, [`sessoes:${conta}`, chaveSave(conta)], nome('sessao:'));
+
+// ── JÁ COMPREI: saber o e-mail não basta para trazer as compras. Vale o código de 6 números enviado àquele e-mail (o mesmo do save na nuvem,
+// pedido com para: 'compras') ou a sessão da nuvem deste aparelho naquele e-mail. Com o código certo, este aparelho fica 10 minutos liberado
+// para aquele e-mail: o passe pergunta à Stripe e ao Mercado Pago, e a loja, sem pedir outro código.
+const chaveProva = (conta, aparelho) => `prova:${conta}:${sha(aparelho).slice(0, 32)}`;
+export async function provarEmail(req, aparelho, texto, codigo) {
+  const email = emailLimpo(texto); if (!email) throw new Falha('email', 400); const conta = contaDe(email);
+  if ((await sessaoDe(req)) === conta || (await caderno('GET', nome(chaveProva(conta, aparelho)))) === '1') return email;
+  if (codigo === undefined || codigo === null || codigo === '') throw new Falha('pede_codigo', 401);
+  if (typeof codigo !== 'string' || !/^\d{6}$/.test(codigo)) throw new Falha('codigo', 400);
+  await teto(`nuvem-tenta:${conta}`, TENTATIVAS * 6, 86400); const r = await tentarCodigo(conta, aparelho, codigo); if (r !== 1) throw new Falha(r === 0 ? 'vencido' : 'codigo', 403);
+  await caderno('SET', nome(chaveProva(conta, aparelho)), '1', 'EX', MINUTOS * 60); return email;
+}

@@ -1,7 +1,7 @@
 // POST /api/save-nuvem { acao, ... }: o save na nuvem. Saber o e-mail de alguém não basta para nada: ler, gravar e apagar pedem a sessão deste aparelho,
 // que só nasce com o código enviado àquele e-mail. Sem sessão: 401. Sessão de outro e-mail: 403.
 //   estado                              { entrou, correio, nuvem: { versao, updatedAt, resumo } | null }
-//   codigo   { aparelho, email }        manda o código (a resposta é a mesma, exista save ou não)
+//   codigo   { aparelho, email, para? } manda o código (a resposta é a mesma, exista save ou não); para: 'compras' muda só o texto do e-mail (JÁ COMPREI)
 //   entrar   { aparelho, email, codigo } abre a sessão neste aparelho
 //   salvar   { email, vista, dados }    vista = versão da nuvem que a pessoa viu; mudou no meio: 409 com a nova
 //   carregar { email }   apagar { email }   sair
@@ -17,9 +17,9 @@ async function dono(req, q) { const conta = await sessaoDe(req); if (!conta) thr
 const FAZ = {
   async estado(req) { const conta = await sessaoDe(req); return responder({ entrou: !!conta, correio: temCorreio(), nuvem: conta ? capa(await lerSave(conta)) : null }); },
   async codigo(req, q) {
-    const aparelho = aparelhoDe(q.aparelho), [conta, email] = contaDoCorpo(q), idioma = q.idioma === 'en' ? 'en' : 'pt'; await freio(req, 'nuvem-codigo', 4); if (!temCorreio()) { await enviarCodigo(email, '', idioma); }
+    const aparelho = aparelhoDe(q.aparelho), [conta, email] = contaDoCorpo(q), idioma = q.idioma === 'en' ? 'en' : 'pt', motivo = q.para === 'compras' ? 'compras' : 'nuvem'; await freio(req, 'nuvem-codigo', 4); if (!temCorreio()) { await enviarCodigo(email, '', idioma, motivo); }
     await teto(`nuvem-hora:${conta}`, 5, HORA); await teto(`nuvem-dia:${conta}`, 10, DIA); await teto('nuvem-total', 400, DIA);   // o Gmail aceita 500 envios por dia
-    const c = await criarCodigo(conta, aparelho); try { await enviarCodigo(email, c, idioma); } catch (e) { await esquecerCodigo(conta, aparelho); throw e; } return responder({ enviado: true });
+    const c = await criarCodigo(conta, aparelho); try { await enviarCodigo(email, c, idioma, motivo); } catch (e) { await esquecerCodigo(conta, aparelho); throw e; } return responder({ enviado: true });
   },
   async entrar(req, q) {
     const aparelho = aparelhoDe(q.aparelho), [conta] = contaDoCorpo(q); await freio(req, 'nuvem-entrar', 10); if (typeof q.codigo !== 'string' || !/^\d{6}$/.test(q.codigo)) throw new Falha('codigo', 400);

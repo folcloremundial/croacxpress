@@ -46,7 +46,7 @@ export function criarRecibos({ passe }) {
   };
   /** ao voltar da página: o pagamento aprovado pode demorar uns segundos para aparecer. Sem código no endereço, vale o último que abriu */
   L.naVolta = async (id = R.pend.at(-1)?.id) => { if (!id) return { motivo: 'nao_achei' }; let f; for (let k = 0; k < 4; k++) { f = await chamar({ compra: id }); if (!['aberta', 'processando'].includes(f.motivo)) break; if (k < 3) await new Promise((r) => setTimeout(r, 1500)); } return f; };
-  L.porEmail = (email) => chamar({ email });
+  L.porEmail = (email, codigo) => chamar({ email, codigo });
   /** ao abrir o jogo: o Pix que faltava cair e a conferência do dia */
   L.emSilencio = async (ja = false) => {
     const fez = []; try {

@@ -5,11 +5,13 @@ import { Falha } from './_comum.js';
 const E = process.env, v = (k) => E[k]?.trim() || null;
 const qual = () => (v('SMTP_USER') && v('SMTP_PASS') ? 'smtp' : v('RESEND_API_KEY') && v('RESEND_FROM') ? 'resend' : null);
 export const temCorreio = () => !!qual();
-/** idioma: 'pt' (sempre que não vier 'en') ou 'en', o que a pessoa escolheu no jogo */
-export async function enviarCodigo(para, codigo, idioma = 'pt') {
+/** idioma: 'pt' (sempre que não vier 'en') ou 'en', o que a pessoa escolheu no jogo. para: 'nuvem' (save na nuvem) ou 'compras' (JÁ COMPREI) */
+export async function enviarCodigo(para, codigo, idioma = 'pt', motivo = 'nuvem') {
   const tipo = qual(); if (!tipo) { console.error('correio: cadastre SMTP_USER e SMTP_PASS, ou RESEND_API_KEY e RESEND_FROM, para ligar o save na nuvem'); throw new Falha('sem_correio', 503); }
   const en = idioma === 'en', assunto = en ? `${codigo} is your CroacXpress code` : `${codigo} é o seu código do CroacXpress`;
-  const texto = en ? `Your CroacXpress code is ${codigo}\n\nEnter it in the game to use the cloud save. It is valid for 10 minutes and only works on the device that asked for it.\n\nDo not share this code with anyone. If you did not ask for it, ignore this email: without the code, nobody gets in.\n` : `Seu código do CroacXpress é ${codigo}\n\nDigite no jogo para usar o save na nuvem. Ele vale por 10 minutos e só serve no aparelho que pediu.\n\nNão passe este código a ninguém. Se não foi você que pediu, ignore este e-mail: sem o código, ninguém entra.\n`;
+  const compras = motivo === 'compras', usa = en ? (compras ? 'bring your purchases back to this device' : 'use the cloud save') : (compras ? 'trazer as suas compras de volta para este aparelho' : 'usar o save na nuvem');
+  const fim = en ? (compras ? 'without the code, nobody gets your purchases.' : 'without the code, nobody gets in.') : (compras ? 'sem o código, ninguém recebe as suas compras.' : 'sem o código, ninguém entra.');
+  const texto = en ? `Your CroacXpress code is ${codigo}\n\nEnter it in the game to ${usa}. It is valid for 10 minutes and only works on the device that asked for it.\n\nDo not share this code with anyone. If you did not ask for it, ignore this email: ${fim}\n` : `Seu código do CroacXpress é ${codigo}\n\nDigite no jogo para ${usa}. Ele vale por 10 minutos e só serve no aparelho que pediu.\n\nNão passe este código a ninguém. Se não foi você que pediu, ignore este e-mail: ${fim}\n`;
   try {
     if (tipo === 'resend') { const r = await fetch('https://api.resend.com/emails', { method: 'POST', signal: AbortSignal.timeout(9000), headers: { authorization: `Bearer ${v('RESEND_API_KEY')}`, 'content-type': 'application/json' }, body: JSON.stringify({ from: v('RESEND_FROM'), to: [para], subject: assunto, text: texto }) }); if (!r.ok) throw new Error(`resend ${r.status}`); return; }
     const { createTransport } = await import('nodemailer'), host = v('SMTP_HOST') ?? 'smtp.gmail.com', port = Number(v('SMTP_PORT') ?? 465), daqui = host === '127.0.0.1';   // sem cifra só na bancada
