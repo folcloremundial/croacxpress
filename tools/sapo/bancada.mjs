@@ -23,7 +23,7 @@ export async function servir(raiz, contar = false, cru = false) {
       let b = await readFile(join(raiz, rel));
       // o three sorteia um id por malha e o som sorteia notas pelo áudio real: com sorteio próprio, não mexem no acaso do jogo
       if (/three\.(core|module)\.js$|js\/som\.js$/.test(rel)) b = Buffer.from(b.toString().replaceAll('Math.random()', '(globalThis.__sorteioFora ?? Math.random)()'));
-      if (rel === 'js/main.js' && !cru) b = Buffer.from(b.toString() + '\nwindow.__ag = ag; window.__motor = { camera, renderer, cenaAtual, bosque, casa, moradores, menu: typeof telaInicio === "undefined" ? null : telaInicio, dica: typeof dicaTela === "undefined" ? null : () => dicaTela(proximoAlvo(), 0.1), acoes: () => acoesDoLugar(), entregar, entregarBosque }; window.__pronto = true;\n');   // o módulo montou tudo
+      if (rel === 'js/main.js' && !cru) b = Buffer.from(b.toString() + '\nwindow.__ag = ag; window.__motor = { camera, renderer, cenaAtual, bosque, casa, moradores, reais, mostrarPasse, menu: typeof telaInicio === "undefined" ? null : telaInicio, dica: typeof dicaTela === "undefined" ? null : () => dicaTela(proximoAlvo(), 0.1), acoes: () => acoesDoLugar(), entregar, entregarBosque }; window.__pronto = true;\n');   // o módulo montou tudo
       if (contar && CONTAR[rel]) { let t = b.toString(); for (const [a, n, opcional] of CONTAR[rel]) { if (!t.includes(a) && !opcional) throw new Error(`contador: trecho não achado em ${rel}`); t = t.replace(a, n); } b = Buffer.from(t); }
       res.writeHead(200, { 'content-type': TIPOS[extname(rel)] ?? 'application/octet-stream', 'cache-control': 'no-store' }); res.end(b);
     } catch (e) { if (e.code !== 'ENOENT') console.error(e.message); res.writeHead(404); res.end(); }

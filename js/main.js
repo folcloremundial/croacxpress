@@ -397,8 +397,8 @@ async function mostrarPagar(modo, produto = null) {
   if (portal) return irAoSite();
   if (telaDoPasse || guarda?.travado) return null; telaDoPasse = { aberta: true }; soltarNota(true); sapo.carga = null; if (voltou || est.jaComecou) salvar();
   const fecha = () => { telaDoPasse = null; ultimo = performance.now(); acum = 0; controle.toques.length = 0; acertarLoja(); if (est.menu) est.menu = montarMenu(est.menu.nome); };
-  const porEmail = async (e) => { const tinha = passe.completo(), v = tinha ? 'pago' : await passe.porEmail(e).catch(() => 'rede'), f = await recibos.porEmail(e).catch((x) => { if (v !== 'pago') throw x; return {}; }); passe.lembrar(e); const l = [...(v === 'pago' ? [tinha ? 'O PASSE COMPLETO JÁ ESTÁ NESTE APARELHO.' : 'O PASSE COMPLETO VOLTOU!'] : []), ...frasesDaLoja(f)]; if (!l.length) throw new Error(f.motivo ?? 'nao_achei'); return l; };
-  try { const m = await import('../src/loja/telaPagar.js'); telaDoPasse = m.abrirTelaPagar({ recibos, tela, som, sugestao: passe.emailSalvo(), produto, aoReceber: frasesDaLoja, porEmail, antesDeSair: () => { if (voltou || est.jaComecou) salvar(); }, aoFechar: fecha }, modo); }
+  const porEmail = async (e, c) => { const tinha = passe.completo(), v = tinha ? 'pago' : await passe.porEmail(e, c).catch(() => 'rede'), f = await recibos.porEmail(e, c).catch((x) => { if (v !== 'pago' || ['pede_codigo', 'codigo', 'vencido', 'calma'].includes(x.message)) throw x; return {}; }); passe.lembrar(e); const l = [...(v === 'pago' ? [tinha ? 'O PASSE COMPLETO JÁ ESTÁ NESTE APARELHO.' : 'O PASSE COMPLETO VOLTOU!'] : []), ...frasesDaLoja(f)]; if (!l.length) throw new Error(f.motivo ?? 'nao_achei'); return l; };
+  try { const m = await import('../src/loja/telaPagar.js'); telaDoPasse = m.abrirTelaPagar({ recibos, tela, som, sugestao: passe.emailSalvo(), produto, aoReceber: frasesDaLoja, porEmail, pedirCodigo: passe.pedirCodigo, antesDeSair: () => { if (voltou || est.jaComecou) salvar(); }, aoFechar: fecha }, modo); }
   catch { fecha(); avisar('NÃO CONSEGUI ABRIR A TELA DE PAGAMENTO', 3); }
   return telaDoPasse;
 }

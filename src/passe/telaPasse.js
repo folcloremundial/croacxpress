@@ -9,10 +9,11 @@ import { MOEDAS } from '../config/passe.js';
 import { escrever, moedaDaqui } from './passe.js';
 import { CAMPO, criarTeclado, usaTeclado } from './teclado.js';
 import { CONCORDA, criarLeitor } from './leitor.js';
+import { DICA_CODIGO, RECADOS, criarCodigoEmail } from '../loja/codigoEmail.js';
 
 const MAPAS = [['3', 'PÂNTANO DOS SAPOS', 14, 2], ['4', 'SERRA DOS ECOS', 12, 1], ['5', 'NINHO DAS NUVENS', 7, 13], ['6', 'LAGO REAL', 10, 9]], SINAL = { BRL: 'R$', USD: 'US$', EUR: '€' };
 const DIZ = { nao_achei: 'NÃO ACHEI COMPRA COM ESTE E-MAIL. CONFIRA O QUE ESTÁ NO RECIBO.', processando: 'O PAGAMENTO AINDA ESTÁ SENDO CONFIRMADO. QUANDO CAIR, O PASSE CHEGA SOZINHO NESTE APARELHO.', devolvido: 'ESTA COMPRA FOI DEVOLVIDA.', email: 'ESSE E-MAIL PARECE INCOMPLETO.', calma: 'MUITAS TENTATIVAS. ESPERE UM MINUTO.', limite: 'ESTA COMPRA JÁ ESTÁ EM 3 APARELHOS. TENTE DE NOVO DAQUI A ALGUMAS SEMANAS.', valor: 'O VALOR PAGO NÃO CONFERE COM O PREÇO DO PASSE.', modo_teste: 'O PAGAMENTO AINDA NÃO ESTÁ LIGADO.', recusado: 'O PAGAMENTO NÃO FOI APROVADO. PODE TENTAR DE NOVO.', aberta: 'O PAGAMENTO AINDA NÃO FOI FEITO. SE JÁ PAGOU, ESPERE UM POUCO E ABRA O JOGO DE NOVO.', cancelado: 'ESTE PAGAMENTO FOI CANCELADO OU VENCEU.', mp_desligado: 'O MERCADO PAGO AINDA NÃO ESTÁ LIGADO. TENTE O OUTRO BOTÃO.', rede: 'O CORREIO NÃO RESPONDEU. VEJA A INTERNET E TENTE DE NOVO.' };
-export const recadoDe = (e) => DIZ[e] ?? DIZ.rede;
+export const recadoDe = (e) => DIZ[e] ?? RECADOS[e] ?? DIZ.rede;
 let palco = null;   // montado uma vez só
 async function montarPalco(manchas) {
   if (palco) return palco; const cena = new THREE.Scene(), g = new THREE.Group(), camera = new THREE.PerspectiveCamera(34, 1, 0.1, 40); cena.background = new THREE.Color().setHex(0x1d2b53, THREE.LinearSRGBColorSpace);
@@ -29,8 +30,9 @@ export function abrirTelaPasse(K, modo = 'oferta', aviso = '') {
   Object.assign(campo, { type: 'email', autocomplete: 'email', inputMode: 'email', maxLength: 200, placeholder: rotulo('seu@email.com') }); campo.setAttribute('aria-label', rotulo('E-mail usado na compra')); campo.setAttribute('autocapitalize', 'off'); campo.setAttribute('spellcheck', 'false'); campo.hidden = true; host.append(cv, campo); caixa.append(host);
   // no celular o campo mora no painel do teclado (teclado.js); no cartão fica um botão com a mesma cara, que o abre
   const dedo = usaTeclado(), falso = document.createElement('button'), pedeMp = () => { const { valor, moeda: em } = passe.precoMp(); return `PASSE COMPLETO: ${escrever(valor, em)}, UMA VEZ SÓ. ESCREVA O SEU E-MAIL PARA PAGAR.`; }, PEDE = 'ESCREVA O E-MAIL USADO NA COMPRA. É O MESMO QUE RECEBEU O RECIBO.', dica = () => (modo === 'mp' ? 'USE ESSE E-MAIL PARA RECUPERAR SEU PASSE DEPOIS NO BOTÃO "JÁ COMPREI".' : 'ELE SÓ SERVE PARA ACHAR A SUA COMPRA.');
-  const teclado = dedo ? criarTeclado({ campo, tela, enviar: () => (modo === 'mp' ? pagarMp : recuperar)(), textos: () => (modo === 'mp' ? { titulo: 'PIX / MERCADO PAGO', pede: pedeMp(), dica: dica(), aviso, enviar: 'IR PARA O PAGAMENTO', curto: 'PAGAR' } : { titulo: 'JÁ COMPREI', pede: PEDE, dica: dica(), aviso, enviar: 'RECUPERAR', curto: 'RECUPERAR' }) }) : null;
+  const teclado = dedo ? criarTeclado({ campo, tela, enviar: () => (modo === 'mp' ? pagarMp : recuperar)(), textos: () => (modo === 'mp' ? { titulo: 'PIX / MERCADO PAGO', pede: pedeMp(), dica: dica(), aviso, enviar: 'IR PARA O PAGAMENTO', curto: 'PAGAR' } : { titulo: cod.para ? 'CÓDIGO DO E-MAIL' : 'JÁ COMPREI', pede: cod.para ? cod.pede() : PEDE, dica: cod.para ? DICA_CODIGO : dica(), aviso, enviar: VAI(), curto: VAI() }) }) : null;
   campo.addEventListener('input', () => { if (!ocupado) aviso = ''; });   // voltou a escrever: o recado antigo não vale mais
+  const cod = criarCodigoEmail(campo, rotulo, (e) => passe.pedirCodigo(e)), VAI = () => (cod.para ? 'CONFIRMAR' : 'RECUPERAR');   // JÁ COMPREI pede o código do e-mail (src/loja/codigoEmail.js)
   if (dedo) { campo.hidden = false; falso.type = 'button'; falso.hidden = true; falso.addEventListener('click', () => { if (!ocupado) { aviso = ''; teclado.abrir(); } }); host.append(falso); }
   // os toques daqui não chegam ao jogo; as teclas também não (soltar tecla passa, para nenhuma ficar presa)
   for (const n of ['pointerdown', 'pointerup', 'pointermove', 'touchstart', 'touchend', 'touchmove', 'mousedown', 'mouseup', 'click', 'contextmenu', 'selectstart', 'dblclick']) host.addEventListener(n, (e) => e.stopPropagation());
@@ -46,8 +48,10 @@ export function abrirTelaPasse(K, modo = 'oferta', aviso = '') {
     teclado?.fechar(); ocupado = true; aviso = 'ABRINDO O MERCADO PAGO...'; som.toque(); try { const u = await passe.comprarMp(e); K.antesDeSair(); location.assign(u); setTimeout(() => { ocupado = false; aviso = ''; }, 8000); } catch (x) { ocupado = false; aviso = recadoDe(x.message); }
   }
   async function recuperar() {
-    if (ocupado) return; const e = campo.value.trim(); if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e)) { aviso = DIZ.email; return; }
-    teclado?.fechar(); ocupado = true; aviso = 'PROCURANDO A SUA COMPRA...'; som.toque(); let r; try { r = await passe.porEmail(e); } catch (x) { r = x.message; } ocupado = false; if (r === 'pago') { campo.value = ''; campo.blur(); ir('festa'); } else aviso = recadoDe(r);
+    if (ocupado) return; const c = cod.para ? cod.codigo() : null; if (cod.para && !c) { aviso = recadoDe('codigo'); return; } const e = cod.para ?? campo.value.trim(); if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e)) { aviso = DIZ.email; return; }
+    teclado?.fechar(); ocupado = true; aviso = c ? 'CONFERINDO...' : 'PROCURANDO A SUA COMPRA...'; som.toque(); let r; try { r = await passe.porEmail(e, c ?? undefined); } catch (x) { r = x.message; }
+    if (r === 'pede_codigo' && !c) { aviso = 'ENVIANDO O CÓDIGO...'; try { await cod.pedir(e); r = ''; } catch (x) { r = x.message; } ocupado = false; aviso = r ? recadoDe(r) : ''; return; }   // o código vai para o e-mail; o campo passa a pedir os 6 números
+    ocupado = false; if (r === 'pago') { cod.voltar(); campo.value = ''; campo.blur(); ir('festa'); } else aviso = recadoDe(r);
   }
   passe.precos().then((p) => { precos = p; }, () => {});   // sem resposta: fica o valor previsto
 
@@ -89,9 +93,9 @@ export function abrirTelaPasse(K, modo = 'oferta', aviso = '') {
     P.texto(g, 'É CRIANÇA? CHAME UM ADULTO.', i, baixo - 16, 15); botao('fechar', 'AGORA NÃO', i + li - 42, baixo - 21, 44, 15, 5, X.fechar, { liso: true, letra: 6 });
   }
   function email(x, w, M) {
-    const h = Math.min(H - 14 - M.b, 128), ty = Math.max(8, Math.round((H - M.b - h) / 2)), i = x + 9, li = w - 18, mp = modo === 'mp'; P.cartao(g, x, ty, w, h, mp ? 'PIX / MERCADO PAGO' : 'JÁ COMPREI'); let ly = linhas(mp ? pedeMp() : PEDE, i, ty + 19, li, 7) + 3;
+    const h = Math.min(H - 14 - M.b, 128), ty = Math.max(8, Math.round((H - M.b - h) / 2)), i = x + 9, li = w - 18, mp = modo === 'mp'; P.cartao(g, x, ty, w, h, mp ? 'PIX / MERCADO PAGO' : cod.para ? 'CÓDIGO DO E-MAIL' : 'JÁ COMPREI'); let ly = linhas(mp ? pedeMp() : cod.para ? cod.pede() : PEDE, i, ty + 19, li, 7) + 3;
     P.ret(g, i - 1, ly - 1, li + 2, 22, 0); const q = [i, ly, li, 20].join() + W; const cx = dedo ? falso : campo; if (cx.q !== q) { cx.q = q; por(cx, `${CAMPO};overflow:hidden;white-space:nowrap;text-overflow:ellipsis;left:${i / W * 100}%;top:${ly / H * 100}%;width:${li / W * 100}%;height:${20 / H * 100}%`); } if (dedo) { const v = campo.value.trim(); if (falso.v !== v) { falso.v = v; falso.textContent = v || campo.placeholder; por(falso, `color:${v ? '#1d2b53' : '#83769c'}`); falso.setAttribute('aria-label', `${rotulo('Escrever o e-mail')}${v ? `: ${v}` : ''}`); } } ly += 26;
-    linhas(aviso || dica(), i, ly, li, aviso ? 10 : 6); const wb = Math.floor((li - 5) / 3); botao('voltar', 'VOLTAR', i, ty + h - 26, wb, 18, 6, () => { if (!ocupado) { som.toque(); campo.blur(); ir('oferta'); } }); botao('achar', mp ? 'IR PARA O PAGAMENTO' : 'RECUPERAR', i + wb + 5, ty + h - 26, li - wb - 5, 18, ocupado ? 13 : 11, mp ? pagarMp : recuperar);
+    linhas(aviso || (cod.para && !mp ? DICA_CODIGO : dica()), i, ly, li, aviso ? 10 : 6); const wb = Math.floor((li - 5) / 3); botao('voltar', 'VOLTAR', i, ty + h - 26, wb, 18, 6, () => { if (!ocupado) { som.toque(); if (cod.voltar()) { aviso = ''; return; } campo.blur(); ir('oferta'); } }); botao('achar', mp ? 'IR PARA O PAGAMENTO' : VAI(), i + wb + 5, ty + h - 26, li - wb - 5, 18, ocupado ? 13 : 11, mp ? pagarMp : recuperar);
   }
   function laco(agora = performance.now()) {
     if (!X.aberta) return; requestAnimationFrame(laco); const dt = Math.min(0.05, Math.max(0, agora - antes) / 1000); antes = agora; t += dt; if (teclado?.aberto) return teclado.desenhar(); if (W !== tela.larg || H !== tela.alt) { W = cv.width = tela.larg; H = cv.height = tela.alt; g.imageSmoothingEnabled = false; }
