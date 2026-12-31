@@ -3,7 +3,7 @@
 // Moeda entra uma vez só: a compra fica anotada aqui antes de somar, e no servidor ela já tem dono (redeemed:tx).
 //   R = { r: { [compra]: { p: produto, t: recibo, c: última conferência, m: moedas, x: 1 se devolvida } }, pend: [{ id, q }], sobra: moedas a entregar, cupom }
 import { guardarLoja, lerLoja } from '../../js/integridade.js';
-import { PACOTES, PASSE_LOJA, SEM_ANUNCIOS } from '../config/loja.js';
+import { MOEDAS_DO_PASSE, PACOTES, PASSE_LOJA, PASSE_MOEDAS, SEM_ANUNCIOS } from '../config/loja.js';
 import { pedir, seloCerto } from '../passe/passe.js';
 import { marcar } from '../../js/metrica.js';
 const DIA = 864e5, CS = /^cs_(test|live)_[A-Za-z0-9]{10,250}$/, ORD = /^ORD[A-Z0-9]{10,60}$/;
@@ -27,7 +27,7 @@ export function criarRecibos({ passe }) {
     for (const i of Array.isArray(itens) ? itens : []) {
       const id = i?.compra, ja = R.r[id]; if (!CS.test(id) && !ORD.test(id)) continue;
       if (i.como === 'pago' && typeof i.recibo === 'string' && (await seloCerto(i.recibo, passe.aparelho(), 'L1', i.produto))) {
-        const novo = !R.r[id] || R.r[id].x, pac = PACOTES.find((p) => p.id === i.produto); R.r[id] = { p: i.produto, t: i.recibo, c: Date.now(), ...(pac && { m: pac.moedas }) };
+        const novo = !R.r[id] || R.r[id].x, pac = i.produto === PASSE_MOEDAS ? { moedas: MOEDAS_DO_PASSE } : PACOTES.find((p) => p.id === i.produto); R.r[id] = { p: i.produto, t: i.recibo, c: Date.now(), ...(pac && { m: pac.moedas }) };
         if (i.produto === SEM_ANUNCIOS) R.cupom = i.cupom === true; if (novo) { fez.compra = i.produto; if (pac) { R.sobra += pac.moedas; fez.moedas += pac.moedas; } else if (i.produto === SEM_ANUNCIOS) fez.semAnuncios = true; else fez.roupas.push(i.produto.slice(5)); }
       } else if (i.como === 'devolvido' && ja && !ja.x) { ja.x = 1; ja.c = Date.now(); if (ja.m) R.sobra -= ja.m; if (ja.p === SEM_ANUNCIOS) R.cupom = false; fez.perdeu.push(ja.p); }
       else if (i.como === 'passe') fez.passe = true; else { if (ja) ja.c = Date.now(); if (!fez.motivo || fez.motivo === 'entregue') fez.motivo = i.como; }
@@ -46,6 +46,8 @@ export function criarRecibos({ passe }) {
   };
   /** ao voltar da página: o pagamento aprovado pode demorar uns segundos para aparecer. Sem código no endereço, vale o último que abriu */
   L.naVolta = async (id = R.pend.at(-1)?.id) => { if (!id) return { motivo: 'nao_achei' }; let f; for (let k = 0; k < 4; k++) { f = await chamar({ compra: id }); if (!['aberta', 'processando'].includes(f.motivo)) break; if (k < 3) await new Promise((r) => setTimeout(r, 1500)); } return f; };
+  /** as moedas que vêm no passe. A compra que já chegou aqui não é pedida de novo */
+  L.moedasDoPasse = (compra) => (compra && !R.r[compra] ? chamar({ compra }) : Promise.resolve(null));
   L.porEmail = (email, codigo) => chamar({ email, codigo });
   /** ao abrir o jogo: o Pix que faltava cair e a conferência do dia */
   L.emSilencio = async (ja = false) => {

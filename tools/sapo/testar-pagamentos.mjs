@@ -86,6 +86,16 @@ const T = {
     { const f = 'frauda@brejo.com', a = await abre('mp', 'no_ads_bundle', f); paga(a.id); await entrega(a.id); const x = await abre('mp', 'skin_dragao', f, true), y = O.get((await abre('mp', 'coins_2200', f, true)).id); Object.assign(O.get(x.id), { status: 'created' }); paga(x.id); paga(y.id); const r = await Promise.all([entrega(x.id), entrega(y.id)]); ok('dois descontos pagos à força: só um é aceito', r.filter((i) => i.como === 'pago').length === 1 && r.filter((i) => i.como === 'cupom').length === 1, r.map((i) => i.como)); }
     { const f = 'mp-passe@brejo.com', a = await abre('mp', 'no_ads_bundle', f); paga(a.id); await entrega(a.id); const x = await abre('mp', 'pass_complete', f, true); paga(x.id); ok('passe com cupom no Mercado Pago', valor(x.id) === 745 && (await chama('mercadopago/verify', { aparelho: A1, order_id: x.id })).d.pago && (await chama('mercadopago/verify', { aparelho: A2, email: f, codigo: await codigoPara(f, A2) })).d.pago); }
 
+    // as moedas que vêm no Passe Completo
+    ok('moedas do passe: o jogo mostra o que o servidor entrega', C.MOEDAS_DO_PASSE === PRODUTOS['passe-completo'].moedas && C.MOEDAS_DO_PASSE === 1400 && !PRODUTOS[C.PASSE_MOEDAS]);
+    for (const onde of ['stripe', 'mp']) {
+      const { id } = onde === 'mp' ? await abre('mp', 'pass_complete', 'moedas-passe@brejo.com') : { id: (await chama('create-checkout', { productId: 'pass_complete', moeda: 'BRL', aparelho: A1 })).d.url.split('/').at(-1) }; ok(`${onde}: passe sem pagar não dá moeda`, !(await entrega(id)).recibo); paga(id);
+      const a = await entrega(id, A1), b = await entrega(id, A2), c = await entrega(id, A1); ok(`${onde}: passe pago dá 1400 moedas ao primeiro aparelho`, a.como === 'pago' && a.produto === C.PASSE_MOEDAS && a.moedas === C.MOEDAS_DO_PASSE && !!a.recibo, a); ok(`${onde}: o segundo aparelho recebe só o passe`, b.como === 'passe' && !b.moedas && !b.recibo, b);
+      const v = await chama(onde === 'mp' ? 'mercadopago/verify' : 'verify-purchase', { aparelho: A2, [onde === 'mp' ? 'order_id' : 'session_id']: id }); ok(`${onde}: e os capítulos abrem nele`, v.d.pago === true, v);
+      ok(`${onde}: o mesmo aparelho pedindo de novo recebe a mesma compra`, c.como === 'pago' && c.compra === id && c.produto === a.produto, c);
+      devolve(id); ok(`${onde}: passe devolvido tira as moedas de quem as recebeu`, (await chama('loja', { aparelho: A1, recibos: [a.recibo] })).d.itens[0].como === 'devolvido');
+    }
+
     // JÁ COMPREI, devolução, aviso oficial e tipos trocados
     const sk = await abre('mp', 'skin_galinha', 'roupa@brejo.com'); paga(sk.id); const ts = String(Date.now()), assina = createHmac('sha256', 'segredo-mp').update(`id:${sk.id.toLowerCase()};request-id:r1;ts:${ts};`).digest('hex'); const w = await rede(`${URL0}/api/mercadopago/webhook?data.id=${sk.id}&type=order`, { method: 'POST', headers: { 'x-signature': `ts=${ts},v1=${assina}`, 'x-request-id': 'r1', 'content-type': 'application/json' }, body: '{}' });
     { const so = await chama('loja', { aparelho: A2, email: 'ROUPA@brejo.com' }); ok('JÁ COMPREI só com o e-mail não traz nada: pede o código', so.s === 401 && so.d.erro === 'pede_codigo' && !so.d.itens, so);
@@ -113,6 +123,14 @@ const T = {
     const volta = async (produto) => { const x = await abre('mp', produto, 'jogo@brejo.com'); paga(x.id); await abreJogo(`/?loja=1&mp=aprovado&order_id=${x.id}`); const v = await tem('VOLTAR AO JOGO'); await foto(`volta-${produto}`); const a = await aparelho(); await toca('VOLTAR AO JOGO'); return { v, a, id: x.id, url: p.url() }; };
     const r1 = await volta('coins_650'); ok('moedas: a tela confirma e o endereço fica limpo', r1.v && !/loja|mp=|order/.test(r1.url), r1); const lac = () => p.evaluate(() => localStorage.getItem('croacxpress-loja')); const antes = await lac(); ok('o recibo fica guardado, lacrado', /^B3\./.test(antes));
     await abreJogo(`/?loja=1&mp=aprovado&order_id=${r1.id}`); await tem('VOLTAR AO JOGO'); await foto('repetida'); await toca('VOLTAR AO JOGO');
+    // o passe: abre os capítulos e soma as moedas dele uma vez só, no jogo de verdade
+    const doPasse = () => pedidos.filter(([r, q]) => r === 'loja' && q.compra).length;
+    const ps = await abre('mp', 'pass_complete', 'jogo@brejo.com'); paga(ps.id); const pediu = doPasse(); await abreJogo(`/?mp=aprovado&order_id=${ps.id}`); ok('passe pago: a festa abre', await tem('VAMOS ENTREGAR')); await p.waitForTimeout(900); ok('e o jogo pede as moedas dele uma vez', doPasse() === pediu + 1, doPasse() - pediu); await toca('VAMOS ENTREGAR'); await foto('passe-moedas');
+    await abreJogo('/'); await p.waitForTimeout(1500); ok('abrir de novo não pede as moedas outra vez', doPasse() === pediu + 1, doPasse() - pediu);
+    // quem comprou antes desta versão (as moedas nunca foram pedidas): elas chegam sozinhas na próxima abertura, uma vez
+    { const c2 = await nav.newContext({ viewport: { width: 844, height: 390 }, locale: 'pt-BR' }), q = await c2.newPage(), abre2 = async (b) => { await q.goto(URL0 + b); await q.waitForFunction(() => !document.querySelector('#carregando'), null, { timeout: 80000, polling: 200 }); await q.waitForTimeout(1500); }, velha = '**/api/loja';
+      const pv = await abre('mp', 'pass_complete', 'antes@brejo.com'); paga(pv.id); await q.route(velha, (r) => r.abort()); await abre2(`/?mp=aprovado&order_id=${pv.id}`); await q.unroute(velha);
+      const n = doPasse(); await abre2('/'); const um = doPasse(); ok('passe comprado antes: ao abrir o jogo as moedas são pedidas', um === n + 1 && pedidos.findLast(([r, x]) => r === 'loja' && x.compra)[1].compra === pv.id, um - n); await foto('passe-antes'); await abre2('/'); ok('e só dessa vez', doPasse() === um, doPasse() - um); await c2.close(); }
     await volta('no_ads_bundle'); await volta('skin_galinha'); ok('sem erros no jogo', !erros.length, erros.slice(0, 3)); await nav.close();
   },
 };

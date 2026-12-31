@@ -8,6 +8,8 @@ export const PACOTES = [
 ];
 export const SEM_ANUNCIOS = 'no_ads_bundle', PASSE_LOJA = 'pass_complete';
 export const ESPECIAIS = [{ id: SEM_ANUNCIOS, nome: 'SEM ANÚNCIOS', centavos: 290 }, { id: PASSE_LOJA, nome: 'PASSE COMPLETO', centavos: PRECOS.BRL }];
+/** as moedas que vêm no Passe Completo e o código do recibo delas (não é produto à venda). O valor que vale é o do servidor */
+export const MOEDAS_DO_PASSE = 1400, PASSE_MOEDAS = 'passe_moedas';
 /** compra direta de skin, pela faixa dela */
 export const REAIS = { simples: 290, elaborada: 390, completa: 490, mitica: 790 };
 export const PISO = 200;

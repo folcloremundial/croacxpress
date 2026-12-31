@@ -24,7 +24,7 @@ export function criarCapitulo3(K) {
   const { est, sapo, som, vibrar, avisar, falar, salvar, emitir, bosque, pantano, gente, PANTANO } = K, C = {}, PX = PANTANO.x, PZ = PANTANO.z;
   const S = () => (est.c3 ??= {}), dist = (o) => Math.hypot(o.x - sapo.x, o.z - sapo.z), livre = () => !est.falas.length && !est.trans && !est.titulo && !est.painel;
   const agenda = [], depois = (t, f) => agenda.push({ t, f }), relogio = (dt) => { for (const a of [...agenda]) if ((a.t -= dt) <= 0) { agenda.splice(agenda.indexOf(a), 1); a.f(); } };
-  const bolha = criarBolha(pantano.cena); let barrou = false, viagem = 0, voo = null, cena = null, canto = 0, passeio = 0;
+  const bolha = criarBolha(pantano.cena); let barrou = false, folga = 0, viagem = 0, voo = null, cena = null, canto = 0, passeio = 0;
   const bRita = criarBolha(pantano.cena, { cor: [14, 2], canto: 14 }), bBoi = criarBolha(pantano.cena, { cor: [4, 2], canto: 9 });
   const estouro = (x, y, z, cores, n = 22, v = 2.2) => { for (let k = 0; k < n; k++) { const a = k * 2.4, u = (k + 0.5) / n * 2 - 1, r = Math.sqrt(1 - u * u); emitir({ x, y, z, vx: Math.cos(a) * r * v, vy: u * v + 0.8, vz: Math.sin(a) * r * v, grav: 4, vida: 0.7, cores, tam: 2 }); } };
 
@@ -32,18 +32,22 @@ export function criarCapitulo3(K) {
   C.aberto = () => est.c2?.fase === 'fim';
   /** chegou ao Bosque depois da festa: a carta já boiou até aqui */
   C.entrouNoBosque = () => { if (C.aberto()) S().pronto = true; viagem = 0; const { tronco } = bosque.riacho; tronco.reiniciar(); tronco.m.visible = !!S().fase; };
+  /** a festa das lanternas acabou agora, aqui mesmo: a carta chega um respiro depois da última fala */
+  C.liberarConvite = () => { if (C.aberto()) { S().pronto = true; folga = 1.5; } };
+  /** o passe chegou com o sapo ainda em cima do tronco: ele sai na hora */
+  C.liberou = () => { barrou = false; };
   /** névoa que fecha enquanto o tronco desce o riacho (0 a 1) */
   C.nevoa = () => { const f = Math.min(1, viagem / 3.4); return f * f * (3 - 2 * f); };
   C.viajando = () => viagem > 0;
   C.passoBosque = (dt) => {
-    relogio(dt); const c = S(), Lu = bosque.npcs.luminho, { tronco } = bosque.riacho; tronco.mover(dt);
-    if (c.pronto && !c.fase && livre() && dist(Lu) < 3.8 && sapo.y < Lu.y0 + 1.5) {
+    relogio(dt); const c = S(), Lu = bosque.npcs.luminho, { tronco } = bosque.riacho; tronco.mover(dt); if (livre()) folga = Math.max(0, folga - dt);
+    if (c.pronto && !c.fase && folga <= 0 && livre() && dist(Lu) < 3.8 && sapo.y < Lu.y0 + 1.5) {
       c.fase = 'convite'; tronco.m.visible = true; salvar(); som.carta();
       falar(['LUMINHO: CARTEIRO! LEMBRA DOS SAPOS DO PÂNTANO? CHEGOU UMA CARTA DE LÁ, BOIANDO. MAS ACHO QUE VEIO COM DEFEITO.', 'CARTA: "..."', 'CARTEIRO: ESTÁ EM BRANCO.', 'LUMINHO: VIRA!',
         'CARTA: "DESCULPE A LETRA BAIXA. ESTAMOS SEM VOZ. VENHA. TRAGA A SUA."', 'LUMINHO: O RIACHO GRANDE PASSA LÁ NO FUNDO DO BOSQUE, ATRÁS DAS ÁRVORES. TEM UM TRONCO PARADO NA MARGEM.', 'LUMINHO: É SÓ SUBIR. ELE SABE O CAMINHO. EU ACHO.']);
     }
     const embarcou = c.fase && sapo.sobre?.tronco === tronco && sapo.estado !== 'ar' && !est.trans; if (!embarcou) barrou = false;
-    if (!viagem && embarcou && !barrou && !K.podeEntrar()) barrou = true;   // sem o passe: a tela abre uma vez a cada subida no tronco
+    if (!viagem && embarcou && !barrou && !K.podeEntrar('tronco')) barrou = true;   // sem o passe: a tela abre uma vez a cada subida no tronco
     if (!viagem && embarcou && !barrou) { viagem = 0.001; som.lama(0.5); som.agua(0.3); vibrar(20); avisar('ELE SAIU SOZINHO!', 1.8); }
     if (viagem) {
       viagem += dt; tronco.vv += (1.7 - tronco.vv) * (1 - Math.exp(-dt * 0.9));

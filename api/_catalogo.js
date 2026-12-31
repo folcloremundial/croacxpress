@@ -6,8 +6,9 @@ const congelar = (o) => { for (const v of Object.values(o)) if (v && typeof v ==
 const moedas = (n, nome, BRL, antigos = []) => ({ tipo: 'moedas', moedas: n, nome: `CroacXpress: ${nome}`, descricao: `${n} moedas do jogo CroacXpress. Pagamento único.`, precos: { BRL }, antigos });
 const DIRETO = { simples: 290, elaborada: 390, completa: 490, mitica: 790 };   // compra direta de skin, pela faixa. Prêmio de missão não se vende
 export const PASSE = 'passe-completo', SEM_ANUNCIOS = 'no_ads_bundle';
+export const PASSE_MOEDAS = 'passe_moedas';   // o recibo das moedas que vêm no passe. Não é produto à venda: não entra em PRODUTOS
 export const PRODUTOS = congelar({
-  [PASSE]: { tipo: 'passe', nome: 'CroacXpress: Passe Completo', descricao: 'Capítulos 3 a 6 do CroacXpress. Pagamento único.', stripe: 'prod_VsggidVdFhCJNs', precos: { BRL: 1490, USD: 499, EUR: 299 }, antigos: [] },
+  [PASSE]: { tipo: 'passe', moedas: 1400, nome: 'CroacXpress: Passe Completo', descricao: 'Capítulos 3 a 6 do CroacXpress. Pagamento único.', stripe: 'prod_VsggidVdFhCJNs', precos: { BRL: 1490, USD: 499, EUR: 299 }, antigos: [] },
   [SEM_ANUNCIOS]: { tipo: 'anuncios', nome: 'CroacXpress: Sem Anúncios', descricao: 'Nenhum anúncio nos menus, para sempre, e um cupom único de 50% para a próxima compra. Pagamento único.', precos: { BRL: 290 }, antigos: [] },
   coins_650: moedas(650, 'Punhado de Moedas', 290), coins_1400: moedas(1400, 'Saco do Brejo', 590), coins_2200: moedas(2200, 'Baú do Brejo', 790, [{ BRL: 990 }]),
   ...Object.fromEntries(Object.entries(SKINS).filter(([, o]) => !o.missao).map(([id, o]) => [`skin_${id}`, { tipo: 'skin', skin: id, nome: `CroacXpress: roupa ${id}`, descricao: 'Roupa do sapo carteiro. Pagamento único.', precos: { BRL: DIRETO[o.faixa] }, antigos: [] }])),
