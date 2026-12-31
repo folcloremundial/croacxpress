@@ -34,7 +34,8 @@ export function criarCartoes(tela, { simbolo, icone, circulo }) {
   C.foco = null;
   const escolhido = (m) => { const F = C.foco; return F && F.nome === m?.nome ? itens.findIndex((r) => r.i === F.i && r.parte === F.parte) : -1; };
   C.menu = (est) => {
-    menu(est); const r = itens[escolhido(est.menu)]; if (!r) return; const x = R(r.x) - 2, y = R(r.y) - 2, w = R(r.w) + 4, h = R(r.h) + 4;
+    menu(est); const m = est.menu; if (C.foco && m && C.foco.nome !== m.nome && m.nome !== 'trava' && itens.length) C.andar(m, 0, 0);   // tela nova aberta pelo teclado: a moldura vai junto
+    const r = itens[escolhido(m)]; if (!r) return; const x = R(r.x) - 2, y = R(r.y) - 2, w = R(r.w) + 4, h = R(r.h) + 4;
     for (const [d, c] of [[1, 0], [0, 7]]) { ret(x - d, y - d, w + d * 2, 1, c); ret(x - d, y + h - 1 + d, w + d * 2, 1, c); ret(x - d, y - d, 1, h + d * 2, c); ret(x + w - 1 + d, y - d, 1, h + d * 2, c); }
   };
   /** anda a moldura para o botão mais perto naquela direção (dx, dy: -1, 0 ou 1). A primeira tecla só mostra onde ela está */

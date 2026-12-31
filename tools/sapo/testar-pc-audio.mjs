@@ -17,7 +17,7 @@ if (parte !== 'audio') {
   ok('chega em SOM', await ir('SOM'), await rot()); await tecla('Enter', 500); const v0 = await J(() => __jogo.est.menu.itens[0].val); await tecla('ArrowDown'); await ir(await J(() => __jogo.est.menu.itens[0].rot)); await tecla('ArrowLeft'); const v1 = await J(() => __jogo.est.menu.itens[0].val); ok('seta para o lado muda o volume', v0 !== v1, [v0, v1]);
   await tecla('Escape'); await tecla('Escape'); ok('Esc volta até a tela inicial', (await est()).menu === 'principal', await est()); await tecla('Escape'); ok('na tela inicial o Esc não faz nada', (await est()).titulo);
   await J(() => { __jogo.est.trans = null; __jogo.entrar(); __jogo.est.falas = []; }); await dorme(1200);
-  await tecla('Escape'); ok('Esc pausa', (await est()).menu === 'pausa' && (await est()).titulo); await foto('pc-pausa'); const a0 = await pos(); await p.keyboard.down('KeyS'); await dorme(500); await p.keyboard.up('KeyS'); await tecla('Escape'); await dorme(300); const a1 = await pos();
+  await tecla('Escape'); ok('Esc pausa', (await est()).menu === 'pausa' && (await est()).titulo); ok('a moldura acompanha a tela nova', (await est()).foco?.nome === 'pausa'); await foto('pc-pausa'); const a0 = await pos(); await p.keyboard.down('KeyS'); await dorme(500); await p.keyboard.up('KeyS'); await tecla('Escape'); await dorme(300); const a1 = await pos();
   ok('Esc de novo volta ao jogo', !(await est()).titulo); ok('tecla do menu não anda o sapo', Math.hypot(a1[0] - a0[0], a1[2] - a0[2]) < 0.1);
   await tecla('KeyP'); ok('P pausa', (await est()).titulo); await tecla('KeyP');
   await J(() => { __jogo.est.falas = ['CHEFE DO CORREIO: UMA FALA DE TESTE BEM COMPRIDA PARA O TECLADO PASSAR.', 'CHEFE DO CORREIO: A SEGUNDA.']; __jogo.est.falaT = 0; }); await dorme(200); await tecla('Enter'); await tecla('Enter'); ok('Enter passa a fala', (await est()).falas === 1, (await est()).falas); await J(() => { __jogo.est.falas = []; });
@@ -26,6 +26,7 @@ if (parte !== 'audio') {
     const y3 = await yaw(); await p.keyboard.down('KeyQ'); await dorme(500); await p.keyboard.up('KeyQ'); await dorme(200); ok('Q gira para o outro', gira(y3, await yaw()) > 0.2); }
   { const a = await pos(); await p.keyboard.down('KeyW'); await dorme(900); await p.keyboard.up('KeyW'); const b = await pos(); ok('W anda', Math.hypot(b[0] - a[0], b[2] - a[2]) > 1); await dorme(400); const y0 = (await pos())[1]; let m = 0; await p.keyboard.press('Space', { delay: 100 }); for (let i = 0; i < 8; i++) { await dorme(70); m = Math.max(m, (await pos())[1] - y0); } ok('Espaço pula', m > 0.5, m); }
   { await dorme(800); const a = await pos(); await p.keyboard.down('Control'); await p.keyboard.down('KeyD'); await dorme(500); await p.keyboard.up('KeyD'); await p.keyboard.up('Control'); const b = await pos(); ok('Ctrl+D é do navegador, não do sapo', Math.hypot(b[0] - a[0], b[2] - a[2]) < 0.1); }
+  await tecla('KeyP'); await p.mouse.click(4, 716); await dorme(200); ok('voltou para o mouse: a moldura some', !(await est()).foco); await tecla('KeyP');
   ok('nenhum erro', !erros.length, erros); await fechar();
 }
 if (parte !== 'teclado') {

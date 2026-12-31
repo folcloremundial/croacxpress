@@ -459,7 +459,7 @@ controle.reservar((p) => {
   if (est.zona === 'lago' && cap6?.filme() && !est.titulo) { if (cap6.filme().t > 2) cap6.pularCreditos(); return true; }
   if (est.titulo && est.painel?.daPausa) { tocarPainel(p); return true; }
   if (est.titulo) {
-    const h = ui.noMenu(p); if (h) { tocarMenu(h); return true; }
+    ui.cartoes.foco = null; const h = ui.noMenu(p); if (h) { tocarMenu(h); return true; }
     if (!est.jaComecou && telaInicio.noSapo(p)) telaInicio.coaxar(som);
     return true;
   }
