@@ -19,9 +19,9 @@ const COMUM = `
  *  andando nunca há asa aberta tapando a visão. Na água, na pedra ou sem espaço, recolhem mais depressa */
 const DOBRA = 0.3;
 const FICHA = {
-  dragao: { tipo: 'asas', rampa: [5, 2, 8, 9, 10, 7], brilho: [10, 9, 7], miudo: 'faisca', sobe: 0.55, nuvem: 0.42, vida: 0.95 },
-  luar: { tipo: 'pedras', fica: 0.9, aura: [1, 2, 13, 12, 7], rampa: [1, 2, 13, 14, 12, 7], brilho: [7, 12, 10], miudo: 'estrela', sobe: 0.06, nuvem: 0.62, vida: 1.9 },
-  cerejeira: { tipo: 'flores', ciclo: [10, 0.55], rampa: [2, 14, 14, 15, 7, 7], brilho: [14, 7, 15], miudo: 'petala', sobe: -0.12, nuvem: 0.4, vida: 1.3 },
+  dragao: { tipo: 'asas', aura: [2, 8, 9, 10, 7, 7], rampa: [5, 2, 8, 9, 10, 7], brilho: [10, 9, 7], miudo: 'faisca', sobe: 0.55, nuvem: 0.42, vida: 0.95 },
+  luar: { tipo: 'pedras', fica: 0.9, aura: [1, 2, 13, 12, 6, 7], rampa: [1, 2, 13, 14, 12, 7], brilho: [7, 12, 10], miudo: 'estrela', sobe: 0.06, nuvem: 0.62, vida: 1.9 },
+  cerejeira: { tipo: 'flores', aura: [2, 4, 8, 14, 7, 10], ciclo: [10, 0.55], rampa: [2, 14, 14, 15, 7, 7], brilho: [14, 7, 15], miudo: 'petala', sobe: -0.12, nuvem: 0.4, vida: 1.3 },
   // completas: só o rastro, menor e mais ralo (sem aparição nem onda no chão)
   astronauta: { rampa: [5, 13, 12, 6, 7, 7], brilho: [7, 12, 10], miudo: 'estrela', sobe: -0.3, nuvem: 0.26, vida: 0.7 },
   pavao: { rampa: [1, 3, 3, 12, 11, 10], brilho: [11, 10, 12], miudo: 'petala', sobe: -0.1, nuvem: 0.28, vida: 0.9 },
@@ -116,17 +116,26 @@ function criarRastro(u, F) {
   const N = N_RASTRO[3], at = ['aA', 'aB', 'aC'].map((n) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(N * 4), 4); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(n, a); return a; }); at[0].array.fill(-99); g.instanceCount = N;
   const un = { ...u, forma: { value: ['faisca', 'estrela', 'petala'].indexOf(F.miudo) }, pal: { value: F.rampa.map((i) => rgb3(i)) }, br: { value: F.brilho.map((i) => rgb3(i)) } };
   const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: un, side: THREE.DoubleSide,
-    vertexShader: `attribute vec4 aA; attribute vec4 aB; attribute vec4 aC; uniform float t; varying vec2 vU; varying float vI; flat varying vec3 vF; varying float vPerto;
+    vertexShader: `attribute vec4 aA; attribute vec4 aB; attribute vec4 aC; uniform float t; uniform vec3 corpo; varying vec2 vU; varying float vI; flat varying vec3 vF; varying float vPerto;
       void main(){ float i = (t - aA.w) / aB.w; vI = i; vF = vec3(aC.z, aC.w, aC.y); vU = uv; vPerto = 1.0; if (i < 0.0 || i > 1.0) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
         float s = i * aB.w; vec3 p = aA.xyz + aB.xyz * (s - 0.35 * s * i); float tam = mix(aC.x, aC.y, aC.z > 1.5 ? 1.0 - (1.0 - i) * (1.0 - i) : sqrt(i));
         if (aC.z > 1.5) { gl_Position = projectionMatrix * viewMatrix * vec4(p + vec3(position.x, 0.0, position.y) * tam, 1.0); gl_Position.z -= 0.0008 * gl_Position.w; return; }
         if (aC.z > 0.5) { p.x += 0.09 * sin(s * 5.0 + aC.w * 40.0); p.z += 0.09 * cos(s * 4.0 + aC.w * 31.0); tam *= sin(3.1416 * min(1.0, i * 1.15 + 0.08)); }
-        vec4 v = viewMatrix * vec4(p, 1.0); vPerto = smoothstep(1.3, 2.8, -v.z); float a = aC.z > 0.5 ? 0.0 : aC.w * 6.283 + s * 0.5 * (aC.w - 0.5), c = cos(a), n = sin(a); v.xy += mat2(c, n, -n, c) * position.xy * tam; gl_Position = projectionMatrix * v; }`,
+        vec4 v = viewMatrix * vec4(p, 1.0), s0 = viewMatrix * vec4(corpo, 1.0); vPerto = smoothstep(1.3, 2.8, -v.z);
+        // entre a câmera e o sapo a nuvem se abre: o rastro fica atrás e dos lados, e a mítica nunca some dentro dele
+        if (aC.z < 0.5 && v.z > s0.z - 0.15) tam *= smoothstep(0.32, 0.85, length(v.xy * (s0.z / v.z) - s0.xy) - tam * 0.12); float a = aC.z > 0.5 ? 0.0 : aC.w * 6.283 + s * 0.5 * (aC.w - 0.5), c = cos(a), n = sin(a); v.xy += mat2(c, n, -n, c) * position.xy * tam; gl_Position = projectionMatrix * v; }`,
     fragmentShader: `uniform float t; uniform int forma; uniform vec3 pal[6]; uniform vec3 br[3]; varying vec2 vU; varying float vI; flat varying vec3 vF; varying float vPerto; ${COMUM}
       void main(){ float b = bay();
         if (vF.x > 1.5) {   // onda no chão, do tamanho do salto
-          vec2 q = floor((vU - 0.5) * 34.0) / 17.0; float r = length(q), a = atan(q.y, q.x), d = r - 0.8 + 0.1 * sin(a * 5.0 + vF.y * 9.0); if (abs(d) > 0.17 * (1.0 - vI) + 0.02 || b < vI * vI) discard;
-          gl_FragColor = vec4(pal[int(clamp(floor(4.6 - abs(d) * 16.0 - vI * 1.6 + b), 1.0, 5.0))], 1.0); return; }
+          vec2 q = (floor((vU - 0.5) * 52.0) + 0.5) / 26.0; float r = length(q), a = atan(q.y, q.x), fino = 1.0 - vI, c = -1.0; if (b < vI * vI * 1.05) discard;
+          if (forma == 0) {   // coroa de labaredas: línguas para fora, miolo vazio
+            float l = abs(fract(a * 2.2282 + vF.y) - 0.5) * 2.0, ponta = 0.7 + 0.28 * (1.0 - l) * (1.0 - l) + 0.04 * sin(t * 9.0 + a * 3.0), d = ponta - r; if (d < 0.0 || d > 0.05 + 0.26 * fino) discard; c = 1.2 + (1.0 - d / (0.05 + 0.26 * fino)) * 1.2 + 2.6 * fino * step(0.05, d); }
+          else if (forma == 1) {   // duas órbitas finas e oito estrelas que correm nelas
+            float d1 = abs(r - 0.9), d2 = abs(r - 0.62); if (d1 < 0.03) c = 4.6; else if (d2 < 0.022) c = 3.0; else if (d1 < 0.09 * fino && b < 0.4) c = 2.0;
+            for (int i = 0; i < 8; i++) { float g = float(i) * 0.7854 + vI * (i % 2 == 0 ? 0.9 : -0.9) + vF.y * 6.0; vec2 p = abs(q - vec2(cos(g), sin(g)) * (i % 2 == 0 ? 0.88 : 0.62)); if (min(p.x, p.y) < 0.024 && max(p.x, p.y) < 0.12 * (0.5 + 0.5 * fino)) c = 5.0; } if (c < 0.0) discard; }
+          else {   // flor aberta: oito pétalas por fora, oito por dentro
+            float f = abs(cos(a * 2.5 + vF.y)), d = 0.5 + 0.44 * sqrt(f) - r, w = 0.09 + 0.26 * fino; if (d > 0.0 && d < w) c = d < 0.05 ? 1.0 : 1.8 + 2.6 * d / w; else discard; }
+          gl_FragColor = vec4(pal[int(clamp(floor(c + b), 0.0, 5.0))], 1.0); return; }
         if (vF.x > 0.5) {   // miudeza: 8 x 8 pixels
           vec2 q = floor(vU * 8.0) - vec2(4.0, 3.0); float x = abs(q.x), y = abs(q.y);
           if (forma == 1) { if (min(x, y) > 0.5 || max(x, y) > 3.0 - 2.0 * vI) discard; gl_FragColor = vec4(x + y < 1.5 ? br[0] : vF.y > 0.5 ? br[1] : br[2], 1.0); return; }
@@ -146,15 +155,46 @@ function criarRastro(u, F) {
     limpar() { at[0].array.fill(-99); at[0].needsUpdate = true; ultimo = -99; } };
 }
 
-// ── aura: um clarão azul e roxo em volta do corpo, em pixels, que sobe como fogo manso. Fica atrás do sapo: nunca tapa nada dele ──
-function criarAura(u, cores) {
-  const un = { ...u, pos: { value: new THREE.Vector3() }, forca: { value: 1 }, pal: { value: cores.map((i) => rgb3(i)) } }, m = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms: un, depthWrite: false,
-    vertexShader: 'uniform vec3 pos; uniform float forca; varying vec2 vU; void main(){ vU = position.xy; vec4 v = viewMatrix * vec4(pos, 1.0); v.xy += position.xy * vec2(0.98, 0.92) * (1.0 + 0.18 * forca); vec4 a = projectionMatrix * v; v.xyz *= 1.0 + 0.55 / max(0.6, -v.z); vec4 l = projectionMatrix * v; gl_Position = vec4(a.xy, l.z / l.w * a.w, a.w); }',
-    fragmentShader: `uniform float t; uniform float forca; uniform vec3 pal[5]; varying vec2 vU; ${COMUM}
-      void main(){ vec2 q = floor(vU * 26.0) / 26.0; float b = bay(), a = atan(q.x, q.y), d = length(q * vec2(1.0, q.y > 0.0 ? 0.92 : 1.25));
-        float n = ru(vec2(a * 2.2 + 7.0, d * 3.2 - t * 1.1)) * 0.65 + ru(vec2(a * 5.0 - 3.0, d * 6.0 - t * 1.9)) * 0.35, k = 1.0 - d + (n - 0.5) * (0.42 + 0.5 * max(0.0, q.y)) + 0.05 * sin(t * 1.7) + 0.1 * forca;
-        if (k < 0.1 + b * 0.42) discard; float c = k * 4.6 + (n - 0.5) * 1.6 - 0.7; vec2 e = floor(vU * 26.0); if (hh(e + floor(t * 0.7)) > 0.985 && k > 0.2) c = 4.9;
-        gl_FragColor = vec4(pal[int(clamp(floor(c + b), 0.0, c > 4.8 ? 4.0 : 3.0))], 1.0); }` }));
+// ── aura: o que cada mítica tem de maior, atrás do corpo: a lua cheia do Guardião na nebulosa, a labareda do Dragão, a coroa de flores da
+// Cerejeira. Uma placa só (2 triângulos), desenhada em pixels grandes e sempre atrás do sapo: nunca tapa nada dele ──
+const AURA = {
+  // forma: a cor sai de `c` (0 a 5 na paleta) e o recorte de discard. q: o ponto em pixels grandes, de -1 a 1 · b: pontilhado
+  pedras: { tam: [1.12, 1.12, 0.12], desenho: `
+        vec2 m = q - vec2(0.0, 0.2); float r = length(m), R = 0.5 + 0.05 * forca;
+        if (r < R) {   // a lua: borda acesa, crateras com beirada e a sombra da fase passando devagar
+          vec2 s = m / R; float cr = min(min(length(s - vec2(0.42, 0.42)) / 0.24, length(s - vec2(-0.5, 0.2)) / 0.2), min(length(s - vec2(-0.12, 0.68)) / 0.15, length(s - vec2(0.62, -0.2)) / 0.17));
+          c = 4.3 + 0.9 * dot(s, vec2(-0.45, 0.6)) - (cr < 0.75 ? 1.3 : cr < 1.0 ? -0.5 : 0.0) - 0.7 * (ru(s * 3.0 + 4.0) - 0.4) - 1.6 * smoothstep(0.5, 1.0, dot(s, vec2(0.75, -0.65)) + 0.12 * sin(t * 0.35)); if (r > R - 0.05) c = max(c, 4.8); c = floor(clamp(c, 2.6, 5.0) + b); gl_FragColor = vec4(c < 3.5 ? pal[2] : c < 4.5 ? pal[4] : pal[5], 1.0); return; }
+        else {
+          float a = atan(q.x, q.y), d = length(q * vec2(1.0, q.y > 0.0 ? 0.95 : 1.2)), n = ru(vec2(a * 2.2 + 7.0, d * 3.2 - t * 0.9)) * 0.65 + ru(vec2(a * 5.0 - 3.0, d * 6.0 - t * 1.5)) * 0.35;
+          // em volta: anel de luz, raios finos que respiram e a nebulosa
+          float k = 1.0 - d + (n - 0.5) * (0.42 + 0.5 * max(0.0, q.y)) + 0.1 * forca, anel = (r - R) * 9.0; if (k < 0.08 + b * 0.42 && anel > 0.55 + b * 0.4) discard;
+          c = min(3.4, k * 4.2 + (n - 0.5) * 1.6 - 0.5); if (anel < 0.5 + b * 0.6) c = 3.6; float raio = abs(fract(a * 1.9099 + t * 0.03) - 0.5) * r; if (raio < 0.022 && r < R + 0.2 + 0.12 * sin(t * 1.6 + floor(a * 1.9099) * 2.0) && b < 0.75) c = 4.4;
+          if (hh(e + floor(t * 0.7)) > 0.985 && k > 0.15) c = 5.0; }` },
+  asas: { tam: [1.05, 1.2, 0.34], desenho: `
+        float dentro = -1.0, y0 = q.y + 0.86;
+        // sete labaredas em gota, a do meio a maior: cada uma cresce, encolhe e dobra a ponta no seu tempo. Cada ponto só olha as três mais perto
+        if (y0 < 0.0) discard; float perto = floor(q.x / (0.2 + 0.057 * y0) + 0.5);
+        for (int i = -1; i < 2; i++) { float f = perto + float(i), l = abs(f); if (l > 3.5) continue; float alto = (1.62 - 0.27 * l) * (0.86 + 0.14 * sin(t * (1.9 + 0.23 * l) + f * 2.1)) * (1.0 + 0.1 * forca), v = (y0 - 0.05 * l * l) / alto; if (v < 0.0 || v > 1.0) continue;
+          float x = q.x - f * 0.2 * (1.0 + 0.4 * v) - 0.13 * v * v * sin(t * 2.3 + f * 1.7 + v * 3.0), larg = (0.215 - 0.014 * l) * 2.3 * sqrt(v + 0.05) * (1.0 - v) + 0.012; dentro = max(dentro, (1.0 - abs(x) / larg) * (1.0 - 0.45 * v)); }
+        if (dentro < 0.0) discard; float n = ru(vec2(q.x * 7.0, q.y * 5.0 - t * 2.4)); c = dentro * 3.0 + (n - 0.5) * 1.3 + 0.35 - 0.8 * max(0.0, q.y); c = clamp(c, 0.0, 2.9);` },
+  flores: { tam: [1.16, 1.16, 0.16], desenho: `
+        vec2 m = q - vec2(0.0, 0.04); float r = length(m), a = atan(m.y, m.x), R = 0.72 + 0.04 * forca + 0.012 * sin(t * 1.3); c = -1.0;
+        // o galho em arco, aberto embaixo, com brotos
+        float baixo = smoothstep(-0.5, -0.8, m.y), gx = abs(r - R + 0.03 * sin(a * 6.0)); if (gx < 0.032 && baixo < 0.5) c = m.x + m.y > 0.0 ? 0.6 : 0.0;
+        // onze flores de cinco pétalas: abrem uma depois da outra e escancaram no salto. Cada ponto só olha as duas mais perto
+        if (abs(r - R) > 0.34) discard; float perto = floor((a < -1.8 ? a + 6.2832 : a) / 0.458 + 1.572);
+        for (int i = 0; i < 2; i++) { float f = perto + float(i); if (f < 0.0 || f > 10.0) continue; float g = -0.72 + f * 0.458, abre = 0.72 + 0.28 * sin(t * 0.9 - f * 0.75) + 0.3 * forca, T = (0.145 + 0.05 * mod(f, 2.0) + 0.05 * (1.0 - abs(f - 5.0) / 5.0)) * abre;
+          vec2 p = m - vec2(cos(g), sin(g)) * R; float w = length(p) / T; if (w > 1.05) continue; float h = atan(p.y, p.x) + f + t * 0.12, l = 0.6 + 0.42 * abs(cos(h * 2.5)); if (w > l) continue;
+          c = w < 0.24 ? 5.0 : w > l - 0.2 ? 2.0 : (mod(f, 3.0) < 0.5 ? 4.0 : 3.0) - (abs(cos(h * 2.5)) < 0.35 ? 1.0 : 0.0) + 0.45 * (p.y / T); }
+        if (c < -0.5) discard;` },
+};
+function criarAura(u, tipo, cores) {
+  const A = AURA[tipo], un = { ...u, pos: { value: new THREE.Vector3() }, forca: { value: 0 }, anda: { value: 0 }, pal: { value: cores.map((i) => rgb3(i)) } }, m = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms: un, depthWrite: false,
+    vertexShader: `uniform vec3 pos; uniform float forca; uniform float anda; varying vec2 vU; void main(){ vU = position.xy; vec4 v = viewMatrix * vec4(pos, 1.0); v.xy += (position.xy * vec2(${A.tam[0].toFixed(3)}, ${A.tam[1].toFixed(3)}) + vec2(0.0, ${A.tam[2].toFixed(3)})) * max(0.0, 1.0 + 0.14 * forca - 0.3 * anda); vec4 a = projectionMatrix * v; v.xyz *= 1.0 + 0.55 / max(0.6, -v.z); vec4 l = projectionMatrix * v; gl_Position = vec4(a.xy, l.z / l.w * a.w, a.w); }`,
+    fragmentShader: `uniform float t; uniform float forca; uniform vec3 pal[6]; varying vec2 vU; ${COMUM}
+      void main(){ vec2 e = floor(vU * 34.0), q = (e + 0.5) / 34.0; float b = bay(), c = 0.0; if (dot(vU, vU) > 1.0) discard;
+        ${A.desenho}
+        gl_FragColor = vec4(pal[int(clamp(floor(c + b), 0.0, 5.0))], 1.0); }` }));
   m.frustumCulled = false; m.renderOrder = 3; m.userData.semSombra = true; return { m, un };
 }
 
@@ -162,9 +202,9 @@ function criarAura(u, cores) {
 export function criarEspeciais(sapo, R) {
   const feitas = {}, tronco = sapo.osso('Torso'), cabeca = sapo.osso('Head'), v = new THREE.Vector3(), M = new THREE.Matrix4(); let visto = null;
   function montar(id) {
-    const F = FICHA[id], u = { t: { value: 10 }, luz: uniformes.luz, osso: { value: new THREE.Matrix4() }, cara: { value: new THREE.Vector3() } }, S = { id, F, u, abre: 0, relogio: (F.ciclo?.[0] ?? 0) * 0.62, giro: 0, fase: 0, bate: 0, ponta: 0, fio: 0, resta: 0, some: 0, poeira: 0, ar: false, x: null, y: 0, z: 0, mega: 0, chao: null, vy: 0 };
+    const F = FICHA[id], u = { t: { value: 10 }, luz: uniformes.luz, osso: { value: new THREE.Matrix4() }, cara: { value: new THREE.Vector3() }, corpo: { value: new THREE.Vector3() } }, S = { id, F, u, abre: 0, relogio: (F.ciclo?.[0] ?? 0) * 0.62, giro: 0, fase: 0, bate: 0, ponta: 0, fio: 0, resta: 0, some: 0, poeira: 0, ar: false, x: null, y: 0, z: 0, mega: 0, chao: null, vy: 0 };
     S.rastro = criarRastro(u, F); S.asas = F.tipo === 'asas' ? criarAsas(u) : null; S.pecas = S.asas || !F.tipo ? null : criarPecas(u, F.tipo === 'flores');
-    S.malhas = [S.rastro.m, ...(F.tipo ? [(S.asas ?? S.pecas).m] : [])]; if (F.aura) { S.aura = criarAura(u, F.aura); S.malhas.push(S.aura.m); } S.malhas.forEach((m, i) => { m.name = `aparicao-${id}-${i}`; m.visible = false; sapo.corpo.add(m); });
+    S.malhas = [S.rastro.m, ...(F.tipo ? [(S.asas ?? S.pecas).m] : [])]; if (F.aura) { S.aura = criarAura(u, F.tipo, F.aura); S.malhas.push(S.aura.m); } S.malhas.forEach((m, i) => { m.name = `aparicao-${id}-${i}`; m.visible = false; sapo.corpo.add(m); });
     if (F.tipo) S.malhas[1].onBeforeRender = (r, c, cam, g, mat) => { u.osso.value.multiplyMatrices(tronco.matrixWorld, R.deRepouso[1]); u.cara.value.set(0, 0.42, 0.26).applyMatrix4(M.multiplyMatrices(cabeca.matrixWorld, R.deRepouso[0])); mat.uniformsNeedUpdate = true; };
     return S;
   }
@@ -175,7 +215,7 @@ export function criarEspeciais(sapo, R) {
     evento(ev, id) { const S = feitas[id]; if (S && (ev.tipo === 'mega' || ev.mega)) S.mega = 1; },
     /** id: a skin à mostra · ensaio: o pulo da vitrine (null no jogo) */
     passo(dt, id, ensaio, aperto = false) {
-      if (!FICHA[id] || dt <= 0) return; const S = feitas[id] ??= montar(id), { F, u } = S, nv = uniformes.nivelEfeito.value, T = S.rastro; u.t.value += dt; const t = u.t.value;
+      if (!FICHA[id] || dt <= 0) return; const S = feitas[id] ??= montar(id), { F, u } = S, nv = uniformes.nivelEfeito.value, T = S.rastro; u.t.value += dt; const t = u.t.value; u.corpo.value.set(sapo.x, sapo.y + (ensaio?.alto ?? 0) + 0.36, sapo.z);
       const x = sapo.x, y = sapo.y + (ensaio?.alto ?? 0), z = sapo.z, seco = !sapo.nadando, noAr = ensaio ? ensaio.estado === 'ar' : sapo.estado === 'ar' && seco && !sapo.grudado, alto = noAr && (ensaio ? true : !!sapo.alto && !(sapo.rola > 0)), vy = ensaio ? ensaio.vy : sapo.vy ?? 0;
       if (S.x === null || Math.hypot(x - S.x, z - S.z) > 3) { T.limpar(); S.chao = null; S.x = x; S.y = y; S.z = z; }   // mudou de lugar de uma vez (porta, túnel): nada atravessa o mapa
       // a aparição: no salto alto sempre; parado ou andando, de tempos em tempos
@@ -209,7 +249,10 @@ export function criarEspeciais(sapo, R) {
         if (S.chao) { const c = S.chao; c.t += dt; const abre = suave(c.t / 0.35), some = 1 - suave((c.t - 0.55) / 0.3); if (c.t > 0.86) S.chao = null; else { P.a0.setXYZW(q, c.x, c.y + 0.03, c.z, c.tam * (0.25 + 0.75 * abre) * some); P.a1.setXYZW(q, c.t * 1.1, 0, 0.5, abre); q++; if (c.t > 0.55 && !c.fez) { c.fez = 1; for (let k = 0; k < 6 + nv * 4; k++) { const a = acaso() * 6.283, r = c.tam * (0.3 + 0.6 * acaso()); T.solta(c.x + Math.cos(a) * r, c.y + 0.1, c.z + Math.sin(a) * r, Math.cos(a) * 0.4, 0.5 + acaso() * 0.7, Math.sin(a) * 0.4, 1 + acaso() * 0.6, 0.12, 0.1, MIUDO); } } } }
         P.g.instanceCount = q; P.a0.needsUpdate = P.a1.needsUpdate = true;
       }
-      if (S.aura) { S.aura.un.pos.value.set(x, y + 0.42, z); const f = S.aura.un.forca; f.value += ((alto ? 1 : 0) - f.value) * (1 - Math.exp(-dt * 5)); S.poeira += dt * (1.6 + nv); if (S.poeira > 1) { S.poeira = 0; const a = acaso() * 6.283; T.solta(x + Math.cos(a) * 0.55, y + 0.1 + acaso() * 0.4, z + Math.sin(a) * 0.55, 0, 0.28 + acaso() * 0.25, 0, 1.3, 0.12, 0.09, MIUDO); } }
+      if (S.aura) { S.aura.un.pos.value.set(x, y + 0.42, z); const f = S.aura.un.forca; f.value += ((alto ? 1 : 0) - f.value) * (1 - Math.exp(-dt * 5)); const w = S.aura.un.anda; w.value += ((S.asas && !seco && !ensaio ? 3.4 : aperto && !ensaio ? 1.4 : S.asas && S.abre > 0.1 && noAr ? 1.3 : !ensaio && !alto && anda > 0.8 ? 1 : 0) - w.value) * (1 - Math.exp(-dt * (S.asas && noAr ? 9 : 3)));   // andando ela encolhe, para o caminho à frente ficar à vista. Com as asas abertas também: no ar, quem manda são elas. Em conversa ou em casa, encolhida; o fogo se apaga na água
+        if (F.tipo === 'pedras' && (S.brisa = (S.brisa ?? 0) + dt * (1.6 + nv)) > 1) { S.brisa = 0; const a = acaso() * 6.283; T.solta(x + Math.cos(a) * 0.55, y + 0.1 + acaso() * 0.4, z + Math.sin(a) * 0.55, 0, 0.28 + acaso() * 0.25, 0, 1.3, 0.12, 0.09, MIUDO); } }
+      // andando: um fio de brasas, estrelas ou pétalas sai de trás das patas
+      if (F.tipo && !noAr && seco && anda > 0.8 && nv) { S.passada = (S.passada ?? 0) + dt * (4 + nv * 4); while (S.passada >= 1) { S.passada--; const l = (acaso() - 0.5) * 0.5; T.solta(x - sr * 0.35 + cr * l, y + 0.08 + acaso() * 0.14, z - cr * 0.35 - sr * l, (acaso() - 0.5) * 0.3, F.miudo === 'petala' ? 0.35 : 0.25 + acaso() * 0.4, (acaso() - 0.5) * 0.3, 0.7 + acaso() * 0.6, 0.15, 0.08, MIUDO); } }
       // saiu do chão e chegou nele
       T.m.geometry.instanceCount = N_RASTRO[nv];
       if (F.tipo && alto && !S.ar) { const c = y - (ensaio?.alto ?? 0); S.saiu = 1; if (F.tipo === 'flores') S.chao = { x, y: sapo.chaoY ?? c, z, t: 0, tam: S.mega ? 1.25 : 0.95 }; else T.solta(x, (sapo.chaoY ?? c) + 0.04, z, 0, 0, 0, 0.55, 0.3, S.mega ? 2.6 : 1.7, ANEL); for (let k = 0; k < 2 + nv; k++) { const a = k * 6.283 / (2 + nv); T.solta(x + Math.cos(a) * 0.3, c + 0.15, z + Math.sin(a) * 0.3, Math.cos(a) * 0.9, 0.15, Math.sin(a) * 0.9, F.vida * 0.8, 0.2, F.nuvem * 1.2, NUVEM); } }
