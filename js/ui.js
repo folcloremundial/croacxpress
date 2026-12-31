@@ -4,6 +4,7 @@ import { ICONES9, icone9, iconeNhac } from './icones.js';
 import { css } from './material.js';
 import { desenharAquario, figuraPeixe, W as W_PEIXE, H as H_PEIXE } from './peixes-arte.js';
 import { criarCartoes } from './cartoes.js';
+import { VERMELHO } from './pesca.js';   // onde a barra da linha fica vermelha: soltando aí, ela não arrebenta
 
 /** a letra 3×5 (papel.js): linhas de cima para baixo, 3 bits cada */
 export const G = window.__papel.G;
@@ -296,9 +297,9 @@ export function criarUi(tela) {
     if (p.fase === 'espera') fala('ESPERE A BOIA AFUNDAR', 7, H - 44);
     if (p.fase === 'fisgou') { const w = 74, y = 44 + (Math.floor(t * 12) % 2) * 2; papel.bloco(g, meio - w / 2, y, w, 21, 10); texto2('TOQUE!', meio - (largura2('TOQUE!') >> 1), y + 3, 1, null); }
     if (p.fase !== 'briga') return;
-    const w = 150, x = meio - w / 2, y = H - 40, perigo = p.tensao > 0.72, pis = Math.floor(t * 10) % 2; papel.cartao(g, x - 5, y - 27, w + 10, 56, 'FISGOU!', { cor: perigo && pis ? 8 : 9, letra: perigo && pis ? 7 : 1 }); papel.risco(g, x - 4, y - 14, w + 8);
+    const w = 150, x = meio - w / 2, y = H - 40, perigo = p.tensao > VERMELHO, pis = Math.floor(t * 10) % 2; papel.cartao(g, x - 5, y - 27, w + 10, 56, 'FISGOU!', { cor: perigo && pis ? 8 : 9, letra: perigo && pis ? 7 : 1 }); papel.risco(g, x - 4, y - 14, w + 8);
     texto(p.corre ? 'ELE ESTÁ CORRENDO! SOLTE' : perigo ? 'SOLTE UM POUCO!' : p.segura ? 'PUXANDO...' : 'SEGURE A TELA PARA PUXAR', x, y - 9, p.corre || perigo ? 10 : 7, null);
-    for (let i = 0; i < w; i += 5) { const k = i / w; g.fillStyle = css(k < p.tensao ? (k > 0.72 ? 8 : k > 0.45 ? 10 : 11) : k > 0.72 ? 2 : 0); g.fillRect(x + i, y, 4, 7); }
+    for (let i = 0; i < w; i += 5) { const k = i / w; g.fillStyle = css(k < p.tensao ? (k > VERMELHO ? 8 : k > 0.38 ? 10 : 11) : k > VERMELHO ? 2 : 0); g.fillRect(x + i, y, 4, 7); }
     const xp = x + 8 + Math.round((w - 22) * p.dist), yp = y + 13; for (let i = 0; i < w; i += 4) px(x + i, yp + 5, 13);
     texto('EU', x, yp + 3, 11, 1); { const c = p.corre ? 9 : 12, s2 = p.forca > 0.6 ? 2 : p.forca > 0.35 ? 1 : 0; g.fillStyle = css(c); g.fillRect(xp, yp + 2 - s2, 8 + s2, 5 + s2 * 2); g.fillRect(xp + 9 + s2, yp + 1 - s2, 2, 7 + s2 * 2); px(xp + 2, yp + 3, 0); }
   }
