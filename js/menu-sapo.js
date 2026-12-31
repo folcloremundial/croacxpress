@@ -2,6 +2,7 @@
 // tem peso (abaixa, estica, inclina, pende), as quatro patas ficam plantadas na folha por IK enquanto o corpo se mexe, a cabeça e os olhos
 // vão atrás do que chama a atenção, o papo respira e enche, e a língua sai de verdade. O pulo é um arco inteiro: agacha, estica as pernas,
 // recolhe no alto, procura o pouso com as mãos e amassa ao cair.
+import { abrirGlb } from './rede-segura.js';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { materialSapo } from './material.js';
@@ -14,7 +15,7 @@ const { sin, cos, PI, min, max, abs } = Math, liso = (a, b, x) => { const u = ma
 export const mola = (f, z = 0.6, v = 0) => { const m = { v, d: 0, alvo: v, passo(dt) { const w = 2 * PI * f, n = max(1, Math.ceil(dt / 0.008)), h = dt / n; for (let i = 0; i < n; i++) { m.d += (w * w * (m.alvo - m.v) - 2 * z * w * m.d) * h; m.v += m.d * h; } return m.v; } }; return m; };
 
 export async function criarSapoMenu(cena, pai, manchas) {
-  const raiz = (await new GLTFLoader().loadAsync('assets/sapo-carteiro.glb')), modelo = raiz.scene, osso = {}, pose = [];
+  const raiz = (await abrirGlb(new GLTFLoader(), 'assets/sapo-carteiro.glb')), modelo = raiz.scene, osso = {}, pose = [];
   modelo.traverse((o) => { if (o.name) osso[o.name] = o; if (!o.isMesh) return; const n = o.material.name; o.material = materialSapo(n, manchas); alisar(o.geometry); o.frustumCulled = false; if (['Coroa', 'Gema', 'GemaAzul', 'Petala', 'Miolo'].includes(n)) o.visible = false; });
   modelo.scale.setScalar(ESCALA); modelo.position.y = -MEIO;
   const corpo = new THREE.Group(), pivo = new THREE.Group(); corpo.rotation.order = 'YXZ'; pivo.rotation.order = 'YXZ'; pivo.position.y = MEIO; pivo.add(modelo); corpo.add(pivo); pai.add(corpo);

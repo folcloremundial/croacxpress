@@ -42,7 +42,8 @@ async function area(nome, opcoes, roteiro) {
     R.solidos = () => { const fora = new Set(); s().corpo.traverse((o) => fora.add(o)); s().pernas?.traverse?.((o) => fora.add(o)); const l = []; M.cenaAtual().traverse((o) => { if (o.isMesh && !o.isInstancedMesh && o.visible && !fora.has(o) && !o.material?.transparent) l.push(o); }); return l; };
     /** print do que o jogador vê agora (câmera do jogo) */
     R.print = () => { window.__desenhar = true; M.renderer.render(M.cenaAtual(), M.camera); const im = document.getElementById('tela').toDataURL('image/png'); window.__desenhar = false; return im; };
-    R.fundo = (lim) => __olho.perto(lim);
+    // com o pontilhado do que está colado na lente, como no quadro do jogador (o jogo só o liga na hora de desenhar)
+    R.fundo = (lim) => { const l = J.uniformes?.perto, l0 = l?.value; if (l) l.value = 1 + (J.cam.funde ?? 0); const v = __olho.perto(lim); if (l) l.value = l0; return v; };
     R.sapoTapado = () => __olho.tapa([s().x, s().y + 0.3, s().z]);
     /** triângulos desenhados na tela num quadro (sem sombra: __gl separa o que vai para a tela do que vai para mapas) */
     R.triangulos = () => { window.__desenhar = true; const a = __gl.tri; M.renderer.render(M.cenaAtual(), M.camera); const t = __gl.tri - a; window.__desenhar = false; return Math.round(t); };

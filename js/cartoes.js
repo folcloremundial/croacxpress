@@ -148,22 +148,27 @@ export function criarCartoes(tela, { simbolo, icone, circulo }) {
   const ORDEM = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5]; let padrao = [];
   /** cobre a tela de azul-noite em blocos de 4 pixels; k = 0 (nada) a 16 (tudo) */
   function xadrez(W, H, k) {
-    if (k >= 16) return ret(0, 0, W, H, 1); if (k <= 0) return;
-    if (!padrao[k]) { const c = document.createElement('canvas'); c.width = c.height = 16; const q = c.getContext('2d'); q.fillStyle = PAL[1]; ORDEM.forEach((o, i) => { if (o < k) q.fillRect((i & 3) * 4, (i >> 2) * 4, 4, 4); }); padrao[k] = g.createPattern(c, 'repeat'); }
-    g.fillStyle = padrao[k]; g.fillRect(0, 0, W, H);
+    if (k >= 16) return ret(0, 0, W, H, 1); if (k <= 0) return; g.fillStyle = ponto(k); g.fillRect(0, 0, W, H);
   }
+  function ponto(k) {
+    if (k >= 16) return PAL[1];
+    if (!padrao[k]) { const c = document.createElement('canvas'); c.width = c.height = 16; const q = c.getContext('2d'); q.fillStyle = PAL[1]; ORDEM.forEach((o, i) => { if (o < k) q.fillRect((i & 3) * 4, (i >> 2) * 4, 4, 4); }); padrao[k] = g.createPattern(c, 'repeat'); }
+    return padrao[k];
+  }
+  C.xadrez = xadrez; C.ponto = ponto;
   C.capitulo = (c) => {
-    const W = tela.larg, H = tela.alt, f = c.f, t = c.t; xadrez(W, H, Math.floor(17 * (f < 0.14 ? f / 0.14 : f > 0.86 ? (1 - f) / 0.14 : 1)));
-    if (f < 0.14 || f > 0.86) return;
-    const u = sai((f - 0.14) / 0.12), a = sai((f - 0.2) / 0.12), col = Math.min(W - 24, 360), x0 = R((W - col) / 2), cen = c.cena ?? 'vale', k = R(4 + 4 * Math.sin((t - 0.6) * 0.9));
+    const W = tela.larg, H = tela.alt, f = c.f, t = c.t; if (f < 0.16 || f > 0.84) return; ret(0, 0, W, H, 1);   // fechar e abrir é do círculo de faixa pontilhada (ui.js)
+    const some = 1 - Math.max(0, Math.min(1, (f - 0.76) / 0.07));   // no fim, o cartão se desfaz em pontilhado antes de a tela abrir
+    const u = sai((f - 0.16) / 0.12), a = sai((f - 0.2) / 0.12), col = Math.min(W - 24, 360), x0 = R((W - col) / 2), cen = c.cena ?? 'vale', k = R(4 + 4 * Math.sin((t - 0.6) * 0.9));
     P.quadro(g, cen + k, x0 + 78, R(H / 2 + 26 + (1 - u) * 90));
-    if (a <= 0) return;
+    if (a <= 0) return xadrez(W, H, Math.round(16 * (1 - (f - 0.16) / 0.07)));
     const x = x0 + 172, w = x0 + col - x, troca = !c.volta, nome = troca ? c.sub : c.titulo, chama = troca ? c.titulo : c.sub, o = { e: 2 }; let ls = P.quebrar(nome, w, o); if (ls.some((l) => medir(l, o) > w)) { o.e = 1; ls = P.quebrar(nome, w, o); }
     const dica = P.quebrar((c.dica ?? '').replace(/^DICA: /, ''), w), alt = 17 + ls.length * (o.e === 2 ? 17 : 9) + 8 + dica.length * 8, dx = R((1 - a) * 30); let y = R(H / 2 - alt / 2) - 6;
     if (medir(chama) + 6 <= w) P.etiqueta(g, chama, x + dx, y); else P.quebrar(chama, w).forEach((l, i) => T(l, x + dx, y + i * 8 - 2, 9)); y += 21;
     ls.forEach((l) => { T(l, x + dx, y, 7, { ...o, sombra: 13 }); y += o.e === 2 ? 17 : 9; }); y += 5; dica.forEach((l, i) => T(l, x, y + i * 8, 6));
     // o carteiro atravessa a linha até a caixa enquanto o lugar é montado
-    const yl = H - 16, v = Math.min(1, (f - 0.2) / 0.62); for (let i = 0; i < w; i += 5) ret(x + i, yl, 4, 2, i < w * v ? 11 : 13); P.quadro(g, anda(t), x + 12 + (w - 24) * v, yl - 1);
+    const yl = H - 16, v = c.anda ?? Math.min(1, (f - 0.2) / 0.55); for (let i = 0; i < w; i += 5) ret(x + i, yl, 4, 2, i < w * v ? 11 : 13); P.quadro(g, anda(t), x + 12 + (w - 24) * v, yl - 1);
+    xadrez(W, H, Math.round(16 * (1 - Math.min(some, (f - 0.16) / 0.07))));
   };
 
   // ── fala: quadro reto, com o nome numa etiqueta ──

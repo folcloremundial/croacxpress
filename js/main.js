@@ -37,7 +37,7 @@ import { criarValeAlto, carregarAlto, PREMIO } from './vale-alto.js';
 import { FICHA_COPA, FICHA_NEBLINA, progressoDoBosque } from './altos-nomes.js';
 import { adiado, criarLugar, criarDespensa } from './sob-demanda.js';
 import { carregarParte, adiantarParte } from './partes.js';
-import { buscar } from './rede-segura.js';
+import { buscar, pedirAntes, abrirGlb } from './rede-segura.js';
 import { carregarBases } from './pantano-moradores.js';
 import { carregarSerra } from './serra-moradores.js';
 import { CHAPEUS_NOMES } from './chapeus.js';
@@ -105,6 +105,7 @@ function redimensionar(w, h) { renderer.setSize(w, h, false); uniformes.escPx.va
 tela.aoMudar = redimensionar; redimensionar(tela.larg3, tela.alt3);
 
 const cena = new THREE.Scene();
+pedirAntes([['assets/moradores.json'], ['assets/moradores.bin'], ['assets/casa.json'], ['assets/casa.bin'], ['assets/manchas.json'], ['assets/sapo-carteiro.glb', 3], ['./assets/pantano-bases.json'], ['./assets/pantano-bases.bin']]);
 window.__carregando?.progresso(0.1); await window.__carregando?.respira();
 const mundo = criarMundo(cena);
 const clima = criarClima(cena, mundo.ceu);
@@ -182,7 +183,7 @@ function adiantar() {
 }
 const tunel = criarTunelVale(cena, mundo.col, altura, regiao);
 const alto = criarValeAlto({ cena, col: mundo.col, part });   // Rota do Moinho: argolas, caixas e as duas salas do alto (Fase 3)
-mundo.recorte.miudezas(cena);
+mundo.recorte.miudezas(cena); mundo.recorte.orcamento = true;
 const cenaAtual = () => (est.dentro ? casa.sala : est.zona === 'bosque' ? bosque.cena : est.zona === 'patio' ? patio.cena : est.zona === 'pantano' ? pantano.cena : est.zona === 'serra' ? serra.cena : aereo() ? mapaAereo().cena : cena);
 const colAtual = () => (est.zona === 'bosque' ? bosque.col : est.zona === 'patio' ? patio.col : est.zona === 'pantano' ? pantano.col : est.zona === 'serra' ? serra.col : aereo() ? mapaAereo().col : mundo.col);
 const GOTAS_PEDIDO = 12;
@@ -190,7 +191,7 @@ const GOTAS_PEDIDO = 12;
 // ── estado do jogo ──
 const VIDA0 = [0.35, 0, 0, 0, 0];
 const est = {
-  t: 0, titulo: true, tMenu: 0, musT: -99, trans: null, fadeIn: 0, falaAbriu: -9, falas: [], falaT: 0, falaTexto: '', falaQuem: null, aviso: null, avisoT: 0, gotas: 0,
+  t: 0, titulo: true, tMenu: 0, musT: -99, trans: null, falaAbriu: -9, falas: [], falaT: 0, falaTexto: '', falaQuem: null, aviso: null, avisoT: 0, gotas: 0,
   vidaAlvo: [...VIDA0], chuva: [0, 0, 0, 0], final: false, chapeus: ['quepe'], cantoT: -9, abertos: [], zona: 'vale', c2: {}, c3: {}, c4: {}, c5: {}, c6: {},
   fase: 'cartas', fome: 100, linguaT: -9, lingua: null,
   mist: { meias: 0, garrafa: 0, poco: 0 }, travessuras: 0, ecos: [], vistos: {},
@@ -218,7 +219,7 @@ cam.alvo.set(sapo.x, sapo.y + 0.6, sapo.z);
 // o Deus Sapo: estátua de pedra (o mesmo sapo, 4 vezes maior, de coroa) no alto das montanhas; quando é convocado,
 // os olhos acendem e ele fala
 const deus = await (async () => {
-  const g = await new GLTFLoader().loadAsync('assets/sapo-carteiro.glb'), raiz = g.scene, olhos = [];
+  const g = await abrirGlb(new GLTFLoader(), 'assets/sapo-carteiro.glb'), raiz = g.scene, olhos = [];
   raiz.traverse((o) => {
     if (!o.isMesh) return;
     const n = o.material.name, ac = ['Bolsa', 'Tampa', 'Costura', 'Correia', 'Fivela', 'Bolso', 'Argola', 'Carta', 'Lacre', 'Selo', 'Alca', 'Quepe', 'Aba', 'Distintivo', 'Petala', 'Miolo'];
@@ -636,7 +637,7 @@ function tocarMenu(h) {
   else if (a === 'treino') { est.titulo = false; irTreino(); }
   else if (a === 'pularTreino') { est.titulo = false; est.tut.passo = TUT.length; est.falas.length = 0; tutorial(); est.falas.length = 0; if (est.zona === 'patio') irValeDoPatio(); }
   else if (a === 'mudo') { som.alternar(); const t0 = est.menu.t0; est.menu = montarMenu('pausa', h.i); est.menu.t0 = t0; }
-  else if (a === 'inicio') { salvar(); location.reload(); }
+  else if (a === 'inicio') { salvar(); if (!est.trans) est.trans = { t: 0, dur: 1.3, x: tela.larg / 2, y: tela.alt / 2, meio: () => location.reload() }; }
 }
 // da tela inicial para o jogo: um círculo fecha no sapo do lago e abre no sapo do jogo (sem corte seco)
 function irParaJogo() {
@@ -2335,6 +2336,7 @@ function passo(dt) {
   // balão do coaxo em cima do sapo (some sozinho)
   if (est.ribbit && est.t - est.ribbit.t < 1.1 && !est.dentro) est.baloes = [...(est.baloes ?? []), { x: sapo.x, y: sapo.y + 1.15 + Math.min(0.25, (est.t - est.ribbit.t) * 0.6), z: sapo.z, texto: est.ribbit.txt, coaxo: true, idade: est.t - est.ribbit.t }];
   if (est.maniaTxt && !est.dentro) est.baloes = [...(est.baloes ?? []), { x: sapo.x, y: sapo.y + 1.35, z: sapo.z, texto: est.maniaTxt, coaxo: true, idade: 1 }];
+  if (est.falas.length && est.cartao && !est.falaTexto) est.falaAbriu = est.t;   // a caixa vazia também espera, e abre com a animação dela
   if (est.falas.length && !est.cartao) {   // com o cartão do capítulo na tela, ninguém fala por baixo dele
     const linha = est.falas[0], m = linha.match(/^([^:]{3,20}):\s*(.*)$/), quem = m ? m[1] : null, voz = VOZES[quem], texto = tr(m ? m[2] : linha);   // no inglês, a fala digitada (e a melodia da voz) já é a traduzida
     const ritmo = (voz?.ritmo ?? 34) * [0.6, 1, 1.7][opc.texto], antes = Math.floor(est.falaT * ritmo);
@@ -2470,7 +2472,14 @@ function atualizarCamera(dt) {
   cam.dAt = cam.dAt ?? dist;
   if (naSerra || naNuvem) { const w = dist < cam.dAt ? (naNuvem ? 5 : 9) : 2.6, h = Math.min(dt, 0.05); cam.dAtV = (cam.dAtV ?? 0) + ((dist - cam.dAt) * w * w - 2 * w * (cam.dAtV ?? 0)) * h; cam.dAt += cam.dAtV * h; }
   else cam.dAt += (dist - cam.dAt) * (1 - Math.exp(-dt * (dist < cam.dAt ? 7 : 1.8)));
-  const p = calc(cam.dAt, pitch(cam.sobe));
+  // tronco que só passa entre os dois se abre em pontilhado; mas ela não PARA dentro dele, nem colada na casca: desliza na mesma linha (nunca para o lado)
+  // até a frente da madeira ou, quando fica mais perto, até logo atrás dela
+  { const c = oco || naNuvem ? null : calc(cam.dAt, pitch(cam.sobe)), t = c && col.madeira(mira.x, mira.z, c.x, c.y, c.z), k = Math.cos(pitch(cam.sobe)), h = Math.min(dt, 0.05); let quer = 0;
+    if (t) { const a = t[0] / k - cam.dAt, b = t[1] / k - cam.dAt, cabe = cam.dAt + a > 2; quer = b < 0.9 && (!cabe || b < -a - ((cam.foge ?? 0) < -0.05 ? 0.6 : 0)) ? b : cabe ? a : 0; quer *= t[2]; }
+    cam.funde = THREE.MathUtils.damp(cam.funde ?? 0, t ? 0.7 : 0, t ? 22 : 6, h);   // cruzando a madeira, a janela em que o que está colado na lente some em pontilhado fica maior
+    cam.foge ??= 0; cam.fogeV ??= 0; const w = quer ? 13 : 3.2; cam.fogeQ = quer + ((cam.fogeQ ?? 0) - quer) * Math.exp(-(quer ? 24 : 30) * h); cam.fogeV += ((cam.fogeQ - cam.foge) * w * w - 2 * w * cam.fogeV) * h; cam.foge += cam.fogeV * h; const giro = Math.abs(Math.sin((cam.yaw - (cam.yawF ?? cam.yaw)) / 2)); cam.yawF = cam.yaw; if (giro > 0.15) { cam.foge = cam.fogeQ = quer; cam.fogeV = 0; }   // virou de uma vez (mais de 17° num quadro): já nasce no lugar certo
+    if (!quer && Math.abs(cam.foge) < 0.002) cam.foge = cam.fogeV = cam.fogeQ = 0; }
+  const p = calc(cam.dAt + cam.foge, pitch(cam.sobe));
   // o que ficar entre a câmera e o sapo se abre em pontilhado (só enquanto tapa)
   if (!tapado && (livres(p) < N || livres(p, false, _camR.set(sapo.marcha.x, sapo.marcha.y + 0.3, sapo.marcha.z)) < N)) tapado = 1;
   uniformes.tapa.value += (tapado - uniformes.tapa.value) * (1 - Math.exp(-dt * (tapado ? 14 : 5))); if (uniformes.tapa.value < 0.02) uniformes.tapa.value = 0;
@@ -2502,6 +2511,8 @@ async function aquecerMapa(cn) { try { renderer.compile(cn, camera); const L = [
 let montandoDesde = 0; const SEM_REDE = 'SEM INTERNET. TENTE DE NOVO';
 /** o capítulo não chegou pela rede: a tela abre de novo onde ele estava, com o jogo inteiro no lugar */
 function desistir(tr) { est.montando = null; ultimo = performance.now(); Object.assign(tr, { tipo: null, feito: true, dur: 1.2, t: 0.7, x: tela.larg / 2, y: tela.alt / 2 }); est.cartao = null; tr.desiste?.(); salvar(); avisar(SEM_REDE, 4); }
+/** o que o cartão de capítulo mostra no ponto f da troca. anda: até onde o sapinho já foi na linha (com mapa para montar, ele espera por ele) */
+const cartaoDe = (tr, f, aviso = null) => ({ f, t: tr.t + (tr.parou ?? 0), titulo: tr.titulo, sub: tr.sub, dica: aviso ?? tr.dica, cena: tr.cena, volta: tr.volta, anda: tr.preparo ? Math.max(0, (f - 0.2) / 0.3) * 0.2 : tr.comMapa ? (f > 0.5 ? 0.85 + Math.min(1, (f - 0.5) / 0.25) * 0.15 : 0.2 + 0.65 * (tr.f ?? 0)) : undefined });
 let aguaVez = false, acum = 0, ultimo = performance.now(), fpsT = 0, fpsN = 0, fps = 0, pior = 0;
 function quadro(agora) {
   vigia.relogio(agora); if (guarda?.travado) return;   // trapaça: o jogo para aqui (src/security)
@@ -2509,11 +2520,14 @@ function quadro(agora) {
   anuncios.tela(est.titulo && est.menu && est.jaComecou && !est.trans && !telaDoPasse && !guarda?.travado ? est.menu.nome : null); est.faixaAnuncio = anuncios.alto ? Math.ceil(anuncios.alto * tela.dpr / tela.fator) : 0;
   if (telaDoPasse && est.carregou) { ultimo = agora; acum = 0; return; }   // a tela do passe usa a placa de vídeo sozinha; o jogo espera parado
   if (graficos.perfil.teto && agora - ultimo < graficos.perfil.teto) return;   // BÁSICO em tela de 90 ou 120 Hz: menos quadros, menos calor
-  const real = agora - ultimo, dt = Math.min(0.05, real / 1000); ultimo = agora; metrica.tempo(real, est.jaComecou && !est.titulo && !est.montando && !est.trans);   // só o tempo jogando, fora de menu, pausa e telas de compra if (est.carregou && !est.montando) vigiarQuadros(real);
+  const real = agora - ultimo, dt = Math.min(0.05, real / 1000); ultimo = agora; metrica.tempo(real, est.jaComecou && !est.titulo && !est.montando && !est.trans);   // só o tempo jogando, fora de menu, pausa e telas de compra
+  if (est.carregou && !est.montando) vigiarQuadros(real);
   acum += dt;
   // passos do tamanho do quadro (no máximo 1/60 s): em tela de 90/120 Hz o sapo anda a cada quadro, sem degraus
   // mapa grande sendo montado: a tela fechada espera, sem física e sem desenho (os outros mapas estão fora da memória)
-  if (est.montando) { acum = 0; montandoDesde ||= agora; if (est.montando.ja || agora - montandoDesde > 350) ui.espera(est.montando.f, est.montando.rot, agora / 1000); renderer.clear(); return; } montandoDesde = 0;   // o que volta depressa da memória nem mostra a barra
+  if (est.montando) { acum = 0; montandoDesde ||= agora; const ha = (agora - montandoDesde) / 1000, tr = est.trans, m = est.montando;
+    if (tr?.tipo === 'carta' && tr.comMapa) { tr.parou = ha; tr.f = Math.max(tr.f ?? 0, m.f); ui.cartao(cartaoDe(tr, 0.5, m.rot === SEM_SINAL ? m.rot : null)); }   // o cartão de capítulo fica, e o sapo anda conforme o mapa fica pronto
+    else if (m.ja || ha > 0.35) ui.espera(m.f, m.rot, agora / 1000, tr ? ha - (m.ja && ha < 0.35 ? 0 : 0.35) : 9); renderer.clear(); return; } montandoDesde = 0;   // o que volta depressa da memória nem mostra a barra
   // queda perigosa: aviso na tela; no treino o tempo fica mais lento para dar tempo de tocar
   est.perigo = !!sapo?.perigo && !est.titulo && !est.dentro;
   // (depois de rolar algumas vezes o tempo quase não freia mais; e só freia a 3,5 m do chão ou mais: dali para baixo a queda volta ao normal)
@@ -2526,19 +2540,18 @@ function quadro(agora) {
   if (est.trans) {
     const tr = est.trans; tr.t += dt; const f = tr.t / tr.dur, R0 = Math.hypot(tela.larg, tela.alt);
     const suave = (x) => x * x * (3 - 2 * x);
-    if (tr.preparo && f >= 0.5) { const fazer = tr.preparo; tr.preparo = null; tr.t = tr.dur * 0.5; est.cartao = null; est.montando = { f: 0, rot: '' }; fazer().then(() => { est.montando = null; ultimo = performance.now(); }, (e) => { if (e?.semRede) { desistir(tr); return; } console.error(e); salvar(); location.reload(); }); return; }
-    if (tr.tipo === 'carta') { if (!tr.feito && f >= 0.5) { tr.feito = true; tr.meio(); } est.cartao = f < 1 ? { f, t: tr.t, titulo: tr.titulo, sub: tr.sub, dica: tr.dica, cena: tr.cena, volta: tr.volta } : null; if (f > 0.25 && !tr.carimbo) { tr.carimbo = true; som.quique(); vibrar(20); } }
+    if (tr.preparo && f >= 0.5) { const fazer = tr.preparo; tr.preparo = null; tr.comMapa = true; tr.t = tr.dur * 0.5; est.cartao = null; est.montando = { f: 0, rot: '' }; fazer().then(() => { est.montando = null; ultimo = performance.now(); }, (e) => { if (e?.semRede) { desistir(tr); return; } console.error(e); salvar(); location.reload(); }); return; }
+    if (tr.tipo === 'carta') { if (!tr.feito && f >= 0.5) { tr.feito = true; tr.meio(); } est.cartao = f < 1 ? cartaoDe(tr, f) : null; if (f > 0.25 && !tr.carimbo) { tr.carimbo = true; som.quique(); vibrar(20); } }
     else if (!tr.feito && f >= 0.5) { tr.feito = true; tr.meio(); }
-    if (tr.tipo === 'carta') iris = null;
-    else if (f < 0.45) iris = { x: tr.x, y: tr.y, r: R0 * (1 - suave(f / 0.45)) };
-    else if (f < 0.58) iris = { x: tr.x, y: tr.y, r: 0 };
+    const carta = tr.tipo === 'carta', fecha = carta ? 0.16 : 0.45, abre = carta ? 0.84 : 0.55, x0 = tr.x ?? tela.larg / 2, y0 = tr.y ?? tela.alt / 2;   // o mesmo círculo de faixa pontilhada em toda troca de tela, com cartão ou sem
+    if (f < fecha) iris = { x: x0, y: y0, r: (R0 + 72) * (1 - suave(f / fecha)) - 72 };
+    else if (f < abre) iris = { x: x0, y: y0, r: -72 };
     else {
       const q = _t1.set(sapo.x, sapo.y + 0.35, sapo.z).project(camera);
-      iris = { x: (q.x * 0.5 + 0.5) * tela.larg, y: (0.5 - q.y * 0.5) * tela.alt, r: R0 * suave(Math.min(1, (f - 0.58) / 0.42)) };
+      iris = { x: (q.x * 0.5 + 0.5) * tela.larg, y: (0.5 - q.y * 0.5) * tela.alt, r: (R0 + 72) * suave(Math.min(1, (f - abre) / (1 - abre))) - 72 };
     }
     if (f >= 1) { est.trans = null; est.cartao = null; }
   }
-  est.fadeIn = Math.max(0, est.fadeIn - dt / 0.9);
   if (est.zona === 'vale') mundo.atualizar(est.t, dt, sapo); else uniformes.tempo.value = est.t;   // longe do Vale, as borboletas e as gotas de lá esperam: só o relógio dos desenhos anda
   if (est.zona === 'vale' && !est.dentro && (aguaVez = !aguaVez)) agua.atualizar();   // a malha da água, um quadro sim e outro não (a física dela segue em todos)
     // nas outras cenas a água do vale nem aparece nem anda
@@ -2577,7 +2590,7 @@ function quadro(agora) {
   }
   // perto: o que ficar colado na lente (folha, tronco) some em pontilhado; só no jogo, não nos retratos nem no menu
   if (naInicial) { if (est.carregou && est.tMenu > 0.5) aquecer(); const f = uniformes.fantasia.value, d = uniformes.dorme.value, l = _t1.copy(uniformes.luz.value); uniformes.fantasia.value = 0; telaInicio.atualizar(dt); renderer.render(telaInicio.cena, telaInicio.camera); uniformes.fantasia.value = f; uniformes.dorme.value = d; uniformes.luz.value.copy(l); }   // o sapo do menu está de folga: sem roupa
-   else { const cn = cenaAtual(); graficos.sombras.atualizar(cn, sapo.x, sapo.y, sapo.z, forcaDoSol()); graficos.comNevoa(!est.dentro && est.zona !== 'pantano', () => { if (cn === cena) { mundo.recorte.atualizar(camera, uniformes.nevoaD.value.y + 3); moradores?.detalhar(camera); } uniformes.perto.value = 1; renderer.render(cn, camera); uniformes.perto.value = 0; }); if (est.painel) renderizarPrevia(); }
+   else { const cn = cenaAtual(); graficos.sombras.atualizar(cn, sapo.x, sapo.y, sapo.z, forcaDoSol()); graficos.comNevoa(!est.dentro && est.zona !== 'pantano', () => { if (cn === cena) { mundo.recorte.atualizar(camera, uniformes.nevoaD.value.y + 3); moradores?.detalhar(camera); } uniformes.perto.value = 1 + (cam.funde ?? 0); renderer.render(cn, camera); uniformes.perto.value = 0; if (cn === cena) mundo.recorte.desenhou(renderer.info.render.triangles); }); if (est.painel) renderizarPrevia(); }
   if (!est.carregou) { est.carregou = true; conferirPasse(); requestAnimationFrame(() => requestAnimationFrame(() => window.__carregando?.fim())); }   // o primeiro quadro é o mais pesado (sobe tudo para a placa): a tela de abertura só começa a sair com ele já pintado
   const tr2 = travessia();
   ui.desenhar({
@@ -2586,9 +2599,9 @@ function quadro(agora) {
     perigo: est.perigo, moedas: est.moedas ?? 0, moedaT: est.moedaT, acoes: est.acoes, bolsaNova: est.bolsaNova, painel: est.painel, trofeu: est.trofeuNovo, decorando: est.decorando,
     buff: est.buff && est.buff.ate > est.relogio ? { rot: est.buff.rot, resta: est.buff.ate - est.relogio } : null,
     pesca: est.dentro ? null : divertido.pesca.tela(), pescou: est.pescou && est.t - est.pescou.t < 4.4 ? est.pescou : null, naRede: !!divertido.rede.agora,
-    t: est.t, cartao: est.cartao, titulo: est.titulo, menu: est.menu, iris, fadeIn: est.fadeIn, falaIdade: est.t - est.falaAbriu, agora: agora / 1000, inicio: naInicial, tMenu: est.tMenu, musT: est.musT, musNome: som.nomeMusicaMenu(FAIXA_MENU), missao: missao(), folego: sapo.stamina, folegoMax: sapo.folegoMax, carga: sapo.carga, cargaMin: sapo.atolado ? (est.zona === 'lago' ? lago : pantano).lama.saida : 0, vida: est.vida, vidaMax: vidaMax(), vidaT: est.vidaT, selos: est.selos, baloes: balaoTela(), fome: est.fome, mira: miraTela(), dica: naInicial ? null : dicaTela(alvo, dt),
+    t: est.t, cartao: est.cartao, titulo: est.titulo, menu: est.menu, iris, falaIdade: est.t - est.falaAbriu, agora: agora / 1000, inicio: naInicial, tMenu: est.tMenu, musT: est.musT, musNome: som.nomeMusicaMenu(FAIXA_MENU), missao: missao(), folego: sapo.stamina, folegoMax: sapo.folegoMax, carga: sapo.carga, cargaMin: sapo.atolado ? (est.zona === 'lago' ? lago : pantano).lama.saida : 0, vida: est.vida, vidaMax: vidaMax(), vidaT: est.vidaT, selos: est.selos, baloes: balaoTela(), fome: est.fome, mira: miraTela(), dica: naInicial ? null : dicaTela(alvo, dt),
     alvo: alvoTela && !est.titulo ? alvoTela : null,
-    anel: controle.anel(), fala: est.falas.length ? est.falaTexto : null, falaCheia: est.falas.length ? semNome(est.falas[0]) : null, falaQuem: est.falas.length ? est.falaQuem : null, falaMais: est.falas.length > 1, falaPronta: est.falas.length > 0 && est.falaTexto.length >= semNome(est.falas[0]).length, aviso: est.aviso, mudo: som.mudo(),
+    anel: controle.anel(), fala: est.falas.length && !(est.trans && !est.falaTexto) ? est.falaTexto : null, falaCheia: est.falas.length ? semNome(est.falas[0]) : null, falaQuem: est.falas.length ? est.falaQuem : null, falaMais: est.falas.length > 1, falaPronta: est.falas.length > 0 && est.falaTexto.length >= semNome(est.falas[0]).length, aviso: est.aviso, mudo: som.mudo(),
     cantando: est.t - est.cantoT < 0.6, sopro: est.zona === 'pantano' || podeSoprarAqui() || (est.zona === 'serra' || aereo()) ? sapo.sopro : null, soproCusto: SOPRO_CUSTO, arremesso: est.arremesso, entrega: est.zona === 'serra' && !est.trans ? cap4.entregas.cartao() : aereo() && !est.trans ? capAereo().cartao() : null, cronos: ['pantano', 'serra', 'lago', 'ninho'].includes(est.zona) ? est.cronos : null, brinca: est.brinca, pedido: est.trans ? null : vizinhos.cartao(), puloAceso: sapo.estado === 'chao' || sapo.nadando, planar: podePlanar() ? (mapaAereo().aberta ? 2 : 1) : 0, chapeu: sapo.chapeu, filme: est.zona === 'lago' && cap6 ? cap6.filme() : null, cenaReal: est.zona === 'lago' && cap6 ? cap6.cenaT() : 0,
   });
   if (medeFps) { fpsN++; fpsT += real / 1000; pior = Math.max(pior, real); if (fpsT > 1) { painel.textContent = `fps ${Math.round(fpsN / fpsT)}  pior quadro ${Math.round(pior)} ms  ${graficos.perfil.nome}${graficos.alivio ? ' LEVE' : ''}`; fpsN = fpsT = pior = 0; } }
