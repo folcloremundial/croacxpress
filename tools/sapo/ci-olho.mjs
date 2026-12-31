@@ -10,8 +10,7 @@ export async function instalarOlho() {
   const cenaQ = new THREE.Scene(), camQ = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); cenaQ.add(quad);
   /** marca os pixels desenhados a menos de `lim` metros da câmera */
   const medir = (lim, C = M.camera) => { const rd = M.renderer, antes = rd.getRenderTarget(), d = window.__desenhar; window.__desenhar = true;
-    const lente = window.__jogo?.uniformes?.perto, l0 = lente?.value; if (lente && C === M.camera) lente.value = 1 + (__jogo.cam?.funde ?? 0);   // o que está colado na lente some em pontilhado, como no quadro do jogador
-    rd.setRenderTarget(rt); rd.render(M.cenaAtual(), C); if (lente) lente.value = l0; const u = quad.material.uniforms; u.n.value = C.near; u.f.value = C.far; u.lim.value = lim;
+    rd.setRenderTarget(rt); rd.render(M.cenaAtual(), C); const u = quad.material.uniforms; u.n.value = C.near; u.f.value = C.far; u.lim.value = lim;
     rd.setRenderTarget(rt2); rd.render(cenaQ, camQ); rd.readRenderTargetPixels(rt2, 0, 0, W, H, px); rd.setRenderTarget(antes); window.__desenhar = d; };
   const conta = (x0, x1, y0, y1) => { let c = 0, n = 0; for (let y = Math.max(0, y0); y <= Math.min(H - 1, y1); y++) for (let x = Math.max(0, x0); x <= Math.min(W - 1, x1); x++) { n++; if (px[(y * W + x) * 4] > 127) c++; } return n ? c / n : 0; };
   window.__olho = {
