@@ -12,6 +12,8 @@
   function deitar() { try { var r = screen.orientation.lock('landscape'); if (r && r.catch) r.catch(function () {}); } catch (e) {} }
   function sistema() { espera = Math.max(espera, performance.now() + FOLGA); }   // o sistema tomou a frente: não disputa a tela com ele
   T.girado = function () { return emPe.matches; };
+  /** no celular em tela cheia a barra de status está escondida e pode descer por cima do jogo (tela.js guarda a borda de cima para ela) */
+  T.semBarra = function () { return deDedo.matches && (cheia() || instalado.matches); };
   /** este ponto (do aparelho, não do jogo) é da borda de onde se puxam as notificações e os gestos do sistema? Só vale no toque */
   T.naBorda = function (x, y) { return y < BORDA || y > innerHeight - BORDA * 0.6; };
   T.pedir = function () {
@@ -30,7 +32,7 @@
     if (Math.abs(e.clientX - d.x) + Math.abs(e.clientY - d.y) < 14 && performance.now() - d.t < 600) T.pedir();
   });
   ouvir('keydown', function () { T.pedir(); });
-  ['fullscreenchange', 'webkitfullscreenchange'].forEach(function (n) { D.addEventListener(n, function () { if (cheia()) foi = true; else sistema(); }); });
+  ['fullscreenchange', 'webkitfullscreenchange'].forEach(function (n) { D.addEventListener(n, function () { if (cheia()) foi = true; else sistema(); if (T.aoMudarBarra) T.aoMudarBarra(); }); });
   window.addEventListener('blur', function () { dedos = {}; sistema(); }); D.addEventListener('visibilitychange', sistema);
   window.__deitado = T;
 })();
