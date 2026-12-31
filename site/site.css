@@ -64,7 +64,7 @@ main.miolo, .rodape { position: relative; z-index: 1; }
 .botao:active { transform: translateY(4px); box-shadow: inset 0 -3px 0 var(--s); }
 .botao:active::after { bottom: 3px; }
 .botao-jogar { --c: var(--verde); --s: var(--mata); }
-.botao-claro { --c: var(--amarelo); --s: var(--laranja); }
+.botao-claro { --c: var(--amarelo); --s: var(--laranja); } .botao-baixar { --c: var(--azul); --s: var(--lilas); }
 
 /* topo: preso no alto da tela, com o logo, o botão de jogar e a gaveta do menu, que tem todas as categorias */
 html { scroll-padding-top: 5.5rem; }
@@ -146,6 +146,7 @@ main.miolo { flex: 1; width: calc(100% - 1.3rem); max-width: 68rem; margin: 1.1r
 
 .topo-alinhado { align-items: start; }
 .abre .quadro { margin: 0; } .site .abre .botoes { margin: 0 0 1.2rem; } .grande { min-height: 56px; font-size: 1.15rem; }
+.miudo { font-size: .95rem; } .cartao ol { padding-left: 1.3rem; } .cartao ol li { margin: .4rem 0; }
 .pontos { list-style: none; padding: 0; } .pontos li::before { content: ''; display: inline-block; width: .6em; height: .6em; margin-right: .6em; background: var(--verde); box-shadow: 2px 2px 0 var(--mata); }
 
 /* figuras soltas do jogo (moradores, roupas, peixes): fundo transparente, pixel grande */
@@ -223,3 +224,5 @@ kbd { display: inline-block; min-width: 1.6em; padding: 0 .35em; background: var
 .legal > *, .legal section > * { max-width: 50rem; } .legal section[lang=en] { max-width: none; }
 .legal section[lang=en] { margin-top: 2.6rem; padding-top: 1.6rem; border-top: 3px solid var(--lilas); }
 .legal h1 + p { color: var(--nevoa); }
+
+@media (min-width: 64rem) { .grade.dois { grid-template-columns: 1fr 1fr; } .grade.quatro { grid-template-columns: repeat(4, 1fr); gap: 1rem; } }

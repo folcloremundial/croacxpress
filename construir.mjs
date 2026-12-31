@@ -42,9 +42,8 @@ await build({ ...comum, entryPoints: ['estilo.css', 'texto.css', 'sem-js.css'].m
 const TAG = (PORTAL ? '' : '  <script defer src="/_vercel/insights/script.js"></script>\n') + (CLIENTE ? `  <script src="js/anuncio-pausa.js"></script>\n  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${CLIENTE}" crossorigin="anonymous"></script>\n` : '');
 const html = (await readFile(de('index.html'), 'utf8')).replace('</head>', `${TAG}</head>`).replace(/\s*<script type="importmap">[\s\S]*?<\/script>/, '').replace(/<!--[\s\S]*?-->/g, '');
 if (/<script(?![^>]*\ssrc=)/i.test(html)) throw new Error('index.html tem script embutido: a CSP bloquearia');
-await cp(de('manifest.webmanifest'), para('manifest.webmanifest')); let pagina = html;
+let pagina = html;   // sem manifest: instalar é pelos apps oficiais (apps/), e o navegador não convida para um segundo ícone
 if (APP_TESTE) {
-  const m = JSON.parse(await readFile(de('manifest.webmanifest'), 'utf8')); await writeFile(para('manifest.webmanifest'), JSON.stringify({ ...m, id: './teste', name: 'CroacXpress TESTE', short_name: 'Croac TESTE' }));
   await build({ ...comum, entryPoints: [de('teste/pontos.js')], outfile: para('js/pontos.js') });
   pagina = html.replace(/<script type="module"/, '<script src="js/pontos.js"></script>\n  $&'); if (pagina === html) throw new Error('app de teste: não achei o main.js no index.html');
 }
@@ -93,7 +92,7 @@ ${partes(EN[k], true)}
 if (!PORTAL) await montarSite({ de, para, contato: CONTATO, anuncio: { client: CLIENTE, slot: CLIENTE ? SLOT_SITE : '', teste: APP_TESTE } });
 
 // só vai o arquivo que o jogo pronto usa
-const usa = [await readFile(para('js/main.js'), 'utf8'), ...await Promise.all(Object.values(nomes).map((f) => readFile(para('js', f), 'utf8'))), await readFile(para('js/papel.js'), 'utf8'), await readFile(para('estilo.css'), 'utf8'), html, await readFile(de('manifest.webmanifest'), 'utf8')].join('\n'), fora = [];
+const usa = [await readFile(para('js/main.js'), 'utf8'), ...await Promise.all(Object.values(nomes).map((f) => readFile(para('js', f), 'utf8'))), await readFile(para('js/papel.js'), 'utf8'), await readFile(para('estilo.css'), 'utf8'), html].join('\n'), fora = [];
 for (const a of await readdir(de('assets'))) if (usa.includes(`assets/${a}`) || usa.includes(`"${a}"`)) await cp(de('assets', a), para('assets', a)); else fora.push(a);
 
 // créditos e licenças exigidos (CC-BY e MIT)

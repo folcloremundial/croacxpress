@@ -18,8 +18,21 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  site:
+    name: Site de mentira para os testes
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci --no-audit --no-fund && npm run build
+        env: { STRIPE_SECRET_KEY: sk_test_de_mentira }
+      - uses: actions/upload-artifact@v4
+        with: { name: site-de-mentira, path: dist, include-hidden-files: true }
+
   android:
     name: APK, com teste no Android simulado
+    needs: site
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -45,10 +58,11 @@ jobs:
             echo "DIGITAL=$(keytool -list -v -keystore t.p12 -storepass teste123 | sed -n 's/.*SHA256: //p' | head -1)" >> $GITHUB_ENV
           fi
           ${B}apksigner verify --print-certs teste.apk
-      - name: Site de mentira
-        env: { STRIPE_SECRET_KEY: sk_test_de_mentira }
+      - uses: actions/download-artifact@v4
+        with: { name: site-de-mentira, path: dist }
+      - name: Ligar o site de mentira
         run: |
-          npm ci --no-audit --no-fund && sudo apt-get install -y -qq redis-server >/dev/null && npm run build | tail -1
+          npm ci --no-audit --no-fund && sudo apt-get install -y -qq redis-server >/dev/null
           nohup node apps/teste/servidor.mjs 8443 $DIGITAL > servidor.txt 2>&1 & echo "SERVIDOR=$!" >> $GITHUB_ENV; sleep 6; cat servidor.txt
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules; sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
       - name: Testar no Android simulado
@@ -70,6 +84,7 @@ jobs:
 
   windows:
     name: Instalador do Windows, com teste
+    needs: site
     runs-on: windows-latest
     timeout-minutes: 45
     steps:
@@ -87,14 +102,34 @@ jobs:
           Get-Item ../../CroacXpress-Instalador.exe
       - uses: actions/upload-artifact@v4
         with: { name: instalador-windows, path: CroacXpress-Instalador.exe }
-      - name: Site de mentira e teste
+      - uses: actions/download-artifact@v4
+        with: { name: site-de-mentira, path: dist }
+      - name: Ligar o site de mentira e testar
         shell: bash
-        env: { STRIPE_SECRET_KEY: sk_test_de_mentira }
         run: |
-          npm ci --no-audit --no-fund && node construir.mjs | tail -1
+          npm ci --no-audit --no-fund
           curl -sLo redis.zip https://github.com/tporadowski/redis/releases/download/v5.0.14.1/Redis-x64-5.0.14.1.zip && unzip -q redis.zip -d redis
           export PATH="$PWD/redis:$PATH"; node -e "require('fs').writeFileSync('pid.txt', String(require('child_process').spawn(process.execPath, ['apps/teste/servidor.mjs', '8443'], { detached: true, stdio: ['ignore', require('fs').openSync('servidor.txt', 'w'), 'inherit'] }).pid)); process.exit(0)"
           sleep 6; cat servidor.txt; SERVIDOR=$(cat pid.txt) node apps/teste/windows.mjs CroacXpress-Instalador.exe fotos
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: teste-windows, path: fotos }
+
+  # as fotos dos testes e os dois arquivos ficam também na branch revisao-imagens (a mesma da revisão automática), numa pasta que sai sozinha depois de 30 rodadas
+  guardar:
+    name: Guardar fotos e arquivos
+    needs: [android, windows]
+    if: ${{ !cancelled() && github.event.pull_request.head.repo.fork != true }}
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: saida }
+      - env: { TOKEN: '${{ github.token }}' }
+        run: |
+          D="run-${GITHUB_RUN_ID}"; git init -q b && cd b && git remote add origin "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git fetch -q --depth=1 origin revisao-imagens && git checkout -q -b revisao-imagens FETCH_HEAD
+          mkdir -p "$D"; for p in teste-android teste-windows apk-sem-assinatura instalador-windows; do cp ../saida/$p/* "$D/" 2>/dev/null || true; done; ls -l "$D"
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A && git commit -q -m "Apps: fotos e arquivos do teste (rodada ${GITHUB_RUN_NUMBER})"
+          for i in 1 2 3; do git push -q origin revisao-imagens && break; git fetch -q origin revisao-imagens && git rebase -q FETCH_HEAD; done

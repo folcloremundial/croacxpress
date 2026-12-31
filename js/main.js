@@ -32,7 +32,7 @@ import { criarMoradores } from './moradores.js';
 import { VOZ } from './bichos.js';
 import { criarEventos, SEGREDOS } from './eventos.js';
 import { criarMemoria } from './memoria.js';
-import { trocarVersao, ligarOffline, podeInstalar, instalar, portal } from './offline.js';
+import { trocarVersao, ligarOffline, portal } from './offline.js';
 import { criarValeAlto, carregarAlto, PREMIO } from './vale-alto.js';
 import { FICHA_COPA, FICHA_NEBLINA, progressoDoBosque } from './altos-nomes.js';
 import { adiado, criarLugar, criarDespensa } from './sob-demanda.js';
@@ -582,7 +582,7 @@ function montarMenu(nome, sel = 0) {
     else if (nome === 'anelPontos') m = { titulo: 'PÂNTANO: COMEÇAR EM...', linhas: ['TROCA A PARTIDA SALVA NESTE APP DE TESTE.'], itens: [...ir('A'), { rot: 'VOLTAR', acao: 'voltar' }] };
     else m = { titulo: 'PULAR PARA', linhas: ['TROCA A PARTIDA SALVA NESTE APP DE TESTE.', 'NA SERRA: PAUSA, VOLTAR À SERRA.'], itens: [{ rot: `PASSE (TESTE): ${passe.emTeste() ? 'LIGADO' : 'DESLIGADO'}`, cor: 14, f: () => { passe.trocarTeste(); est.menu = montarMenu('pontos'); } }, ...(NINHO ? [{ rot: 'LAGO REAL: O FINAL', cor: 10, ir: 'lagoPontos' }, { rot: 'NINHO: VOAR', cor: 12, ir: 'ninhoPontos' }] : []), { rot: 'BOSQUE NOVO', cor: 11, ir: 'bosquePontos' }, { rot: 'PÂNTANO NOVO', cor: 12, ir: 'anelPontos' }, ...ir(''), { rot: 'VOLTAR', acao: 'voltar' }] };
   }
-  else if (nome === 'opcoes') m = { titulo: 'OPÇÕES', itens: [...(window.__pontos ? [{ rot: 'PULAR PARA (TESTE)', ir: 'pontos' }] : []), { rot: 'GRÁFICOS', acao: 'tela:graficos' }, { rot: 'SOM', acao: 'tela:som' }, { rot: 'JOGABILIDADE', acao: 'tela:jogabilidade' }, { rot: 'CÂMERA', acao: 'tela:camera' }, { rot: 'SALVAR / CARREGAR NA NUVEM', acao: 'nuvem', f: () => { mostrarNuvem(); } }, ...(podeInstalar() ? [{ rot: 'INSTALAR O JOGO', f: () => { instalar(); est.menu = montarMenu('opcoes'); } }] : []), itemIdioma(), { rot: 'PARA OS RESPONSÁVEIS', ir: 'responsaveis' }, { rot: 'VOLTAR', acao: 'voltar' }] };
+  else if (nome === 'opcoes') m = { titulo: 'OPÇÕES', itens: [...(window.__pontos ? [{ rot: 'PULAR PARA (TESTE)', ir: 'pontos' }] : []), { rot: 'GRÁFICOS', acao: 'tela:graficos' }, { rot: 'SOM', acao: 'tela:som' }, { rot: 'JOGABILIDADE', acao: 'tela:jogabilidade' }, { rot: 'CÂMERA', acao: 'tela:camera' }, { rot: 'SALVAR / CARREGAR NA NUVEM', acao: 'nuvem', f: () => { mostrarNuvem(); } }, itemIdioma(), { rot: 'PARA OS RESPONSÁVEIS', ir: 'responsaveis' }, { rot: 'VOLTAR', acao: 'voltar' }] };
   else if (portal && nome === 'portal') m = { titulo: 'SITE OFICIAL', linhas: ['OS CAPÍTULOS 3 A 6, A LOJA E O SAVE NA NUVEM FICAM NO SITE', 'CROACXPRESS.COM.BR. PEÇA A UM ADULTO PARA IR COM VOCÊ.'], itens: [{ rot: 'ABRIR O SITE', cor: 10, f: () => { window.open(OFICIAL, '_blank', 'noopener'); } }, { rot: 'VOLTAR', acao: est.pilha.length > 1 ? 'voltar' : 'jogar' }] };
   else if (nome === 'responsaveis') m = { titulo: 'PARA OS RESPONSÁVEIS', linhas: ['LIVRE PARA TODOS OS PÚBLICOS. PARA JOGAR, NENHUM DADO PESSOAL', 'É PEDIDO. A COMPRA E O SAVE NA NUVEM SÃO PARA ADULTOS.'], itens: [{ rot: 'POLÍTICA DE PRIVACIDADE', ir: 'ler:privacidade' }, { rot: 'TERMOS DE USO', ir: 'ler:termos' }, { rot: 'VOLTAR', acao: 'voltar' }] };
   else if (nome.startsWith('ler:')) m = telaLeitura(nome.slice(4));

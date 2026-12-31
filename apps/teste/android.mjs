@@ -20,5 +20,5 @@ try {
   const [lw, lh] = foto('5-link-no-navegador'); ok('no navegador, em pé', topo().includes(CHROME) && lh > lw, [topo(), lw, lh]); L.fechar();
   // sem internet: o que já foi aberto uma vez continua abrindo
   await dorme(9000); process.kill(+process.env.SERVIDOR); await dorme(500); P = await abrir(); ok('sem internet, abre o jogo guardado', await P.ate(() => !document.querySelector('#carregando') && !!document.querySelector('canvas'), 240000)); await dorme(2500); foto('6-sem-internet'); P.fechar();
-} catch (e) { ok(`o teste parou: ${e.message}`, false); foto('parou'); console.log(topo(), adb('logcat', '-d', '-t', '300').toString().split('\n').filter((l) => /TWA|Origin|AndroidRuntime|chromium|croacx/i.test(l)).slice(-40).join('\n')); }
+} catch (e) { ok(`o teste parou: ${e.message}`, false); foto('parou'); console.log(topo(), adb('logcat', '-d', '-t', '8000').toString().split('\n').filter((l) => /TWA|Origin|AndroidRuntime|croacx|ActivityTaskManager|LauncherActivity|F DEBUG|F libc/i.test(l)).slice(0, 70).join('\n')); }
 console.log(falhas ? `FALHOU: ${falhas}` : 'TUDO CERTO'); process.exit(falhas ? 1 : 0);
