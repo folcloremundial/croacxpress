@@ -99,32 +99,25 @@ export function criarUi(tela) {
     return null;
   }
   let ultimaFala = null;
-  // ── transições: cortina pontilhada (Bayer 4×4, 17 níveis) e círculo que fecha/abre ──
-  const BAY = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5], padroes = {};
-  function cortina(f, cor = 0) {
-    const n = Math.round(Math.max(0, Math.min(1, f)) * 16); if (n <= 0) return;
-    if (n >= 16) { g.fillStyle = css(cor); g.fillRect(0, 0, tela.larg, tela.alt); return; }
-    const k = cor + ':' + n;
-    if (!padroes[k]) { const c = document.createElement('canvas'); c.width = 4; c.height = 4; const q = c.getContext('2d'); q.fillStyle = css(cor); for (let i = 0; i < 16; i++) if (BAY[i] < n) q.fillRect(i % 4, (i / 4) | 0, 1, 1); padroes[k] = g.createPattern(c, 'repeat'); }
-    g.fillStyle = padroes[k]; g.fillRect(0, 0, tela.larg, tela.alt);
-  }
-  function iris(cx, cy, r) {
-    const W = tela.larg, H = tela.alt;
-    g.fillStyle = css(0);
-    for (let y = 0; y < H; y++) {
-      const dy = y + 0.5 - cy;
-      if (Math.abs(dy) >= r) { g.fillRect(0, y, W, 1); continue; }
-      const hw = Math.sqrt(r * r - dy * dy), a = Math.round(cx - hw), b = Math.round(cx + hw);
-      if (a > 0) g.fillRect(0, y, a, 1); if (b < W) g.fillRect(b, y, W - b, 1);
+  // ── transições: uma só para o jogo inteiro. O azul-noite fecha num círculo com uma FAIXA pontilhada larga na beirada (Bayer 4×4 em blocos de
+  // 4 pixels, o mesmo desenho do cartão de capítulo), nunca com risco seco; fechado, é o mesmo azul da tela de montar o mapa ──
+  const FAIXA = 72, TONS = 9;
+  const iris = (cx, cy, r) => {   // r: de -FAIXA (tudo fechado) ao tamanho da tela (tudo aberto)
+    const W = tela.larg, H = tela.alt, X = [];
+    for (let y = 0; y < H; y += 4) {
+      const dy = y + 2 - cy; for (let k = 0; k <= TONS; k++) { const q = r + FAIXA * k / TONS; X[k] = q > Math.abs(dy) ? Math.round(Math.sqrt(q * q - dy * dy) / 4) * 4 : 0; }   // meia largura livre de cada tom
+      const c = Math.round(cx / 4) * 4;
+      for (let k = 0; k <= TONS; k++) {   // tom k: do quase nada, por dentro, ao fechado, por fora
+        const de = X[k], ate = k < TONS ? X[k + 1] : W + 4 + Math.abs(c); if (ate <= de) continue; g.fillStyle = C.ponto(Math.round(16 * (k + 1) / (TONS + 1)));
+        if (!de) g.fillRect(c - ate, y, ate * 2, 4); else { g.fillRect(c - ate, y, ate - de, 4); g.fillRect(c + de, y, ate - de, 4); }
+      }
     }
-    // borda pontilhada amarela no círculo (parece uma lente de câmera antiga)
-    if (r > 3) for (let k = 0; k < 64; k++) { const a = (k / 64) * Math.PI * 2; if (k % 2) px(cx + Math.cos(a) * r, cy + Math.sin(a) * r, 9); }
-  }
+  };
   /** mapa grande sendo montado: noite estrelada, o nome do que está acontecendo e a barra */
-  function espera(f, rot, t) {
+  function espera(f, rot, t, idade = 9) {   // idade: há quanto tempo a tela fechou; as estrelas e a barra vêm em pontilhado sobre o mesmo azul
     const W = tela.larg, H = tela.alt, w = Math.min(140, W - 40), x = Math.round((W - w) / 2), y = Math.round(H / 2);
     g.clearRect(0, 0, W, H); g.fillStyle = css(1); g.fillRect(0, 0, W, H); for (let i = 0; i < 40; i++) if (Math.sin(t * 2 + i) > -0.2) px((i * 97) % W, (i * 61) % H, i % 3 ? 6 : 7);
-    texto(rot, Math.round((W - largura(rot)) / 2), y - 16, 7); g.fillStyle = css(0); g.fillRect(x - 2, y - 2, w + 4, 10); g.fillStyle = css(5); g.fillRect(x, y, w, 6); g.fillStyle = css(11); g.fillRect(x, y, Math.round(w * Math.min(1, f)), 6);
+    texto(rot, Math.round((W - largura(rot)) / 2), y - 16, 7); g.fillStyle = css(0); g.fillRect(x - 2, y - 2, w + 4, 10); g.fillStyle = css(5); g.fillRect(x, y, w, 6); g.fillStyle = css(11); g.fillRect(x, y, Math.round(w * Math.min(1, f)), 6); C.xadrez(W, H, Math.round(16 * (1 - Math.min(1, idade / 0.35))));
   }
   // ── treino: faixa da lição, painel com o gesto desenhado e o botão certo piscando com uma mãozinha ──
   const MAO = ['0011000', '0011000', '0011000', '0011110', '0111111', '1111111', '1111111', '0111110', '0011110'];
@@ -287,10 +280,11 @@ export function criarUi(tela) {
     g.clearRect(0, 0, W, H);
     desenharBase(est, W, H);
     if (!est.titulo) { desenharLicao(est); desenharBuff(est); desenharAcoes(est, W, H); desenharPainel(est, W, H); }
-    if (est.fadeIn > 0) cortina(est.fadeIn, 0);
     if (est.iris) iris(est.iris.x, est.iris.y, est.iris.r);
     if (est.cartao) C.capitulo(est.cartao);
   }
+  /** o cartão de capítulo com o mapa ainda sendo montado por trás */
+  function cartao(c) { g.clearRect(0, 0, tela.larg, tela.alt); C.capitulo(c); }
   /** pescando: o que fazer agora e, na briga, a linha (não deixe ficar vermelha) e o peixe chegando perto */
   function desenharPesca(p, t, W, H) {
     const meio = Math.round(W / 2), fala = (s2, c, y) => { const w = largura(s2) + 12; caixa(meio - (w >> 1), y, w, 13, 1, c); texto(s2, meio - (w >> 1) + 6, y + 4, c, null); };
@@ -495,5 +489,5 @@ export function criarUi(tela) {
     }
   }
   const C = criarCartoes(tela, { simbolo, icone, circulo });   // menu, treino, capítulos e falas, em 2D
-  return Object.assign(ui, { botoes, itens: C.itens, desenhar, noBotao, noMenu: C.noMenu, noAcao, noPedido, noPainel, texto, espera, cartoes: C, caixaFala: () => ultimaFala, quadros: C.quadros });
+  return Object.assign(ui, { botoes, itens: C.itens, desenhar, noBotao, noMenu: C.noMenu, noAcao, noPedido, noPainel, texto, espera, cartao, cartoes: C, caixaFala: () => ultimaFala, quadros: C.quadros });
 }

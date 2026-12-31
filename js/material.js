@@ -485,8 +485,10 @@ const FRAG = `
 export const brumaPantano = { clarA: { value: [0, 1, 2, 3, 4, 5].map(() => new THREE.Vector4()) }, clarB: { value: [0, 1, 2, 3, 4, 5].map(() => new THREE.Vector2()) }, bruma: { value: new THREE.Vector4(0, 0, 5, 10) }, brumaL: { value: new THREE.Vector3(0.6, 10, 15) }, tempoB: { value: 0 }, aberto: { value: new THREE.Vector4() } };
 /** até onde as miudezas aparecem, conforme a qualidade gráfica (1 = o normal) */
 // mi: no celular, as miudezas do Vale e da Serra (flor, trevo, seixo, folha caída, capim fino) somem um pouco antes. Perto do sapo nada muda
-export const alcance = { k: 1, mi: 1 }; const longes = [];
-export function definirAlcance(k, mi = alcance.mi) { alcance.k = k; alcance.mi = mi; for (const [u, v, miudo] of longes) u.value = v * k * (miudo ? mi : 1); }
+// ap: quanto o orçamento de triângulos aperta a planta repetida do Vale e do Bosque quando a vista está cheia demais (vegetacao.js); 1 = nada
+export const alcance = { k: 1, mi: 1, ap: 1 }; const longes = [];
+export function definirAlcance(k, mi = alcance.mi) { alcance.k = k; alcance.mi = mi; for (const [u, v, miudo] of longes) u.value = v * k * (miudo ? mi * alcance.ap : 1); }
+export function apertar(ap) { if (ap === alcance.ap) return; alcance.ap = ap; definirAlcance(alcance.k); }
 export function materialMundo({ brota = false, vento = false, fade = false, longe = 0, chao = null, clareira = false, folha = null, taboa = false, miudo = false } = {}) {
   const defines = {}; if (clareira) defines.CLAREIRA = ''; if (longe) defines.LONGE = ''; if (brota) defines.BROTA = ''; if (vento) defines.VENTO = ''; if (taboa) defines.TABOA = '';
   const u = { ...uniformes }; if (chao) { defines.CHAO = ''; Object.assign(u, chao); } if (clareira) Object.assign(u, brumaPantano); if (longe) u.longe = { value: longe };
