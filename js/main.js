@@ -358,8 +358,6 @@ const voltou = carregar(); aplicarMelhorias();
 Object.defineProperty(est, 'fullGameUnlocked', { enumerable: true, configurable: false, get: () => passe.completo(), set: (v) => { if (v && !passe.completo()) guarda?.travar('passe'); } });
 /** os capítulos 3 a 6 pedem o passe: true = pode entrar; senão abre a tela dele. Os passeios do app de teste ficam de fora */
 function podeEntrar() { if (est.fullGameUnlocked || est.teste) return true; mostrarPasse(); return false; }
-/** o passe acabou de chegar por outra tela (loja ou nuvem): vai para o save e os capítulos ficam guardados para jogar sem internet */
-function passeChegou() { if (voltou || est.jaComecou) salvar(); capitulosOffline?.(); }
 async function mostrarPasse(modo = 'oferta', aviso = '') {
   if (portal) return irAoSite();
   if (telaDoPasse || guarda?.travado) return null; telaDoPasse = { aberta: true }; soltarNota(true); sapo.carga = null; salvar(); if (modo === 'oferta') metrica.marcar('viu_passe');
@@ -375,6 +373,8 @@ const sobre = document.getElementById('sobre'), fechaSobre = document.getElement
 if (sobre) { sobre.inert = true; for (const n of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'keydown', 'wheel', 'touchstart', 'touchmove', 'touchend']) sobre.addEventListener(n, (e) => { if (e.key === 'Escape') fecharSobre(); e.stopPropagation(); }, { passive: true }); fechaSobre.addEventListener('click', () => fecharSobre()); }
 function abrirSobre() { if (telaDoPasse || guarda?.travado || !sobre) return; telaDoPasse = { aberta: true }; soltarNota(true); if (voltou || est.jaComecou) salvar(); sobre.inert = false; sobre.classList.add('aberto'); sobre.scrollTop = 0; fechaSobre.focus({ preventScroll: true }); }
 function fecharSobre() { if (!sobre.classList.contains('aberto')) return; sobre.classList.remove('aberto'); sobre.inert = true; telaDoPasse = null; ultimo = performance.now(); acum = 0; controle.toques.length = 0; if (est.menu) est.menu = montarMenu(est.menu.nome); }
+/** o passe acabou de chegar por outra tela (loja ou nuvem): vai para o save e os capítulos ficam guardados para jogar sem internet */
+function passeChegou() { if (voltou || est.jaComecou) salvar(); capitulosOffline?.(); }
 async function mostrarNuvem() {
   if (portal) return irAoSite();
   if (telaDoPasse || guarda?.travado) return null; telaDoPasse = { aberta: true }; soltarNota(true); sapo.carga = null; if (voltou || est.jaComecou) salvar();
