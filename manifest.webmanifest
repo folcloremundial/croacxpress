@@ -7,9 +7,8 @@
   "categories": ["games", "kids"],
   "start_url": "./#jogar",
   "scope": "./",
-  "display_override": ["fullscreen", "standalone"],
-  "display": "fullscreen",
-  "orientation": "landscape",
+  "display": "standalone",
+  "orientation": "any",
   "background_color": "#1d2b53",
   "theme_color": "#1d2b53",
   "icons": [
