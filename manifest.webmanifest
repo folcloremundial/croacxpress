@@ -5,7 +5,7 @@
   "description": "Um sapo carteiro entrega cartas num brejo em 3D. Jogo de aventura brasileiro.",
   "lang": "pt-BR",
   "categories": ["games", "kids"],
-  "start_url": "./",
+  "start_url": "./#jogar",
   "scope": "./",
   "display_override": ["fullscreen", "standalone"],
   "display": "fullscreen",
