@@ -1,4 +1,5 @@
 // POST /api/verify-purchase { aparelho, session_id | email (+ codigo) | token }: a compra existe, está paga e no valor certo? Quem responde é a Stripe, sempre.
+// presente: true (o save na nuvem acabou de confirmar o e-mail): só olha a lista VIP, sem procurar compra.
 // Pago: devolve o selo do passe para este aparelho. Não existe por GET: e-mail e selo ficariam escritos nos registros do servidor.
 import { PASSE } from './_catalogo.js';
 import { Falha, aparelhoDe, comErros, corpoDe, freio, origem, responder } from './_comum.js';
@@ -18,7 +19,7 @@ async function porEmail(texto) {
 }
 export const POST = comErros(async (req) => {
   origem(req); await freio(req, 'stripe-conferir', 30); const q = await corpoDe(req), aparelho = aparelhoDe(q.aparelho); let r;
-  if (q.session_id) r = await porSessao(q.session_id); else if (q.email) { await freio(req, 'stripe-email', 6); await provarEmail(req, aparelho, q.email, q.codigo); const v = vipDoEmail(q.email); if (v) return decidir('vip', porVip(v), aparelho); r = await porEmail(q.email); }
+  if (q.session_id) r = await porSessao(q.session_id); else if (q.email) { await freio(req, 'stripe-email', 6); await provarEmail(req, aparelho, q.email, q.codigo); const v = vipDoEmail(q.email); if (v) return decidir('vip', porVip(v), aparelho); if (q.presente === true) return responder({ pago: false, motivo: 'nao_achei' }); r = await porEmail(q.email); }
   else if (q.token) { const id = compraDoSelo(q.token); if (VIP.test(id ?? '')) return decidir('vip', porVip(id), aparelho); if (!SESSAO.test(id ?? '')) return responder({ pago: false, motivo: 'selo' }); r = await porSessao(id); }
   else throw new Falha('falta', 400);
   return decidir('stripe', r, aparelho);

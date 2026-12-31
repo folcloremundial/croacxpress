@@ -113,7 +113,7 @@ if (!PORTAL) {
 
 // trava: o build falha se algo que não deve ir ao público aparecer no resultado
 const SEGREDOS = ['STRIPE_SECRET_KEY', 'STRIPE_WEBHOOK_SECRET', 'MERCADOPAGO_ACCESS_TOKEN', 'MERCADOPAGO_WEBHOOK_SECRET', 'PASSE_SEGREDO', 'KV_REST_API_TOKEN', 'STORAGE_KV_REST_API_TOKEN', 'UPSTASH_REDIS_REST_TOKEN', 'SMTP_PASS', 'RESEND_API_KEY'];
-const VIPS = (process.env.VIP_EMAILS ?? '').toLowerCase().split(/[,;\s]+/).filter((e) => e.includes('@'));
+const VIPS = (process.env.VIP_EMAILS ?? '').toLowerCase().split(/[,;\s"'<>()[\]\u200b-\u200f\u2060\ufeff]+/).filter((e) => e.includes('@'));
 for (const k of Object.keys(process.env)) if (/^NEXT_PUBLIC_/.test(k) && /^(sk|rk)_|^whsec_/.test(process.env[k])) throw new Error(`${k} guarda uma chave secreta: troque a chave e apague essa variável`);
 const proibido = ['__jogo', 'sourceMappingURL', 'testarMissao', 'console.log', 'TESTAR O PÂNTANO', 'TESTAR A SERRA', 'TESTE DA SERRA', 'TESTE DOS MALANDROS', 'OS TRÊS COCOS', 'JOGO DOS COCOS', 'APOSTAR ', 'QUANTO VOCÊ APOSTA', 'OLHA O COCO', 'BEM-VINDO! TRÊS COCOS', 'BANCA FECHADA', ...(APP_TESTE ? [] : ['PULAR PARA', 'PASSE (TESTE)', '__pontos', '__noMenu', 'TROCA A PARTIDA SALVA', 'NINHO: VOAR', 'NINHO: COMEÇAR EM', 'NINHO: PELO CUME', 'PASSEIO DE TESTE', 'PASSEIO À PARTE'])];
 for (const f of (await readdir(para(), { recursive: true })).filter((f) => /\.(js|css|html|map)$/.test(f))) {

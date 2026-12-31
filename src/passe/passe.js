@@ -75,6 +75,8 @@ export function criarPasse({ aberto = false, doSave = null } = {}) {
     for (const f of lojas) try { const r = await f(); if (r === 'pago') { lembrar(email); return r; } disse.push(r); } catch (e) { if (!['sem_chave', 'mp_desligado'].includes(e.message)) erros.push(e); }
     const util = disse.find((r) => r !== 'nao_achei'); if (util) lembrar(email); if (!util && erros.length) throw erros[0]; return util ?? 'nao_achei';
   };
+  /** o save na nuvem confirmou este e-mail neste aparelho: se ele for VIP, o passe vem junto. true quando acabou de chegar */
+  P.presente = async (email) => { if (P.completo()) return false; try { const r = await receber(await pedir('verify-purchase', { aparelho: aparelho(), email, presente: true })); if (r === 'pago') lembrar(email); return r === 'pago'; } catch { return false; } };
   /** JÁ COMPREI: o código de 6 números vai para o e-mail (o mesmo envio do save na nuvem, com o texto das compras) */
   P.pedirCodigo = (email) => pedir('save-nuvem', { acao: 'codigo', aparelho: aparelho(), email, idioma: globalThis.window?.__idioma?.lang ?? 'pt', para: 'compras' });
   /** ao abrir o jogo: o boleto que faltava cair, ou a conferência do dia. Devolve 'pago' quando um passe acabou de chegar */
