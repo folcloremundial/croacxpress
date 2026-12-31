@@ -55,7 +55,7 @@ import { criarTrava, telaTrava, pacotePara, preco, PACOTES, ESPECIAIS, DIRETO } 
 import { FANTASIAS } from './fantasias.js';
 import { criarRecibos } from '../src/loja/recibos.js';
 import { criarAnuncios } from '../src/anuncios/adManager.js';
-import { SEM_ANUNCIOS, PASSE_LOJA } from '../src/config/loja.js';
+import { MOEDAS_DO_PASSE, PASSE_MOEDAS, SEM_ANUNCIOS, PASSE_LOJA } from '../src/config/loja.js';
 import { saldo, pagar, temCasa, restam, usarRemessa, carregarEconomia, salvarEconomia, vestirCompras, somarPacote, SKINS, DE_MISSAO } from './economia.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { materialSapo } from './material.js';
@@ -357,11 +357,12 @@ const voltou = carregar(); aplicarMelhorias();
 // a licença oficial: só se lê. Quem tenta ligar na mão, sem o selo do servidor, encontra o Carteiro Bravo; quem comprou nunca
 Object.defineProperty(est, 'fullGameUnlocked', { enumerable: true, configurable: false, get: () => passe.completo(), set: (v) => { if (v && !passe.completo()) guarda?.travar('passe'); } });
 /** os capítulos 3 a 6 pedem o passe: true = pode entrar; senão abre a tela dele. Os passeios do app de teste ficam de fora */
-function podeEntrar() { if (est.fullGameUnlocked || est.teste) return true; mostrarPasse(); return false; }
-async function mostrarPasse(modo = 'oferta', aviso = '') {
+function podeEntrar(motivo) { if (est.fullGameUnlocked || est.teste) return true; mostrarPasse('oferta', '', motivo); return false; }
+/** motivo: de onde a tela foi aberta ('tronco' = subiu no tronco do riacho sem o passe) */
+async function mostrarPasse(modo = 'oferta', aviso = '', motivo = '') {
   if (portal) return irAoSite();
   if (telaDoPasse || guarda?.travado) return null; telaDoPasse = { aberta: true }; soltarNota(true); sapo.carga = null; salvar(); if (modo === 'oferta') metrica.marcar('viu_passe');
-  try { const m = await import('../src/passe/telaPasse.js'); telaDoPasse = m.abrirTelaPasse({ passe, renderer, tela, manchas, som, vibrar, temProgresso: !!est.c3?.fase && est.c3.fase !== 'convite', antesDeSair: salvar, aoLiberar: () => { salvar(); capitulosOffline?.(); if (est.menu) est.menu = montarMenu(est.menu.nome); }, aoFechar: () => { telaDoPasse = null; ultimo = performance.now(); acum = 0; controle.toques.length = 0; if (est.menu) est.menu = montarMenu(est.menu.nome); } }, modo, aviso); }
+  try { const m = await import('../src/passe/telaPasse.js'); telaDoPasse = m.abrirTelaPasse({ motivo, passe, renderer, tela, manchas, som, vibrar, temProgresso: !!est.c3?.fase && est.c3.fase !== 'convite', antesDeSair: salvar, aoLiberar: () => { salvar(); capitulosOffline?.(); if (est.menu) est.menu = montarMenu(est.menu.nome); cap3?.liberou(); moedasDoPasse(); }, aoFechar: () => { telaDoPasse = null; ultimo = performance.now(); acum = 0; controle.toques.length = 0; if (est.menu) est.menu = montarMenu(est.menu.nome); if (motivo === 'tronco' && !passe.completo()) avisar('O TRONCO SÓ DESCE O RIACHO COM O PASSE COMPLETO', 3.4); if (moedasChegaram) { const s = moedasChegaram; moedasChegaram = ''; if (motivo === 'tronco') setTimeout(() => avisar(s, 4), 1900); else avisar(s, 4); } } }, modo, aviso); }
   catch { telaDoPasse = null; avisar('NÃO CONSEGUI ABRIR A TELA DO PASSE', 3); }
   return telaDoPasse;
 }
@@ -387,7 +388,7 @@ function acertarLoja() {
   if (est.teste || guarda?.travado || !recibos) return; const antes = est.fantasia, saem = vestirCompras(est, recibos.roupas()); if (saem.includes(antes)) divertido.vestir(null);
   if (est.jaComecou) { const n = recibos.tirarSobra(); if (n) { somarPacote(est, n); salvar(); } } if (est.painel?.loja) refazerPainel();
 }
-const nomeDaCompra = (p) => FANTASIAS[p.slice(5)]?.nome ?? [...PACOTES, ...ESPECIAIS].find((q) => q.id === p)?.nome ?? 'A COMPRA';
+const nomeDaCompra = (p) => FANTASIAS[p.slice(5)]?.nome ?? [...PACOTES, ...ESPECIAIS].find((q) => q.id === (p === PASSE_MOEDAS ? PASSE_LOJA : p))?.nome ?? 'A COMPRA';
 /** o que a pessoa lê quando a compra chega */
 function frasesDaLoja(f) {
   acertarLoja(); const l = []; if (f.moedas) l.push(est.jaComecou || voltou ? `+${f.moedas} MOEDAS NA SUA CARTEIRA!` : `+${f.moedas} MOEDAS: ELAS CHEGAM QUANDO VOCÊ COMEÇAR A JOGAR.`); for (const r of f.roupas ?? []) l.push(`${FANTASIAS[r]?.nome ?? 'ROUPA'} É SUA! ESTÁ NO GUARDA-ROUPA.`);
@@ -406,7 +407,13 @@ async function mostrarPagar(modo, produto = null) {
 /** ao abrir o jogo: o Pix que caiu depois, a conferência do dia e o que foi devolvido */
 function conferirLoja() {
   recibos.pronto.then((caiu) => { if (caiu) acertarLoja(); });
-  recibos.emSilencio().then((L) => { if (!L.length) return; acertarLoja(); const ganhou = L.filter((f) => f.compra); if (ganhou.length) comprou(ganhou[0]); const foi = L.flatMap((f) => f.perdeu ?? []); if (ganhou.length && !telaDoPasse) avisar(`CHEGOU: ${ganhou.map((f) => nomeDaCompra(f.compra)).join(', ')}`, 5); else if (foi.length) avisar(`COMPRA DEVOLVIDA: ${foi.map(nomeDaCompra).join(', ')}`, 5); });
+  recibos.emSilencio().then((L) => { if (!L.length) return; acertarLoja(); const ganhou = L.filter((f) => f.compra); if (ganhou.length) comprou(ganhou[0]); const foi = L.flatMap((f) => f.perdeu ?? []); if (ganhou.length && !telaDoPasse) avisar(`CHEGOU: ${ganhou.map((f) => nomeDaCompra(f.compra)).join(', ')}`, 5); else if (foi.length) avisar(`COMPRA DEVOLVIDA: ${foi.map(nomeDaCompra).join(', ')}`, 5); }).then(() => passe.pronto).then(moedasDoPasse);
+}
+/** o Passe Completo também traz moedas: o servidor as entrega uma vez só, ao primeiro aparelho que pedir. Sem rede, fica para a próxima abertura */
+let moedasChegaram = '';   // chegaram com a tela do passe aberta: o aviso espera ela fechar (e, no tronco, o "ELE SAIU SOZINHO!")
+function moedasDoPasse() {
+  if (!passe.completo() || portal) return;
+  recibos.moedasDoPasse(passe.compra()).then((f) => { if (f?.moedas) { const l = frasesDaLoja(f); if (l[0] && telaDoPasse) moedasChegaram = l[0]; else if (l[0]) avisar(l[0], 4); } }, () => {});
 }
 /** contagem anônima: a compra confirmada na volta do pagamento (ou o Pix que caiu depois). Recuperar pelo e-mail em outro aparelho não conta */
 const comprou = (r) => { if (r === 'pago' || r?.compra) metrica.marcar('comprou'); return r; };
@@ -504,7 +511,7 @@ let comprasLidas = false; Promise.all([passe.pronto, recibos.pronto]).then(() =>
 const trava = criarTrava(), anuncios = criarAnuncios({ livre: () => !comprasLidas || recibos.semAnuncios(), mostrarVazio: !!window.__pontos });
 // compra em reais: a trava parental abre por cima da loja; só com um adulto autorizando a tela de pagamento abre. Quem cobra e entrega é o servidor
 let autorizado = null;
-const TEXTO = (id) => (id === SEM_ANUNCIOS ? '0% DE ANÚNCIOS NOS MENUS, PARA SEMPRE, E UM CUPOM ÚNICO DE 50% PARA A PRÓXIMA COMPRA.' : id === PASSE_LOJA ? 'CAPÍTULOS 3 A 6 E 0% DE ANÚNCIOS.' : id.startsWith('skin_') ? 'ROUPA DO SAPO: SÓ ENFEITE, NÃO MUDA O PULO.' : `${PACOTES.find((p) => p.id === id).moedas} MOEDAS PARA SKINS, CASAS E MÓVEIS.`);
+const TEXTO = (id) => (id === SEM_ANUNCIOS ? '0% DE ANÚNCIOS NOS MENUS, PARA SEMPRE, E UM CUPOM ÚNICO DE 50% PARA A PRÓXIMA COMPRA.' : id === PASSE_LOJA ? `CAPÍTULOS 3 A 6, 0% DE ANÚNCIOS E ${MOEDAS_DO_PASSE} MOEDAS.` : id.startsWith('skin_') ? 'ROUPA DO SAPO: SÓ ENFEITE, NÃO MUDA O PULO.' : `${PACOTES.find((p) => p.id === id).moedas} MOEDAS PARA SKINS, CASAS E MÓVEIS.`);
 const reais = { pacotes: () => [...PACOTES, ...ESPECIAIS].map((p) => ({ ...p, ...(!p.moedas && { dela: () => (p.id === PASSE_LOJA ? passe.completo() : p.id === SEM_ANUNCIOS ? recibos.semAnuncios() : recibos.tem(p.id)) }) })), direto: DIRETO, preco, pacotePara, cupom: () => recibos.cupom(), recuperar: () => { mostrarPagar('email'); },
   pedir: (item) => { trava.pedir(item); autorizado = { id: item.id, nome: item.nome, centavos: item.centavos, texto: TEXTO(item.id) }; est.titulo = true; est.pilha = ['trava']; est.menu = montarMenu('trava'); } };
 window.addEventListener('keydown', (e) => {   // a conta da trava também aceita o teclado
@@ -1724,9 +1731,8 @@ function festaBosque() {
     'LUMINHO: VAGA-LUMES DO BOSQUE! TODOS PRA GRANDE LANTERNA! UM, DOIS, TRÊS... BRILHA!',
     'VOVÓ MARIPOSA: AI, QUE LINDO! VOU DANÇAR ATÉ AMANHECER. DEVAGAR, QUE A COLUNA NÃO É MAIS A MESMA.',
     'DONA ARANHA: E EU VOU TRICOTAR UM CACHECOL DE LUZ PRA CADA UM. SÓ ME DÁ UNS DOIS ANOS.',
-    'SEU PREGUIÇA: ...EBA...',
-    'LUMINHO: CARTEIRO, VOCÊ É SEMPRE BEM-VINDO AQUI. E OLHA: OUVI DIZER QUE LÁ NO PÂNTANO, DEPOIS DO RIACHO GRANDE, OS SAPOS PERDERAM A VOZ...',
-    'LUMINHO: ...MAS ISSO É CONVERSA PRA OUTRO DIA. HOJE É FESTA!', ...GANHOU.lanterna]); est.ret.soube.push('lanterna'); som.carta();
+    'SEU PREGUIÇA: ...EBA...', ...GANHOU.lanterna,
+    'LUMINHO: CARTEIRO, VOCÊ É SEMPRE BEM-VINDO AQUI. E OLHA: OUVI DIZER QUE LÁ NO PÂNTANO, DEPOIS DO RIACHO GRANDE, OS SAPOS PERDERAM A VOZ...']); cap3.liberarConvite(); est.ret.soube.push('lanterna'); som.carta();
   setTimeout(() => { ganharSelos(3, 'CAPÍTULO 2'); setTimeout(() => ganharMoedas(80), 1500); avisar('CAPÍTULO 2 CONCLUÍDO!', 4); setTimeout(() => avisar('GANHOU: LANTERNA DO BREJO!', 3.4), 4400); }, 1000);
 }
 function cantarBosque() {
@@ -2343,7 +2349,7 @@ function passo(dt) {
     if (agora >= texto.length) { est.falaLida = (est.falaLida ?? 0) + dt; if (est.falaLida > (2.4 + texto.length * 0.05) * [1.4, 1, 0.8][opc.texto]) { est.falas.shift(); est.falaT = 0; est.falaTexto = ''; est.falaLida = 0; } }
     else est.falaLida = 0;
   }
-  if (est.avisoT > 0) { est.avisoT -= dt; if (est.avisoT <= 0) est.aviso = null; }
+  if (est.avisoT > 0 && !est.titulo) { est.avisoT -= dt; if (est.avisoT <= 0) est.aviso = null; }
   part.atualizar(dt); if (est.titulo) autorizarTeleporte(); vigia.passo(dt);   // por último: o sapo já está onde este passo o deixou
 }
 

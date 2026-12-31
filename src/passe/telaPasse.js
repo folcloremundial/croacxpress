@@ -6,6 +6,7 @@ import { uniformes } from '../../js/material.js';
 import { malhaVitoria, TOPO_V } from '../../js/vitoria.js';
 import { criarConfete } from './confete.js';
 import { MOEDAS } from '../config/passe.js';
+import { MOEDAS_DO_PASSE } from '../config/loja.js';
 import { escrever, moedaDaqui } from './passe.js';
 import { CAMPO, criarTeclado, usaTeclado } from './teclado.js';
 import { CONCORDA, criarLeitor } from './leitor.js';
@@ -20,7 +21,7 @@ async function montarPalco(manchas) {
   const s = await criarSapoMenu(cena, g, manchas), folha = malhaVitoria(0.74, 0, 0); folha.rotation.y = 2.5; g.add(folha); cena.add(g); s.por(0, TOPO_V, 0, 0.12); return (palco = { cena, camera, s, confete: criarConfete(cena), y: 0 });
 }
 
-/** K: { passe, renderer, tela, manchas, som, vibrar, temProgresso, antesDeSair(), aoLiberar(), aoFechar() }. modo: 'oferta', 'espera' (voltou do pagamento) ou 'festa' */
+/** K: { motivo ('tronco' ou vazio), passe, renderer, tela, manchas, som, vibrar, temProgresso, antesDeSair(), aoLiberar(), aoFechar() }. modo: 'oferta', 'espera' (voltou do pagamento) ou 'festa' */
 export function abrirTelaPasse(K, modo = 'oferta', aviso = '') {
   const { lang, rotulo } = window.__idioma;
   const { passe, tela, renderer, som } = K, P = window.__papel, caixa = window.__deitado.caixa, X = { aberta: true }; let W = 0, H = 0, moeda = moedaDaqui(), precos = null, ocupado = false, boneco = null, t = 0, festaT = 0, prox = 0, salto = 0, antes = performance.now(), papeis = [];
@@ -85,8 +86,8 @@ export function abrirTelaPasse(K, modo = 'oferta', aviso = '') {
     let ly = ty + 18; P.texto(g, 'CAPÍTULOS 3 A 6: MAIS QUATRO MAPAS E O FINAL.', i, ly, 15); ly += 11; const cw = Math.floor((li - 4) / 2);
     MAPAS.forEach(([n, nome, a, b], k) => { const bx = i + (k % 2) * (cw + 4), by = ly + (k >> 1) * 13; P.ret(g, bx, by, 11, 11, a); P.pontilhado(g, bx, by + 6, 11, 5, b); P.texto(g, n, bx + 4, by + 3, 1); P.texto(g, nome, bx + 15, by + 3, 7); }); ly += 29;
     P.texto(g, escrever(preco.valor, preco.moeda), i, ly + 2, 10, { e: 2, sombra: 4 }); const mw = 22; MOEDAS.forEach((m, k) => { const bx = i + li - (3 - k) * (mw + 3) + 3, eu = m === moeda; botao('m' + m, SINAL[m], bx, ly, mw, 14, eu ? 10 : 13, () => { moeda = m; som.toque(); }, { diz: `Pagar em ${m}` }); }); ly += 17;
-    P.texto(g, 'PAGAMENTO ÚNICO, SEM MENSALIDADE.', i, ly, 6); ly += 8;
-    linhas(aviso || (K.temProgresso ? 'SEU PROGRESSO NESSES MAPAS ESTÁ GUARDADO.' : 'OS CAPÍTULOS 1 E 2 CONTINUAM DE GRAÇA.'), i, ly, li, aviso ? 10 : 6);
+    P.texto(g, `PAGAMENTO ÚNICO. SEM ANÚNCIOS E ${MOEDAS_DO_PASSE} MOEDAS.`, i, ly, 6); ly += 8;
+    linhas(aviso || (K.temProgresso ? 'SEU PROGRESSO NESSES MAPAS ESTÁ GUARDADO.' : K.motivo === 'tronco' ? 'OS SAPOS DO PÂNTANO ESPERAM A SUA VOZ.' : 'OS CAPÍTULOS 1 E 2 CONTINUAM DE GRAÇA.'), i, ly, li, aviso ? 10 : 6);
     const by = baixo - 65; botao('comprar', 'PAGAR COM CARTÃO', i, by, li, 20, ocupado ? 13 : 11, comprar); const real = moeda === 'BRL' && lang !== 'en', wm = real ? Math.round((li - 4) * 0.62) : -4, rm = 'PAGAR COM PIX / MERCADO PAGO';
     if (real) botao('mp', wm >= P.medir(rm) + 8 ? rm : 'PIX / MERCADO PAGO', i, by + 23, wm, 16, 12, () => { if (!ocupado) { som.toque(); ir('mp'); } }, { diz: rm });
     botao('email', real ? 'JÁ COMPREI' : 'JÁ COMPREI (RECUPERAR COM E-MAIL)', i + wm + 4, by + 23, li - wm - 4, 16, 6, () => { if (!ocupado) { som.toque(); ir('email'); } }, { diz: 'JÁ COMPREI (RECUPERAR COM E-MAIL)' });

@@ -7,6 +7,7 @@ import { FANTASIAS } from './fantasias.js';
 import { FAIXAS, EFEITOS, RECEITAS, MORADIAS, PLANADORES, daFaixa } from './catalogo.js';
 import { SKINS, saldo, conquistar, temCasa, conquistarCasa, temFolha, conquistarFolha } from './economia.js';
 import { OFICIAL } from '../src/config/officialLinks.js';
+import { MOEDAS_DO_PASSE } from '../src/config/loja.js';
 const PORTAL = typeof __PORTAL__ !== 'undefined' && __PORTAL__;
 
 const frase1 = (s) => s.match(/^.*?[.!?]+/)?.[0] ?? s;   // a primeira frase
@@ -85,7 +86,7 @@ export function abrirLoja(L) {
     if (it.pacote) {
       const q = it.pacote, meu = it.dela?.();
       if (q.moedas) { linha('PAGA', 'SKINS, CASAS E MÓVEIS', 12); linha('NÃO PAGA', 'COMIDA, INGREDIENTE NEM ISCA: ISSO É SÓ COM MOEDA GANHA JOGANDO', 14); }
-      else if (q.id === 'pass_complete') { linha('ABRE', 'OS CAPÍTULOS 3 A 6', 10); linha('E MAIS', '0% DE ANÚNCIOS', 12); }
+      else if (q.id === 'pass_complete') { linha('ABRE', 'OS CAPÍTULOS 3 A 6', 10); linha('E MAIS', '0% DE ANÚNCIOS', 12); linha('E', `${MOEDAS_DO_PASSE} MOEDAS`, 10); }
       else { linha('MENUS', '0% DE ANÚNCIOS PARA SEMPRE', 12); linha('CUPOM', V.cupom() ? 'O SEU DE 50% ESTÁ PRONTO: ESCOLHA A PRÓXIMA COMPRA' : 'LIBERA UM ÚNICO, DE 50%, PARA A PRÓXIMA COMPRA', 14); }
       botao(meu ? 'JÁ É SEU' : `${V.preco(q.centavos)} - CHAMAR UM ADULTO`, lx, yb, lw, meu ? 11 : 14, () => pedir(q), !meu); botao('JÁ COMPREI', lx, yb + 21, Math.min(80, lw - larg('FECHAR') - 21), 6, () => { som.toque(); V.recuperar(); });
     } else {

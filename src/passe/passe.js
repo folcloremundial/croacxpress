@@ -44,6 +44,8 @@ export function criarPasse({ aberto = false, doSave = null } = {}) {
   /** resposta "pago": só vale com o selo bem assinado */
   const aceitar = async (d, mais) => { if (!bom({ t: d.token }) || !(await seloCerto(d.token, R.a))) return false; R = { a: R.a, t: d.token, c: Date.now(), ...mais }; certo = true; gravar(); return true; };
   P.lembrar = lembrar; P.aparelho = () => aparelho();
+  /** o código da compra escrito no selo guardado, ou null. Sem conferir nada: quem confere é o servidor */
+  P.compra = () => { try { return JSON.parse(new TextDecoder().decode(de64(R.t.split('.')[1]))).s ?? null; } catch { return null; } };
   P.dados = () => (R.a ? { ...R } : undefined);   // vai junto no save
   P.trocarTeste = () => { if (window.__pontos) localStorage.setItem(TESTE, teste() ? '0' : '1'); };   // só no app de teste
   P.emTeste = teste; 
