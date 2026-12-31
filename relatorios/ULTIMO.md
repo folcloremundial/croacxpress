@@ -40,7 +40,7 @@ Tempo: 31 s.
 | ✅ | o jogo continua rodando no Vale (10 s) | relógio do jogo andou 10.0 s |
 | ✅ | console do navegador sem erros |  |
 
-Tempo: 20 s.
+Tempo: 19 s.
 
 </details>
 
@@ -49,7 +49,7 @@ Tempo: 20 s.
 - ✅ **Fotos iguais às aprovadas:** 28 de 28
 - ✅ **Movimento do sapo (andar, pulo alto, nado):** andar igual (maior diferença 0.0 mm); pulo-alto igual (maior diferença 0.0 mm); nadar igual (maior diferença 0.0 mm)
 
-Tempo: 82 s.
+Tempo: 74 s.
 
 </details>
 
@@ -61,7 +61,7 @@ Procura defeito sem precisar de foto aprovada: copa solta, câmera entrando em o
 
 - **O que é:** a câmera do jogo fica colada em "objetos soltos juntados (js/juntos.js juntarSoltos)" (79% da tela desenhada a menos de 1,2 m da câmera) enquanto o sapo anda por ali; o jogador vê o lado de dentro ou uma parede chapada.
 - **Onde:** Bosque dos Vaga-lumes, x=414.7, z=12.3 (2 vezes ali perto). Código provável: `js/main.js:2364`.
-- **Print:** ![Câmera entrando num objeto](https://raw.githubusercontent.com/folcloremundial/croacxpress/revisao-imagens/run-52878990685/01-camera-colada.png)
+- **Print:** ![Câmera entrando num objeto](https://raw.githubusercontent.com/folcloremundial/croacxpress/revisao-imagens/run-53003785418/01-camera-colada.png)
 
 <details><summary>Prompt pronto para o Code</summary>
 
@@ -79,7 +79,7 @@ Teste só com `node tools/sapo/ci-inspetor.mjs .` (este problema tem de sumir se
 
 - **O que é:** a câmera do jogo fica colada em "peça do cenário (tronco, pedra ou casa, juntados numa malha só em js/juntos.js)" (54% da tela desenhada a menos de 1,2 m da câmera) enquanto o sapo anda por ali; o jogador vê o lado de dentro ou uma parede chapada.
 - **Onde:** Vale do Brejo, x=25.9, z=-41.7. Código provável: `js/main.js:2364`.
-- **Print:** ![Câmera entrando num objeto](https://raw.githubusercontent.com/folcloremundial/croacxpress/revisao-imagens/run-52878990685/02-camera-colada.png)
+- **Print:** ![Câmera entrando num objeto](https://raw.githubusercontent.com/folcloremundial/croacxpress/revisao-imagens/run-53003785418/02-camera-colada.png)
 
 <details><summary>Prompt pronto para o Code</summary>
 
@@ -97,7 +97,7 @@ Teste só com `node tools/sapo/ci-inspetor.mjs .` (este problema tem de sumir se
 
 - **O que é:** a câmera do jogo fica colada em "peça do cenário (tronco, pedra ou casa, juntados numa malha só em js/juntos.js)" (43% da tela desenhada a menos de 1,2 m da câmera) enquanto o sapo anda por ali; o jogador vê o lado de dentro ou uma parede chapada.
 - **Onde:** Vale do Brejo, x=-4.0, z=-25.9 (2 vezes ali perto). Código provável: `js/main.js:2364`.
-- **Print:** ![Câmera entrando num objeto](https://raw.githubusercontent.com/folcloremundial/croacxpress/revisao-imagens/run-52878990685/03-camera-colada.png)
+- **Print:** ![Câmera entrando num objeto](https://raw.githubusercontent.com/folcloremundial/croacxpress/revisao-imagens/run-53003785418/03-camera-colada.png)
 
 <details><summary>Prompt pronto para o Code</summary>
 
@@ -115,7 +115,7 @@ Teste só com `node tools/sapo/ci-inspetor.mjs .` (este problema tem de sumir se
 
 - **O que é:** Vale do Brejo: até 113.504 triângulos na tela num quadro (mediana 96.179); 58 de 80 medições passaram de 92.000.
 - **Onde:** Vale do Brejo, x=-3.9, z=-17.4. Código provável: `js/mundo.js, js/vegetacao.js`.
-- **Print:** ![Triângulos acima do teto da skill](https://raw.githubusercontent.com/folcloremundial/croacxpress/revisao-imagens/run-52878990685/04-triangulos.png)
+- **Print:** ![Triângulos acima do teto da skill](https://raw.githubusercontent.com/folcloremundial/croacxpress/revisao-imagens/run-53003785418/04-triangulos.png)
 
 <details><summary>Prompt pronto para o Code</summary>
 
@@ -129,7 +129,7 @@ Teste só com `node tools/sapo/ci-inspetor.mjs .` (este problema tem de sumir se
 
 </details>
 
-Tempo: 299 s.
+Tempo: 247 s.
 
 </details>
 
@@ -137,7 +137,7 @@ Tempo: 299 s.
 
 - ✅ Preços, compra aberta, moedas entregues uma vez só pelo aviso do pagamento, cupom de uso único, devolução, roupa em até 3 aparelhos e o jogo pronto comprando de ponta a ponta.
 
-Tempo: 30 s.
+Tempo: 29 s.
 
 </details>
 
@@ -153,4 +153,4 @@ Este PR não mexe em arquivo sensível (pagamento, servidor, CSP, save, trava).
 
 </details>
 
-Fotos e relatórios completos: [rodada](https://github.com/folcloremundial/croacxpress/actions/runs/52878990685) (em Artifacts). Relatórios guardados na branch `revisao-imagens`, pasta `relatorios/` (o Code lê a lista do que falta em `relatorios/PENDENTES.md`). Gerado pela revisão automática, sem IA e sem custo.
+Fotos e relatórios completos: [rodada](https://github.com/folcloremundial/croacxpress/actions/runs/53003785418) (em Artifacts). Relatórios guardados na branch `revisao-imagens`, pasta `relatorios/` (o Code lê a lista do que falta em `relatorios/PENDENTES.md`). Gerado pela revisão automática, sem IA e sem custo.

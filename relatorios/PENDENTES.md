@@ -1,4 +1,4 @@
-# CroacXpress: o que falta corrigir (vigia de 2026-12-30)
+# CroacXpress: o que falta corrigir (vigia de 2026-12-31)
 
 Gerado todo dia pela vigia automática olhando o main, sem IA. Cada item tem um prompt pronto: cole no Claude Code um de cada vez.
 
@@ -6,7 +6,7 @@ Gerado todo dia pela vigia automática olhando o main, sem IA. Cada item tem um 
 
 - **O que é:** a câmera do jogo fica colada em "objetos soltos juntados (js/juntos.js juntarSoltos)" (79% da tela desenhada a menos de 1,2 m da câmera) enquanto o sapo anda por ali; o jogador vê o lado de dentro ou uma parede chapada.
 - **Onde:** Bosque dos Vaga-lumes, x=414.7, z=12.3. Código provável: `js/main.js:2364`.
-- **Print:** ![Câmera entrando num objeto](https://raw.githubusercontent.com/folcloremundial/croacxpress/revisao-imagens/run-52878990685/01-camera-colada.png)
+- **Print:** ![Câmera entrando num objeto](https://raw.githubusercontent.com/folcloremundial/croacxpress/revisao-imagens/run-53003785418/01-camera-colada.png)
 - **Código do achado:** `camera-colada|Bosque dos Vaga-lumes|416,12`
 
 ```text
@@ -21,7 +21,7 @@ Teste só com `node tools/sapo/ci-inspetor.mjs .` (este problema tem de sumir se
 
 - **O que é:** a câmera do jogo fica colada em "peça do cenário (tronco, pedra ou casa, juntados numa malha só em js/juntos.js)" (54% da tela desenhada a menos de 1,2 m da câmera) enquanto o sapo anda por ali; o jogador vê o lado de dentro ou uma parede chapada.
 - **Onde:** Vale do Brejo, x=25.9, z=-41.7. Código provável: `js/main.js:2364`.
-- **Print:** ![Câmera entrando num objeto](https://raw.githubusercontent.com/folcloremundial/croacxpress/revisao-imagens/run-52878990685/02-camera-colada.png)
+- **Print:** ![Câmera entrando num objeto](https://raw.githubusercontent.com/folcloremundial/croacxpress/revisao-imagens/run-53003785418/02-camera-colada.png)
 - **Código do achado:** `camera-colada|Vale do Brejo|24,-40`
 
 ```text
@@ -36,7 +36,7 @@ Teste só com `node tools/sapo/ci-inspetor.mjs .` (este problema tem de sumir se
 
 - **O que é:** a câmera do jogo fica colada em "peça do cenário (tronco, pedra ou casa, juntados numa malha só em js/juntos.js)" (43% da tela desenhada a menos de 1,2 m da câmera) enquanto o sapo anda por ali; o jogador vê o lado de dentro ou uma parede chapada.
 - **Onde:** Vale do Brejo, x=-4.0, z=-25.9. Código provável: `js/main.js:2364`.
-- **Print:** ![Câmera entrando num objeto](https://raw.githubusercontent.com/folcloremundial/croacxpress/revisao-imagens/run-52878990685/03-camera-colada.png)
+- **Print:** ![Câmera entrando num objeto](https://raw.githubusercontent.com/folcloremundial/croacxpress/revisao-imagens/run-53003785418/03-camera-colada.png)
 - **Código do achado:** `camera-colada|Vale do Brejo|-4,-24`
 
 ```text
@@ -51,7 +51,7 @@ Teste só com `node tools/sapo/ci-inspetor.mjs .` (este problema tem de sumir se
 
 - **O que é:** Vale do Brejo: até 113.504 triângulos na tela num quadro (mediana 96.179); 58 de 80 medições passaram de 92.000.
 - **Onde:** Vale do Brejo, x=-3.9, z=-17.4. Código provável: `js/mundo.js, js/vegetacao.js`.
-- **Print:** ![Triângulos acima do teto da skill](https://raw.githubusercontent.com/folcloremundial/croacxpress/revisao-imagens/run-52878990685/04-triangulos.png)
+- **Print:** ![Triângulos acima do teto da skill](https://raw.githubusercontent.com/folcloremundial/croacxpress/revisao-imagens/run-53003785418/04-triangulos.png)
 - **Código do achado:** `triangulos|Vale do Brejo|`
 
 ```text
