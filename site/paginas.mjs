@@ -17,7 +17,7 @@ const CENARIO = '<div class="cenario" aria-hidden="true"><div class="cn-lua"><di
 export function topo(atual, portal = false) {
   const lista = portal ? LEGAIS : PAGINAS;
   const itens = lista.map(([k, nome]) => `<li><a href="${k}.html"${k === atual ? ' aria-current="page"' : ''}>${nome}</a></li>`).join('');
-  return `<a class="pular" href="#conteudo">Pular para o conteúdo</a>
+  return `${portal ? '' : '<script src="js/em-pe.js"></script>\n  '}<a class="pular" href="#conteudo">Pular para o conteúdo</a>
   ${CENARIO}
   <header class="topo">
     <div class="topo-dentro">

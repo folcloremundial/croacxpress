@@ -34,7 +34,7 @@ const ADS_TXT = await readFile(de('public/ads.txt'), 'utf8'); if (CLIENTE && !AD
 const APP_TESTE = !PORTAL && process.env.VERCEL_ENV === 'preview' || !PORTAL && process.argv.includes('--app-teste');
 const { metafiles, nomes, pecas } = await construirComPartes({ raiz: AQUI.replace(/[\\/]$/, ''), destino: para('js'), op: { ...comum, plugins: [semTestes], define: { ...comum.define, ...(APP_TESTE ? {} : { 'window.__pontos': 'undefined' }), __ADSENSE__: JSON.stringify(ADSENSE), __VENDEDOR__: JSON.stringify(VENDEDOR), __CHAVE_PASSE__: JSON.stringify(chavePublica()), ...Object.fromEntries([...CHAVES, 'COCOS'].map((c) => [c, 'false'])) }, entryPoints: [de('js/main.js')], outfile: para('js/main.js'), bundle: true, format: 'esm', alias: { three: de('vendor/three/build/three.module.js'), 'three/addons': de('vendor/three/examples/jsm') } } });
 const saidas = metafiles.flatMap((m) => Object.values(m.outputs));
-await build({ ...comum, entryPoints: ['anuncio-pausa', 'anuncio-site', 'avisos', 'quadros', 'idioma', 'ingles', 'papel', 'deitado', 'carregando', 'entrada'].map((n) => de('js', `${n}.js`)), outdir: para('js') });
+await build({ ...comum, entryPoints: ['anuncio-pausa', 'anuncio-site', 'avisos', 'quadros', 'idioma', 'ingles', 'papel', 'deitado', 'carregando', 'entrada', 'em-pe'].map((n) => de('js', `${n}.js`)), outdir: para('js') });
 await build({ ...comum, entryPoints: ['estilo.css', 'texto.css', 'sem-js.css'].map((f) => de(f)), outdir: para() }); await build({ ...comum, entryPoints: [de('site/site.css')], outfile: para('site.css') }); if (!PORTAL) await writeFile(para('ads.txt'), ADS_TXT);
 
 // o mapa de importação só serve aos módulos soltos: no arquivo único não há o que mapear
