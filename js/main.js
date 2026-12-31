@@ -2475,7 +2475,7 @@ function atualizarCamera(dt) {
   // até a frente da madeira ou, quando fica mais perto, até logo atrás dela
   { const c = oco || naNuvem ? null : calc(cam.dAt, pitch(cam.sobe)), t = c && col.madeira(mira.x, mira.z, c.x, c.y, c.z), k = Math.cos(pitch(cam.sobe)), h = Math.min(dt, 0.05); let quer = 0;
     if (t) { const a = t[0] / k - cam.dAt, b = t[1] / k - cam.dAt, cabe = cam.dAt + a > 2; quer = b < 0.9 && (!cabe || b < -a - ((cam.foge ?? 0) < -0.05 ? 0.6 : 0)) ? b : cabe ? a : 0; }
-    cam.foge ??= 0; cam.fogeV ??= 0; const w = quer ? 11 : 3.2; cam.fogeV += ((quer - cam.foge) * w * w - 2 * w * cam.fogeV) * h; cam.foge += cam.fogeV * h; if (!quer && Math.abs(cam.foge) < 0.002) cam.foge = cam.fogeV = 0; }
+    cam.foge ??= 0; cam.fogeV ??= 0; const w = quer ? 13 : 3.2; cam.fogeQ = quer + ((cam.fogeQ ?? 0) - quer) * Math.exp(-(quer ? 12 : 30) * h); cam.fogeV += ((cam.fogeQ - cam.foge) * w * w - 2 * w * cam.fogeV) * h; cam.foge += cam.fogeV * h; if (!quer && Math.abs(cam.foge) < 0.002) cam.foge = cam.fogeV = cam.fogeQ = 0; }
   const p = calc(cam.dAt + cam.foge, pitch(cam.sobe));
   // o que ficar entre a câmera e o sapo se abre em pontilhado (só enquanto tapa)
   if (!tapado && (livres(p) < N || livres(p, false, _camR.set(sapo.marcha.x, sapo.marcha.y + 0.3, sapo.marcha.z)) < N)) tapado = 1;
