@@ -73,9 +73,11 @@ esta pasta é a do site público.
 
 ## Site em volta do jogo
 
-- `site/paginas.mjs` monta Sobre, História, Personagens, Guia, Novidades e Fale conosco, mais o topo e o rodapé que Termos, Privacidade e Suporte também usam. `site/site.css` é o visual (paleta PICO-8, bordas pretas, sombra dura); `site/img/` são quadros do jogo (320 × 180) e saem em `dist/imagens/`.
+- Quem abre `croacxpress.com.br`, no celular ou no computador, cai em `inicio.html` (`js/entrada.js`); "Jogar agora" (`/#jogar`), a volta do pagamento e quem já está jogando vão direto ao jogo.
+- `site/paginas.mjs` monta Início, Como jogar, História, Personagens, Novidades, Reclamações, Sugestões, Sobre e Fale conosco, mais o topo, o menu (`GRUPOS`: todas as categorias) e o rodapé que Termos, Privacidade e Suporte também usam. `site/wiki.mjs` é a wiki: mudou nome, preço ou frase em `js/`, muda lá (o teste acusa). `site/site.css` é o visual (paleta PICO-8, bordas pretas, sombra dura); `site/img/` são quadros do jogo (320 × 180) e saem em `dist/imagens/`.
 - O jogo continua na raiz (`/`), com o código do AdSense e o `ads.txt` como estavam. O build também escreve `robots.txt` e `sitemap.xml`. Nada disso entra no pacote dos portais.
 - HTML comum, sem script e sem estilo embutido (a CSP bloquearia). Falas e nomes dos moradores vêm do jogo: fala nova entra primeiro em `js/`.
+- As figuras (`retrato-*`, `roupa-*`, `peixe-*`) saem de `tools/sapo/fotos-site.mjs`. Conferir o site: `tools/sapo/testar-site.mjs dist` (5 celulares, 2 computadores, menu, links e dados da wiki) e `tools/sapo/testar-entrada.mjs dist`.
 - Novidade do jogo: um item novo no topo da lista de `novidades` em `site/paginas.mjs`.
 
 ## Revisão automática em cada PR

@@ -1,4 +1,4 @@
-/* O site do CroacXpress (Sobre, História, Personagens, Guia, Novidades, Fale conosco e as páginas legais).
+/* O site do CroacXpress (site/paginas.mjs, site/wiki.mjs e as páginas legais). Celular primeiro: 320 a 480 px em pé; no computador, o menu fica aberto ao lado.
    Só as 16 cores da paleta PICO-8 e o desenho dos painéis do jogo (js/papel.js): contorno preto, fio lilás, fundo azul-noite,
    etiqueta chapada no canto e botões que são blocos de duas faces com xadrez na passagem, como na Loja do Brejo.
    Atrás, a noite da tela de abertura (lua, nuvens, taboas, vaga-lumes e o sapo pulando), por trás dos painéis, que são opacos. */
@@ -8,14 +8,14 @@
 @media (min-width: 46rem) { :root { --u: 3px; } }
 @media (min-width: 80rem) { :root { --u: 4px; } }
 *, *::before, *::after { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; }
+html { -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
 body.site { position: relative; margin: 0; min-height: 100vh; display: flex; flex-direction: column; color: var(--papel); font: 1.0625rem/1.65 var(--texto); background: var(--preto); -webkit-user-select: text; user-select: text; }
 .site a { color: var(--azul); text-underline-offset: .18em; }
 .site a:hover { color: var(--amarelo); }
 .site :focus-visible { outline: 3px solid var(--amarelo); outline-offset: 2px; }
 .pular { position: absolute; left: -999px; top: .5rem; z-index: 5; padding: .6rem 1rem; background: var(--amarelo); color: var(--preto); font-weight: 700; }
 .pular:focus { left: .5rem; }
-.topo, main.miolo, .rodape { position: relative; z-index: 1; }
+main.miolo, .rodape { position: relative; z-index: 1; }
 
 /* ───── o cenário de fundo: a noite da abertura do jogo. Só transform e opacity, nada clicável ───── */
 .cenario { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none;
@@ -53,7 +53,7 @@ body.site { position: relative; margin: 0; min-height: 100vh; display: flex; fle
 /* ───── o cartão do jogo: contorno preto, fio lilás, azul-noite opaco ───── */
 .cartao, main.miolo, .chamada, .correio { border: 3px solid var(--lilas); box-shadow: 0 0 0 3px var(--preto), 7px 7px 0 3px var(--preto); }
 /* a etiqueta chapada colada no canto, como o "LOJA DO BREJO" */
-.selo, .cartao h3 { display: inline-block; margin: 0; padding: .3rem .6rem; background: var(--cor, var(--laranja)); color: var(--noite); font: 800 .8rem/1.3 var(--pixel); text-transform: uppercase; letter-spacing: .05em; }
+.selo, .cartao h3 { display: inline-block; margin: 0; padding: .3rem .6rem; background: var(--cor, var(--laranja)); color: var(--noite); font: 800 .92rem/1.3 var(--pixel); text-transform: uppercase; letter-spacing: .05em; }
 
 /* botões: blocos de duas faces, a de cima na cor e a da frente na sombra, com xadrez na passagem */
 .botao { position: relative; display: inline-flex; align-items: center; justify-content: center; min-height: 46px; padding: .5rem 1.1rem .85rem; background: var(--c); border: 3px solid var(--preto);
@@ -66,38 +66,56 @@ body.site { position: relative; margin: 0; min-height: 100vh; display: flex; fle
 .botao-jogar { --c: var(--verde); --s: var(--mata); }
 .botao-claro { --c: var(--amarelo); --s: var(--laranja); }
 
-/* topo: o logo, o botão de jogar e o menu em prateleiras, como as abas da loja */
-.topo { background: var(--preto); border-bottom: 3px solid var(--lilas); }
-.topo-dentro { max-width: 70rem; margin: 0 auto; padding: .7rem 1rem .9rem; display: flex; flex-wrap: wrap; align-items: center; gap: .7rem 1rem; }
-.marca { display: block; line-height: 0; margin-right: auto; }
-.marca img { width: 9.5rem; height: auto; image-rendering: pixelated; }
-.menu { flex-basis: 100%; }
-.menu ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; }
-.menu li:nth-child(1) { --c: var(--azul); --s: var(--lilas); } .menu li:nth-child(2) { --c: var(--laranja); --s: var(--barro); } .menu li:nth-child(3) { --c: var(--rosa); --s: var(--vermelho); }
-.menu li:nth-child(4) { --c: var(--verde); --s: var(--mata); } .menu li:nth-child(5) { --c: var(--amarelo); --s: var(--laranja); } .menu li:nth-child(6) { --c: var(--lilas); --s: var(--pedra); }
-.menu a { position: relative; display: flex; align-items: center; justify-content: center; min-height: 44px; padding: .35rem .4rem .45rem; text-align: center; background: var(--preto);
-  border-bottom: 3px solid var(--c); color: var(--c); font: 800 .8rem/1.15 var(--pixel); text-transform: uppercase; letter-spacing: .03em; text-decoration: none; }
-.site .menu a:hover { background: var(--noite); color: var(--c); }
-.site .menu a[aria-current=page] { background: var(--c); border: 3px solid var(--preto); box-shadow: inset 0 -6px 0 var(--s); color: var(--noite); padding-bottom: .7rem; }
-.site .menu a[aria-current=page]::after { content: ''; position: absolute; left: 0; right: 0; bottom: 6px; height: 4px; background: repeating-conic-gradient(var(--s) 0 25%, transparent 0 50%) 0 0 / 4px 4px; }
-@media (min-width: 46rem) { .menu { flex-basis: auto; } .menu ul { display: flex; flex-wrap: wrap; gap: .4rem; } .menu a { padding: .35rem .75rem .45rem; } .marca { margin-right: 0; } .topo-dentro { flex-wrap: nowrap; } .topo-dentro .botao-jogar { margin-left: auto; order: 3; } }
-/* celular deitado (a pessoa virou o celular no navegador): topo numa faixa baixa, as 6 categorias numa linha e títulos menores, para sobrar tela para ler */
-@media (orientation: landscape) and (max-height: 500px) { .topo-dentro { flex-wrap: nowrap; padding: .35rem .8rem; gap: .6rem; } .marca { margin-right: 0; } .marca img { width: 6.5rem; } .menu { flex: 1 1 auto; min-width: 0; } .menu ul { display: flex; flex-wrap: nowrap; gap: .3rem; } .menu li { flex: 1 1 auto; } .menu a { min-height: 38px; padding: .2rem .45rem .3rem; font-size: .7rem; white-space: nowrap; } .site .menu a[aria-current=page] { padding-bottom: .45rem; } .topo-dentro .botao-jogar { order: 3; flex: none; min-height: 40px; padding: .35rem .8rem .6rem; white-space: nowrap; } .site h1 { font-size: clamp(1.2rem, 3.6vw, 1.8rem); } main.miolo { margin-top: 1rem; } }
+/* topo: preso no alto da tela, com o logo, o botão de jogar e a gaveta do menu, que tem todas as categorias */
+html { scroll-padding-top: 5.5rem; }
+.topo { position: sticky; top: 0; z-index: 4; background: var(--preto); border-bottom: 3px solid var(--lilas); }
+.topo-dentro { margin: 0 auto; padding: .5rem .7rem .6rem; display: flex; align-items: center; gap: .5rem; }
+.marca { flex: 0 1 auto; min-width: 0; line-height: 0; margin-right: auto; }
+.marca img { width: 7.6rem; max-width: 100%; height: auto; image-rendering: pixelated; }
+.topo .botao { flex: none; padding-left: .7rem; padding-right: .7rem; font-size: .92rem; }
+.topo .botao-jogar span { display: none; white-space: pre; }
+.botao-menu { --c: var(--laranja); --s: var(--barro); color: var(--noite); cursor: pointer; list-style: none; -webkit-user-select: none; user-select: none; }
+.botao-menu::-webkit-details-marker { display: none; }
+.gaveta .aberto, .gaveta[open] .fechado { display: none; } .gaveta[open] .aberto { display: inline; }
+.gaveta .menu { position: absolute; left: 0; right: 0; top: 100%; max-height: calc(100vh - 4.6rem); max-height: calc(100dvh - 4.6rem); overflow-y: auto; overscroll-behavior: contain; padding: .8rem .8rem 1.2rem; background: var(--preto); border-bottom: 3px solid var(--lilas); box-shadow: 0 0 0 100vmax rgba(0, 0, 0, .6); clip-path: inset(0 0 -100vmax 0); }
+.lateral { display: none; }
+/* as prateleiras do menu, como as abas da loja: a categoria aberta fica cheia de cor */
+.prateleira { margin: 0 0 .7rem; } .p1 { --c: var(--verde); --s: var(--mata); } .p2 { --c: var(--amarelo); --s: var(--laranja); } .p3 { --c: var(--rosa); --s: var(--vinho); }
+.prateleira > p { margin: 0 0 .35rem; color: var(--nevoa); font: 800 .8rem/1.3 var(--pixel); text-transform: uppercase; letter-spacing: .06em; }
+.menu ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: .4rem; } .menu > ul { --c: var(--amarelo); --s: var(--laranja); }
+.site .menu li { margin: 0; }
+.menu a { position: relative; display: flex; align-items: center; min-height: 46px; padding: .35rem .6rem; background: var(--noite); border-left: 5px solid var(--c); font: 800 .92rem/1.2 var(--pixel); text-decoration: none; }
+.site .menu a { color: var(--papel); } .site .menu a:hover { background: var(--vinho); color: var(--papel); }
+.site .menu a[aria-current] { background: var(--c); color: var(--noite); box-shadow: inset 0 -5px 0 var(--s); }
+@media (min-width: 30rem) { .topo .botao-jogar span { display: inline; } .marca img { width: 9rem; } .topo-dentro { padding: .55rem 1rem .65rem; } }
+@media (min-width: 46rem) { .gaveta .menu { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 1rem; } .gaveta .p2 ul, .gaveta .p3 ul { grid-template-columns: 1fr; } }
+/* celular deitado (a pessoa virou o celular no navegador): topo numa faixa baixa e a gaveta em três colunas */
+@media (orientation: landscape) and (max-height: 500px) { html { scroll-padding-top: 4rem; } .topo-dentro { padding: .3rem .8rem .35rem; } .marca img { width: 6.2rem; } .topo .botao { min-height: 40px; padding-top: .3rem; padding-bottom: .6rem; } .gaveta .menu { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: .8rem; max-height: calc(100dvh - 3.6rem); padding: .6rem .8rem; } .gaveta .p2 ul, .gaveta .p3 ul { grid-template-columns: 1fr; } .menu a { min-height: 40px; font-size: .85rem; } .site h1 { font-size: clamp(1.2rem, 3.6vw, 1.8rem); } main.miolo { margin-top: 1rem; } }
+/* computador: o menu sai da gaveta e fica aberto na lateral, sempre à vista; o miolo usa o resto da largura */
+@media (min-width: 64rem) and (min-height: 501px) {
+  body.site { display: grid; grid-template-columns: minmax(1.6rem, 1fr) 15rem minmax(0, 84rem) minmax(1.6rem, 1fr); grid-template-rows: auto 1fr auto; column-gap: 1.8rem; }
+  .topo { grid-column: 1 / -1; } .topo-dentro { max-width: 104.6rem; padding: .55rem 1.6rem .65rem; } .gaveta { display: none; } .topo .botao-jogar { padding: .5rem 1.4rem .85rem; }
+  .lateral { display: block; grid-column: 2; grid-row: 2 / 4; position: sticky; z-index: 1; top: 5.4rem; align-self: start; max-height: calc(100vh - 6rem); overflow-y: auto; margin: 1.6rem 0; padding: .9rem; background: var(--noite); border: 3px solid var(--lilas); box-shadow: 0 0 0 3px var(--preto); }
+  .lateral ul { grid-template-columns: 1fr; gap: .25rem; } .lateral a { min-height: 36px; background: var(--preto); font-size: .9rem; } .lateral .prateleira:last-child { margin: 0; }
+  body.site main.miolo { grid-column: 3; grid-row: 2; width: auto; max-width: none; margin: 1.6rem 0 1.8rem; }
+  .rodape { grid-column: 3; grid-row: 3; margin: 0 0 1.6rem; border: 3px solid var(--lilas); box-shadow: 0 0 0 3px var(--preto); } body.site .rodape-dentro { max-width: none; padding: 1.4rem 1.6rem; } body.site .rodape ul { columns: 2; } .rodape-dentro { grid-template-columns: 1.2fr 1.2fr 1.4fr; }
+}
+@media (min-width: 112rem) { body.site { font-size: 1.125rem; } .menu a { font-size: .95rem; } .lateral { grid-column: 2; } body.site { grid-template-columns: minmax(1.6rem, 1fr) 17rem minmax(0, 88rem) minmax(1.6rem, 1fr); } }
 
 /* miolo: o painel grande da página, opaco, com a etiqueta no canto */
-main.miolo { flex: 1; width: calc(100% - 1.6rem); max-width: 68rem; margin: 1.6rem auto 2.6rem; padding: 0 1.1rem 2.4rem; background: var(--noite); }
+main.miolo { flex: 1; width: calc(100% - 1.3rem); max-width: 68rem; margin: 1.1rem auto 2.2rem; padding: 0 .95rem 2rem; background: var(--noite); }
 @media (min-width: 46rem) { main.miolo { width: calc(100% - 4rem); margin: 2.4rem auto 3.4rem; padding: 0 2rem 3rem; } }
 .cabeca { margin: 0 0 1.8rem; }
-.selo { margin: 0 0 1.2rem -1.1rem; }
+.selo { margin: 0 0 1rem -.95rem; }
 @media (min-width: 46rem) { .selo { margin-left: -2rem; } }
 .legal > h1:first-child { margin-top: 1.6rem; }
 .site h1, .site h2, .site h3 { font-family: var(--pixel); text-transform: uppercase; letter-spacing: .03em; line-height: 1.2; }
-.site h1 { margin: 0 0 .8rem; font-size: clamp(1.7rem, 6vw, 2.7rem); color: var(--amarelo); text-shadow: 3px 3px 0 var(--vinho); }
-.site .miolo h2 { margin: 2.4rem 0 .9rem; padding-bottom: .45rem; border-bottom: 3px solid var(--lilas); font-size: clamp(1.2rem, 4vw, 1.55rem); color: var(--laranja); }
+.site h1 { margin: 0 0 .8rem; font-size: clamp(1.45rem, 7vw, 2.6rem); overflow-wrap: break-word; color: var(--amarelo); text-shadow: 3px 3px 0 var(--vinho); }
+.site .miolo h2 { margin: 2rem 0 .9rem; padding-bottom: .45rem; border-bottom: 3px solid var(--lilas); font-size: clamp(1.2rem, 4vw, 1.55rem); color: var(--laranja); }
 .site p, .site ul, .site ol { margin: 0 0 1rem; }
 .site li { margin-bottom: .4rem; }
 .lide { max-width: 44rem; font-size: 1.15rem; color: var(--pele); }
-.texto { max-width: 46rem; }
+.texto { max-width: 46rem; } .cabeca.texto { max-width: none; } .cabeca > p:not(.selo), .cabeca > ul, .cabeca > ol, .cabeca > .quadro, .cabeca > .correio, .cabeca > .controles { max-width: 46rem; }
 .site strong { color: var(--papel); }
 .texto ul li { padding-bottom: .4rem; border-bottom: 2px dotted var(--pedra); }
 
@@ -108,23 +126,57 @@ main.miolo { flex: 1; width: calc(100% - 1.6rem); max-width: 68rem; margin: 1.6r
 .destaque .quadro img { aspect-ratio: auto; }
 
 /* cartões: cada um é um quadro da loja, com o nome na etiqueta do canto */
-.grade { display: grid; gap: 1.6rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); margin: 0 0 1.4rem; padding: 0 .5rem .5rem 0; }
+.grade { display: grid; gap: 1.6rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); margin: 0 0 1.4rem; padding: 0 .5rem .5rem 0; }
 .cartao { position: relative; display: flex; flex-direction: column; padding: 0 1rem .5rem; background: var(--noite); }
-.cartao h3 { order: -1; align-self: flex-start; margin: 0 0 1rem -1rem; font-size: .82rem; }
+.cartao h3 { order: -1; align-self: flex-start; margin: 0 0 1rem -1rem; font-size: .95rem; }
 .cartao > .quadro { margin: 0 0 1rem; }
 .cartao .quadro img { outline-width: 0; }
 .cartao p { font-size: 1rem; }
-.cor-verde { --cor: var(--verde); } .cor-azul { --cor: var(--azul); } .cor-lilas { --cor: var(--lilas); } .cor-laranja { --cor: var(--laranja); } .cor-rosa { --cor: var(--rosa); } .cor-amarelo { --cor: var(--amarelo); } .cor-vermelho { --cor: var(--vermelho); }
+.cor-verde { --cor: var(--verde); } .cor-azul { --cor: var(--azul); } .cor-lilas { --cor: var(--nevoa); } .cor-laranja { --cor: var(--laranja); } .cor-rosa { --cor: var(--rosa); } .cor-amarelo { --cor: var(--amarelo); } .cor-vermelho { --cor: var(--vermelho); }
 .numero { display: inline-block; min-width: 1.7rem; margin-right: .45rem; padding: 0 .3rem; background: var(--noite); color: var(--cor, var(--laranja)); text-align: center; }
 /* o preço da loja vira a etiqueta de acesso: GRÁTIS ou PASSE COMPLETO */
-.etiqueta { display: inline-block; margin: 0 0 .7rem; padding: .15rem .55rem; background: var(--preto); border-bottom: 3px solid var(--cor, var(--laranja)); color: var(--cor, var(--laranja)); font: 800 .75rem/1.4 var(--pixel); text-transform: uppercase; }
+.etiqueta { display: inline-block; margin: 0 0 .7rem; padding: .15rem .55rem; background: var(--preto); border-bottom: 3px solid var(--cor, var(--laranja)); color: var(--cor, var(--laranja)); font: 800 .9rem/1.4 var(--pixel); text-transform: uppercase; }
 /* o balão de fala do jogo */
-.fala { margin: 0 0 .9rem; padding: .7rem .8rem; background: var(--papel); color: var(--noite); border: 3px solid var(--preto); font: 700 .86rem/1.45 var(--pixel); text-transform: uppercase; }
-.fala cite { display: block; margin-bottom: .25rem; color: var(--vinho); font-style: normal; font-size: .76rem; }
+.fala { margin: 0 0 .9rem; padding: .7rem .8rem; background: var(--papel); color: var(--noite); border: 3px solid var(--preto); font: 700 .95rem/1.45 var(--pixel); text-transform: uppercase; }
+.fala cite { display: block; margin-bottom: .25rem; color: var(--vinho); font-style: normal; font-size: .9rem; }
 
 /* duas colunas: imagem e texto */
 .lado { display: grid; gap: 1.6rem; align-items: center; margin: 0 0 1.4rem; }
 @media (min-width: 52rem) { .lado { grid-template-columns: 1.1fr 1fr; } .lado.inverte > :first-child { order: 2; } }
+
+.topo-alinhado { align-items: start; }
+.abre .quadro { margin: 0; } .site .abre .botoes { margin: 0 0 1.2rem; } .grande { min-height: 56px; font-size: 1.15rem; }
+.pontos { list-style: none; padding: 0; } .pontos li::before { content: ''; display: inline-block; width: .6em; height: .6em; margin-right: .6em; background: var(--verde); box-shadow: 2px 2px 0 var(--mata); }
+
+/* figuras soltas do jogo (moradores, roupas, peixes): fundo transparente, pixel grande */
+.figura { display: block; width: 9rem; max-width: 100%; height: auto; margin: 0 auto .6rem; image-rendering: pixelated; }
+.com-retrato .figura, .atalho .figura { width: 100%; height: 9.5rem; object-fit: contain; background: var(--lilas); border-bottom: 3px solid var(--cor, var(--laranja)); }
+.com-retrato .figura { width: calc(100% + 2rem); max-width: none; margin: -1rem -1rem .9rem; padding: .5rem 0; }
+.com-retrato h3 { position: relative; z-index: 1; margin-bottom: 1rem; }
+/* cartão que é um link inteiro */
+.miudos { grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); }
+.site a.atalho { padding: 0 0 .7rem; color: var(--papel); text-decoration: none; } .site a.atalho:hover { border-color: var(--amarelo); color: var(--papel); }
+.atalho .nome { padding: .45rem .7rem; background: var(--cor, var(--laranja)); color: var(--noite); font: 800 1rem/1.25 var(--pixel); text-transform: uppercase; } .atalho .conta { padding: 0 .8rem; }
+.miudos > :nth-child(4n+2):not([class*=cor-]) { --cor: var(--azul); } .miudos > :nth-child(4n+3):not([class*=cor-]) { --cor: var(--rosa); } .miudos > :nth-child(4n):not([class*=cor-]) { --cor: var(--verde); }
+@media (max-width: 29.99rem) { .miudos { gap: 1rem; } .miudos .atalho { display: grid; grid-template-columns: 6.6rem 1fr; align-items: center; padding: 0; } .miudos .atalho .nome { grid-column: 1 / -1; } .miudos .atalho .figura { height: 6.2rem; margin: 0; border: 0; padding: .3rem; } .miudos .atalho .conta { padding: .6rem .7rem; } }
+/* vitrine: as roupas lado a lado */
+.vitrine { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(8.2rem, 1fr)); gap: .8rem; padding: 0; }
+.site .vitrine li { margin: 0; padding: .5rem .5rem .7rem; background: var(--preto); border: 3px solid var(--preto); border-bottom-color: var(--cor); text-align: center; line-height: 1.35; } .vitrine .figura { width: calc(100% + 1rem); max-width: none; height: 8.4rem; object-fit: contain; margin: -.5rem -.5rem .6rem; padding: .3rem 0; background: var(--lilas); } .vitrine strong { display: block; } .vitrine span { display: block; margin-top: .3rem; color: var(--nevoa); font-size: .95rem; }
+@media (min-width: 46rem) { .vitrine { grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: 1rem; } }
+/* fichas: nome e uma linha de explicação */
+.fichas { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); gap: .7rem; padding: 0; }
+.site .fichas li { margin: 0; padding: .6rem .8rem; background: var(--preto); border-left: 5px solid var(--cor, var(--verde)); } .fichas strong { display: block; color: var(--cor, var(--verde)); } .so-nome { grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr)); }
+.peixes .figura { width: 100%; height: 8rem; object-fit: contain; } .fatos .etiqueta { margin: 0 .3rem 0 0; }
+dl { margin: 0 0 .9rem; } dt { color: var(--cor); font: 800 .9rem/1.4 var(--pixel); text-transform: uppercase; } dd { margin: 0 0 .5rem; }
+/* a trilha da wiki e o índice das páginas de texto */
+.trilha { display: flex; flex-wrap: wrap; gap: .4rem; margin: 0 0 1.2rem; } .trilha a, .trilha span { display: inline-flex; align-items: center; min-height: 44px; padding: .2rem .7rem; background: var(--preto); border-bottom: 3px solid var(--lilas); font-weight: 700; } .trilha span { background: var(--verde); border-color: var(--mata); color: var(--noite); }
+.indice { margin: 0 0 1.6rem; padding: .7rem 1rem; background: var(--preto); border-left: 5px solid var(--laranja); } .site .indice ul { margin: 0; padding: 0; list-style: none; } .site .indice li { margin: 0; } .indice a { display: flex; align-items: center; min-height: 44px; } @media (min-width: 46rem) { .indice ul { columns: 2; } .indice a { min-height: 34px; } }
+/* os capítulos na página inicial */
+.tira { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 9rem), 1fr)); gap: .8rem; padding: 0; } .site .tira li { margin: 0; } .site .tira a { display: block; height: 100%; padding-bottom: .5rem; background: var(--preto); color: var(--papel); text-decoration: none; line-height: 1.3; } .tira a:hover { outline: 3px solid var(--amarelo); } .tira img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; image-rendering: pixelated; margin-bottom: .5rem; } .tira strong, .tira span { display: block; padding: 0 .6rem; } .tira span { color: var(--amarelo); }
+@media (min-width: 64rem) { .tira { grid-template-columns: repeat(3, 1fr); } } @media (min-width: 112rem) { .tira { grid-template-columns: repeat(6, 1fr); } }
+/* reclamações e sugestões */
+.passos li { padding: .2rem 0; } .aviso { padding: .8rem 1rem; background: var(--vinho); border-left: 5px solid var(--rosa); }
+.controles small { display: block; font-size: .92rem; color: var(--nevoa); font-weight: 400; }
 
 /* chamada para jogar: o quadro de compra da loja, sem preço */
 .chamada { margin: 2.8rem .5rem 0 0; padding: 0 1.2rem 1.3rem; background: var(--vinho); }
@@ -135,19 +187,19 @@ main.miolo { flex: 1; width: calc(100% - 1.6rem); max-width: 68rem; margin: 1.6r
 /* tabela de controles: a lista da loja, com o pontilhado entre as linhas */
 .controles { width: 100%; border-collapse: collapse; margin: 0 0 1.2rem; background: var(--noite); border: 3px solid var(--lilas); box-shadow: 0 0 0 3px var(--preto); font-size: .98rem; }
 .controles th, .controles td { padding: .65rem .7rem; text-align: left; vertical-align: top; border-bottom: 2px dotted var(--pedra); }
-.controles thead th { background: var(--preto); color: var(--amarelo); border-bottom: 3px solid var(--lilas); font: 800 .82rem/1.3 var(--pixel); text-transform: uppercase; }
+.controles thead th { background: var(--preto); color: var(--amarelo); border-bottom: 3px solid var(--lilas); font: 800 .9rem/1.3 var(--pixel); text-transform: uppercase; }
 .controles tbody th { color: var(--laranja); font-weight: 700; }
-kbd { display: inline-block; min-width: 1.6em; padding: 0 .35em; background: var(--papel); color: var(--preto); border: 2px solid var(--preto); border-bottom-width: 4px; font: 700 .82rem/1.5 var(--pixel); text-align: center; }
+kbd { display: inline-block; min-width: 1.6em; padding: 0 .35em; background: var(--papel); color: var(--preto); border: 2px solid var(--preto); border-bottom-width: 4px; font: 700 .95rem/1.5 var(--pixel); text-align: center; }
 
 /* diário de novidades */
 .diario { list-style: none; padding: 0; }
 .diario > li { margin: 0 0 1.6rem; }
-.diario time { display: inline-block; margin-bottom: .6rem; padding: .1rem .5rem; background: var(--preto); border-bottom: 3px solid var(--amarelo); color: var(--amarelo); font: 800 .8rem/1.5 var(--pixel); text-transform: uppercase; }
+.diario time { display: inline-block; margin-bottom: .6rem; padding: .1rem .5rem; background: var(--preto); border-bottom: 3px solid var(--amarelo); color: var(--amarelo); font: 800 .9rem/1.5 var(--pixel); text-transform: uppercase; }
 
 /* contato: a carta, em papel */
 .correio { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1rem; margin: 0 .5rem 1.6rem 0; padding: 1.1rem; background: var(--papel); color: var(--noite); }
 .correio strong { color: var(--vinho); font: 800 1rem/1.3 var(--pixel); text-transform: uppercase; }
-.site .correio a.endereco { color: var(--noite); font: 700 clamp(1rem, 4.6vw, 1.25rem)/1.3 var(--pixel); word-break: break-all; }
+.site .correio a.endereco { color: var(--noite); font: 700 clamp(.9rem, 4vw, 1.25rem)/1.3 var(--pixel); overflow-wrap: anywhere; }
 
 /* espaços de anúncio: separados do texto, sem cor forte, sem animação e sem nada apontando para eles (política do AdSense).
    O rótulo é "Anúncios", um dos dois que o Google aceita. Espaço que o Google deixou vazio some */
@@ -158,16 +210,16 @@ kbd { display: inline-block; min-width: 1.6em; padding: 0 .35em; background: var
 .anuncio-teste { display: flex; align-items: center; justify-content: center; min-height: 100px; border: 1px dashed var(--pedra); color: var(--nevoa); font-size: .85rem; }
 
 /* rodapé */
-.rodape { background: var(--preto); border-top: 3px solid var(--lilas); color: var(--nevoa); font-size: .92rem; }
+.rodape { background: var(--preto); border-top: 3px solid var(--lilas); color: var(--nevoa); font-size: 1rem; }
 .rodape-dentro { max-width: 68rem; margin: 0 auto; padding: 1.6rem 1rem 2rem; display: grid; gap: 1.2rem; }
 @media (min-width: 46rem) { .rodape-dentro { grid-template-columns: 1.3fr 1fr 1fr; } }
 .rodape h2 { margin: 0 0 .5rem; font-size: .9rem; color: var(--amarelo); }
 .rodape ul { list-style: none; margin: 0; padding: 0; }
 .rodape li { margin: 0; }
-.rodape a { display: inline-block; padding: .3rem 0; }
+.rodape a { display: inline-block; padding: .55rem 0; }
 .rodape p { margin: 0 0 .5rem; }
 
 /* páginas legais dentro do site: o texto do jogo, em largura de leitura */
-.legal > * { max-width: 46rem; }
+.legal > *, .legal section > * { max-width: 50rem; } .legal section[lang=en] { max-width: none; }
 .legal section[lang=en] { margin-top: 2.6rem; padding-top: 1.6rem; border-top: 3px solid var(--lilas); }
 .legal h1 + p { color: var(--nevoa); }

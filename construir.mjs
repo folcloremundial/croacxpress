@@ -54,7 +54,10 @@ globalThis.__VENDEDOR__ = VENDEDOR; globalThis.__ADSENSE__ = ADSENSE; globalThis
 // o CPF de uma pessoa não vai para página que o buscador indexa: fica nos Termos dentro do jogo
 const semCpf = (s, en) => s.replace(/(?:CPF[^\d.]{0,12})?(?<!\d)\d{3}\.?\d{3}\.?\d{3}-?\d{2}(?!\d)/gi, en ? 'CPF (Brazilian tax number): shown in the Terms inside the game' : 'CPF: informado nos Termos dentro do jogo');
 const seguro = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]), LIGA = /(adssettings\.google\.com|policies\.google\.com\/technologies\/partner-sites)/g, corpo = (s, en) => seguro(semCpf(s, en)).replaceAll(CONTATO, `<a href="mailto:${CONTATO}">${CONTATO}</a>`).replace(LIGA, '<a href="https://$1" rel="noopener">$1</a>');
-const partes = (d, en) => d.partes.map(([t, c]) => `      <h2>${seguro(t)}</h2>\n      <p>${corpo(c, en)}</p>`).join('\n'), EN = { ...textosEmIngles({ VENDEDOR: QUEM, CONTATO, ANUNCIO: CLIENTE ? ADSENSE : null }), suporte: SUPORTE(CONTATO).en }, PT = { ...TEXTOS, suporte: SUPORTE(CONTATO).pt };
+// cada parte tem um endereço (suporte.html#compras) e o alto da página, um índice com todas
+const ANCORA = { 'O meu progresso sumiu': 'progresso', 'Comprei e não apareceu': 'compras' }, ancora = (t) => ANCORA[t] ?? t.normalize('NFD').replace(/[^\w ]/g, '').trim().toLowerCase().replace(/ +/g, '-');
+const indice = (d, nome, en) => `    <nav class="indice" aria-label="${nome}"><ul>${d.partes.map(([t]) => `<li><a href="#${en ? 'en-' : ''}${ancora(t)}">${seguro(t)}</a></li>`).join('')}</ul></nav>`;
+const partes = (d, en) => d.partes.map(([t, c]) => `      <h2 id="${en ? 'en-' : ''}${ancora(t)}">${seguro(t)}</h2>\n      <p>${corpo(c, en)}</p>`).join('\n'), EN = { ...textosEmIngles({ VENDEDOR: QUEM, CONTATO, ANUNCIO: CLIENTE ? ADSENSE : null }), suporte: SUPORTE(CONTATO).en }, PT = { ...TEXTOS, suporte: SUPORTE(CONTATO).pt };
 for (const [k, resumo] of [['termos', 'Regras de uso, compras, reembolso e responsável pelo jogo CroacXpress.'], ['privacidade', 'Quais dados o CroacXpress usa, os cookies do Google AdSense e como pedir a exclusão.'], ['suporte', 'Ajuda do CroacXpress: progresso, compras, lentidão e contato.']]) await writeFile(para(`${k}.html`), `<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -72,10 +75,12 @@ for (const [k, resumo] of [['termos', 'Regras de uso, compras, reembolso e respo
   <main id="conteudo" class="miolo legal">
     <h1>${seguro(PT[k].titulo)}</h1>
     <p>Atualizado em ${DATA}. <a href="#en" lang="en">Read in English</a>.</p>
-${partes(PT[k])}
+${indice(PT[k], 'Nesta página')}
+${k === 'suporte' && !PORTAL ? '    <p>Quer reclamar ou dar uma ideia? Vá direto para <a href="reclamacoes.html">Reclamações</a> ou <a href="sugestoes.html">Sugestões</a>.</p>\n' : ''}${partes(PT[k])}
     <section lang="en" id="en">
       <h1>${seguro(EN[k].titulo)}</h1>
       <p>Updated on ${DATA_EN}.</p>
+${indice(EN[k], 'On this page', true)}
 ${partes(EN[k], true)}
     </section>
   </main>
@@ -84,7 +89,7 @@ ${partes(EN[k], true)}
 </html>
 `);
 
-// o site em volta do jogo: Sobre, História, Personagens, Guia, Novidades e Fale conosco, os quadros do jogo, robots.txt e sitemap.xml (site/paginas.mjs). Fora do pacote dos portais
+// o site em volta do jogo: Início, Como jogar, História, Personagens, Wiki, Novidades, Reclamações, Sugestões, Sobre e Fale conosco, os quadros do jogo, robots.txt e sitemap.xml (site/paginas.mjs). Fora do pacote dos portais
 if (!PORTAL) await montarSite({ de, para, contato: CONTATO, anuncio: { client: CLIENTE, slot: CLIENTE ? SLOT_SITE : '', teste: APP_TESTE } });
 
 // só vai o arquivo que o jogo pronto usa
