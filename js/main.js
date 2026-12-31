@@ -358,6 +358,8 @@ const voltou = carregar(); aplicarMelhorias();
 Object.defineProperty(est, 'fullGameUnlocked', { enumerable: true, configurable: false, get: () => passe.completo(), set: (v) => { if (v && !passe.completo()) guarda?.travar('passe'); } });
 /** os capítulos 3 a 6 pedem o passe: true = pode entrar; senão abre a tela dele. Os passeios do app de teste ficam de fora */
 function podeEntrar() { if (est.fullGameUnlocked || est.teste) return true; mostrarPasse(); return false; }
+/** o passe acabou de chegar por outra tela (loja ou nuvem): vai para o save e os capítulos ficam guardados para jogar sem internet */
+function passeChegou() { if (voltou || est.jaComecou) salvar(); capitulosOffline?.(); }
 async function mostrarPasse(modo = 'oferta', aviso = '') {
   if (portal) return irAoSite();
   if (telaDoPasse || guarda?.travado) return null; telaDoPasse = { aberta: true }; soltarNota(true); sapo.carga = null; salvar(); if (modo === 'oferta') metrica.marcar('viu_passe');
@@ -378,7 +380,7 @@ async function mostrarNuvem() {
   if (telaDoPasse || guarda?.travado) return null; telaDoPasse = { aberta: true }; soltarNota(true); sapo.carga = null; if (voltou || est.jaComecou) salvar();
   const fecha = () => { telaDoPasse = null; ultimo = performance.now(); acum = 0; controle.toques.length = 0; if (est.menu) est.menu = montarMenu(est.menu.nome); };
   try { const [m, n] = await Promise.all([import('../src/nuvem/telaNuvem.js'), import('../src/nuvem/nuvem.js')]);
-    telaDoPasse = m.abrirTelaNuvem({ nuvem: n.criarNuvem(), tela, som, sugestao: passe.emailSalvo(), lerSalvo: () => ler().dados, aoFechar: fecha, restaurar: (d) => { apagando = true; if (!guardar({ ...d, moedasP: Math.max(d.moedasP ?? 0, est.moedasP ?? 0), passe: passe.dados() })) { apagando = false; return false; } setTimeout(() => location.reload(), 60); return true; } }); }
+    telaDoPasse = m.abrirTelaNuvem({ nuvem: n.criarNuvem(), tela, som, sugestao: passe.emailSalvo(), lerSalvo: () => ler().dados, aoConfirmar: async (e) => { const veio = await passe.presente(e); if (veio) passeChegou(); return veio; }, aoFechar: fecha, restaurar: (d) => { apagando = true; if (!guardar({ ...d, moedasP: Math.max(d.moedasP ?? 0, est.moedasP ?? 0), passe: passe.dados() })) { apagando = false; return false; } setTimeout(() => location.reload(), 60); return true; } }); }
   catch { fecha(); avisar('NÃO CONSEGUI ABRIR A NUVEM', 3); }
   return telaDoPasse;
 }
@@ -398,7 +400,7 @@ async function mostrarPagar(modo, produto = null) {
   if (portal) return irAoSite();
   if (telaDoPasse || guarda?.travado) return null; telaDoPasse = { aberta: true }; soltarNota(true); sapo.carga = null; if (voltou || est.jaComecou) salvar();
   const fecha = () => { telaDoPasse = null; ultimo = performance.now(); acum = 0; controle.toques.length = 0; acertarLoja(); if (est.menu) est.menu = montarMenu(est.menu.nome); };
-  const porEmail = async (e, c) => { const tinha = passe.completo(), v = tinha ? 'pago' : await passe.porEmail(e, c).catch(() => 'rede'), f = await recibos.porEmail(e, c).catch((x) => { if (v !== 'pago' || ['pede_codigo', 'codigo', 'vencido', 'calma'].includes(x.message)) throw x; return {}; }); passe.lembrar(e); const l = [...(v === 'pago' ? [tinha ? 'O PASSE COMPLETO JÁ ESTÁ NESTE APARELHO.' : 'O PASSE COMPLETO VOLTOU!'] : []), ...frasesDaLoja(f)]; if (!l.length) throw new Error(f.motivo ?? 'nao_achei'); return l; };
+  const porEmail = async (e, c) => { const tinha = passe.completo(), v = tinha ? 'pago' : await passe.porEmail(e, c).catch((x) => x.message), f = await recibos.porEmail(e, c).catch((x) => { if (v !== 'pago' || (tinha && ['pede_codigo', 'codigo', 'vencido', 'calma'].includes(x.message))) throw x; return {}; }); passe.lembrar(e); if (v === 'pago' && !tinha) passeChegou(); const l = [...(v === 'pago' ? [tinha ? 'O PASSE COMPLETO JÁ ESTÁ NESTE APARELHO.' : 'O PASSE COMPLETO VOLTOU!'] : []), ...frasesDaLoja(f)]; if (!l.length) throw new Error(f.motivo ?? v); return l; };
   try { const m = await import('../src/loja/telaPagar.js'); telaDoPasse = m.abrirTelaPagar({ recibos, tela, som, sugestao: passe.emailSalvo(), produto, aoReceber: frasesDaLoja, porEmail, pedirCodigo: passe.pedirCodigo, antesDeSair: () => { if (voltou || est.jaComecou) salvar(); }, aoFechar: fecha }, modo); }
   catch { fecha(); avisar('NÃO CONSEGUI ABRIR A TELA DE PAGAMENTO', 3); }
   return telaDoPasse;

@@ -21,10 +21,11 @@ function carimbar(loja, compra, aparelho, v = 'P2', p = PASSE, mais = {}) {
 export const recibo = (loja, compra, aparelho, produto, mais) => carimbar(loja, compra, aparelho, 'L1', produto, mais);
 /** só o código da compra escrito no selo: ele nunca vale como prova, a loja é consultada de novo toda vez */
 export function compraDoSelo(token) { try { const [v, d, m, ...mais] = token.split('.'); if (!/^(P[12]|L1)$/.test(v) || !m || mais.length || token.length > 1200) return null; const o = JSON.parse(Buffer.from(d, 'base64url')); return o.s ?? o.o ?? null; } catch { return null; } }
-/** a resposta final das duas lojas para o passe: r já conferido na API oficial */
+/** a resposta final das duas lojas para o passe: r já conferido na API oficial. O limite de aparelhos é de compra: o presente (VIP) não tem, porque só o
+ *  dono do e-mail recebe o código, e o navegador, o app instalado e cada limpeza de dados contam como aparelhos diferentes */
 export async function decidir(loja, r, aparelho) {
   if (r.produto && r.produto !== PASSE) return responder({ pago: false, motivo: 'nao_achei' });   // compra da loja não abre capítulo
   r = await aoConferir(loja, r); if (r.como !== 'pago') return responder({ pago: false, motivo: r.como ?? 'nao_achei' });
-  if (!(await cabeAparelho(loja, r.id, aparelho))) return responder({ pago: false, motivo: 'limite' });
+  if (loja !== 'vip' && !(await cabeAparelho(loja, r.id, aparelho))) return responder({ pago: false, motivo: 'limite' });
   const token = carimbar(loja, r.id, aparelho); await registrarCompra(loja, r.id, 'pago'); return responder({ pago: true, fullGameUnlocked: true, token });
 }
