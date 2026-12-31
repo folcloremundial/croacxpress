@@ -55,7 +55,7 @@ import { criarTrava, telaTrava, pacotePara, preco, PACOTES, ESPECIAIS, DIRETO } 
 import { FANTASIAS } from './fantasias.js';
 import { criarRecibos } from '../src/loja/recibos.js';
 import { criarAnuncios } from '../src/anuncios/adManager.js';
-import { MOEDAS_DO_PASSE, SEM_ANUNCIOS, PASSE_LOJA } from '../src/config/loja.js';
+import { MOEDAS_DO_PASSE, PASSE_MOEDAS, SEM_ANUNCIOS, PASSE_LOJA } from '../src/config/loja.js';
 import { saldo, pagar, temCasa, restam, usarRemessa, carregarEconomia, salvarEconomia, vestirCompras, somarPacote, SKINS, DE_MISSAO } from './economia.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { materialSapo } from './material.js';
@@ -388,7 +388,7 @@ function acertarLoja() {
   if (est.teste || guarda?.travado || !recibos) return; const antes = est.fantasia, saem = vestirCompras(est, recibos.roupas()); if (saem.includes(antes)) divertido.vestir(null);
   if (est.jaComecou) { const n = recibos.tirarSobra(); if (n) { somarPacote(est, n); salvar(); } } if (est.painel?.loja) refazerPainel();
 }
-const nomeDaCompra = (p) => FANTASIAS[p.slice(5)]?.nome ?? [...PACOTES, ...ESPECIAIS].find((q) => q.id === p)?.nome ?? 'A COMPRA';
+const nomeDaCompra = (p) => FANTASIAS[p.slice(5)]?.nome ?? [...PACOTES, ...ESPECIAIS].find((q) => q.id === (p === PASSE_MOEDAS ? PASSE_LOJA : p))?.nome ?? 'A COMPRA';
 /** o que a pessoa lê quando a compra chega */
 function frasesDaLoja(f) {
   acertarLoja(); const l = []; if (f.moedas) l.push(est.jaComecou || voltou ? `+${f.moedas} MOEDAS NA SUA CARTEIRA!` : `+${f.moedas} MOEDAS: ELAS CHEGAM QUANDO VOCÊ COMEÇAR A JOGAR.`); for (const r of f.roupas ?? []) l.push(`${FANTASIAS[r]?.nome ?? 'ROUPA'} É SUA! ESTÁ NO GUARDA-ROUPA.`);
@@ -2349,7 +2349,7 @@ function passo(dt) {
     if (agora >= texto.length) { est.falaLida = (est.falaLida ?? 0) + dt; if (est.falaLida > (2.4 + texto.length * 0.05) * [1.4, 1, 0.8][opc.texto]) { est.falas.shift(); est.falaT = 0; est.falaTexto = ''; est.falaLida = 0; } }
     else est.falaLida = 0;
   }
-  if (est.avisoT > 0) { est.avisoT -= dt; if (est.avisoT <= 0) est.aviso = null; }
+  if (est.avisoT > 0 && !est.titulo) { est.avisoT -= dt; if (est.avisoT <= 0) est.aviso = null; }
   part.atualizar(dt); if (est.titulo) autorizarTeleporte(); vigia.passo(dt);   // por último: o sapo já está onde este passo o deixou
 }
 
