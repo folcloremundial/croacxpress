@@ -30,7 +30,23 @@ export function criarCartoes(tela, { simbolo, icone, circulo }) {
     return yb + R(12 * L.E);
   }
   const ICO = { opcoes: 'ajuste', creditos: 'coracao', novo: 'carta', pantano: 'lua', jogar: 'jogar', continuar: 'carta', como: 'ajuda', melhorias: 'subir', segredos: 'chave', segredosSerra: 'chave', placarSerra: 'trofeu', rotaMoinho: 'lugar', copaAlta: 'lugar', acimaNeblina: 'lugar', trofeus: 'trofeu', sacos: 'carta', brincadeiras: 'estrela', treino: 'seta', pularTreino: 'avanca', mudo: 'som', inicio: 'casa', voltar: 'volta', apagar: 'fechar', pantanoDeNovo: 'seta', lugares: 'lugar', subirSerra: 'serra', passe: 'estrela', serraVale: 'casa', pontos: 'avanca', 'tela:graficos': 'quadro', 'tela:som': 'som', 'tela:jogabilidade': 'controle', 'tela:camera': 'camera', nuvem: 'carta', idioma: 'globo', responsaveis: 'escudo', 'ler:privacidade': 'escudo', 'ler:termos': 'papel', loja: 'loja' };
+  // teclado: o que está escolhido fica com uma moldura branca. Só aparece para quem usou uma tecla; no toque o menu é o de sempre
+  C.foco = null;
+  const escolhido = (m) => { const F = C.foco; return F && F.nome === m?.nome ? itens.findIndex((r) => r.i === F.i && r.parte === F.parte) : -1; };
   C.menu = (est) => {
+    menu(est); const r = itens[escolhido(est.menu)]; if (!r) return; const x = R(r.x) - 2, y = R(r.y) - 2, w = R(r.w) + 4, h = R(r.h) + 4;
+    for (const [d, c] of [[1, 0], [0, 7]]) { ret(x - d, y - d, w + d * 2, 1, c); ret(x - d, y + h - 1 + d, w + d * 2, 1, c); ret(x - d, y - d, 1, h + d * 2, c); ret(x + w - 1 + d, y - d, 1, h + d * 2, c); }
+  };
+  /** anda a moldura para o botão mais perto naquela direção (dx, dy: -1, 0 ou 1). A primeira tecla só mostra onde ela está */
+  C.andar = (m, dx, dy) => {
+    if (!itens.length) return; const de = itens[escolhido(m)], poe = (r) => { C.foco = { nome: m.nome, i: r.i, parte: r.parte }; };
+    if (!de) { poe(itens.find((r) => r.i === m.sel) ?? itens[0]); return; }
+    const c = (r) => [r.x + r.w / 2, r.y + r.h / 2], [x0, y0] = c(de); let melhor = null, nota = Infinity;
+    for (const r of itens) { if (r === de) continue; const [x, y] = c(r), f = (x - x0) * dx + (y - y0) * dy, l = Math.abs(dx ? y - y0 : x - x0); if (f < 4 || (dx && l > f)) continue; const n = f + l * (dx ? 3 : 0.4); if (n < nota) { nota = n; melhor = r; } }
+    if (melhor) poe(melhor);
+  };
+  C.escolhido = (m) => { const r = itens[escolhido(m)]; return r ? { i: r.i, parte: r.parte, lado: 0, comLados: r.vx !== undefined } : null; };
+  const menu = (est) => {
     const W = tela.larg, H = tela.alt, m = est.menu ?? { titulo: '', itens: [] }, t = est.tMenu ?? 0, idade = (est.agora ?? 0) - (m.t0 ?? 0), M = tela.margem ?? M0;
     itens = [];
     if (est.inicio && !m.titulo) {

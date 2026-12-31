@@ -45,7 +45,7 @@ export function criarControle(tela) {
   window.addEventListener('pointerup', soltar); window.addEventListener('pointercancel', soltar);
   for (const ev of ['touchstart', 'touchmove', 'touchend', 'gesturestart', 'gesturechange', 'dblclick', 'contextmenu', 'selectstart']) document.addEventListener(ev, bloquear, { passive: false });
   const MAPA = { ArrowLeft: 'e', KeyA: 'e', ArrowRight: 'd', KeyD: 'd', ArrowUp: 'c', KeyW: 'c', ArrowDown: 'b', KeyS: 'b', Space: 'pulo', KeyC: 'canto', KeyF: 'lingua', KeyV: 'carta', KeyQ: 'ge', KeyE: 'gd' };
-  window.addEventListener('keydown', (e) => { const k = MAPA[e.code]; if (k) { if (!c.teclas.has(k)) c.toques.push({ tecla: k }); c.teclas.add(k); e.preventDefault(); } });
+  window.addEventListener('keydown', (e) => { if (e.ctrlKey || e.metaKey || e.altKey) return; const k = MAPA[e.code]; if (k) { if (!c.teclas.has(k)) c.toques.push({ tecla: k }); c.teclas.add(k); e.preventDefault(); } });
   window.addEventListener('keyup', (e) => { const k = MAPA[e.code]; if (k) { c.teclas.delete(k); c.toques.push({ tecla: k, solta: true }); } });
   window.addEventListener('blur', () => { c.teclas.clear(); c.j = null; c.cam = null; for (const f of c.presos.values()) f(true); c.presos.clear(); });
   /** direção na tela (x direita, y para cima = frente) e força 0–1 */

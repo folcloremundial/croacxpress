@@ -449,6 +449,10 @@ function falar(linhas) {
   est.falas.push(...linhas); if (est.falas.length === linhas.length) est.falaT = 0; }
 function avisar(s, t = 2.2) { est.aviso = s; est.avisoT = t; }
 
+function passarFala() {
+  const linha = est.falas[0], m = linha.match(/^([^:]{3,20}):\s*(.*)$/), texto = tr(m ? m[2] : linha);
+  if (est.falaTexto.length < texto.length) est.falaT += 99; else { est.falas.shift(); est.falaT = 0; est.falaTexto = ''; }
+}
 // botões da tela
 controle.reservar((p) => {
   if (est.trans) return true;
@@ -478,9 +482,7 @@ controle.reservar((p) => {
   // a fala só passa tocando na própria caixa de fala: o primeiro toque mostra o texto todo, o segundo vai para a próxima
   const cf = ui.caixaFala();
   if (est.falas.length && cf && p.x >= cf.x && p.x <= cf.x + cf.w && p.y >= cf.y - 12 && p.y <= cf.y + cf.h + 8) {
-    const linha = est.falas[0], m = linha.match(/^([^:]{3,20}):\s*(.*)$/), texto = tr(m ? m[2] : linha);
-    if (est.falaTexto.length < texto.length) est.falaT += 99; else { est.falas.shift(); est.falaT = 0; est.falaTexto = ''; }
-    return true;
+    passarFala(); return true;
   }
   return false;
 });
@@ -519,6 +521,27 @@ const reais = { pacotes: () => [...PACOTES, ...ESPECIAIS].map((p) => ({ ...p, ..
 window.addEventListener('keydown', (e) => {   // a conta da trava também aceita o teclado
   if (est.menu?.nome !== 'trava' || e.repeat) return; const k = trava.doTeclado(e); if (!k) return; e.preventDefault();
   if (k === 'OK' && trava.estado() === 'autorizado') fecharTrava(true); else trava.tecla(k);
+});
+// no computador, o teclado também faz o que o toque faz: setas (ou WASD) escolhem, Enter confirma, Esc volta. Jogando, Enter passa a fala
+// ou usa o que está por perto, e Esc ou P pausam. Andar, pular, coaxar e a câmera continuam em controle.js
+const SETAS = { ArrowUp: [0, -1], KeyW: [0, -1], ArrowDown: [0, 1], KeyS: [0, 1], ArrowLeft: [-1, 0], KeyA: [-1, 0], ArrowRight: [1, 0], KeyD: [1, 0] };
+window.addEventListener('keydown', (e) => {
+  if (e.ctrlKey || e.metaKey || e.altKey || telaDoPasse || e.target?.closest?.('input, textarea, a, button')) return;
+  const seta = SETAS[e.code], ok = e.code === 'Enter' || e.code === 'NumpadEnter', esc = e.code === 'Escape', emTela = est.titulo || est.painel; if (!seta && !ok && !esc && e.code !== 'KeyP' && !(emTela && e.code === 'Space')) return;
+  if (est.trans || est.montando || guarda?.travado || (est.zona === 'lago' && cap6?.filme()) || (e.repeat && !(seta && emTela))) return;
+  if (emTela) { controle.toques.length = 0; controle.teclas.clear(); e.preventDefault(); }   // a tecla é do menu: o sapo não anda nem pula com ela
+  const P = est.painel, m = est.menu;
+  if (P) {
+    if (esc) agirNoPainel({ tipo: 'fechar' });
+    else if (seta && P.itens.length) { const n = P.itens.length, i = Math.max(0, Math.min(n - 1, P.sel + (seta[1] || seta[0]))); agirNoPainel({ tipo: 'item', i }); P.pag = Math.floor(P.sel / (P.porPag ?? 8)); }
+    else if (!seta && P.fazer && P.itens[P.sel]) agirNoPainel({ tipo: 'acao' });
+  } else if (est.titulo) {
+    if (!m) return;
+    if (m.nome === 'trava') { if (esc) fecharTrava(false); return; }   // a conta tem teclado próprio, logo acima
+    if (esc || e.code === 'KeyP') { if (est.pilha.length > 1) { som.toque(); voltarMenu(); } else if (m.nome !== 'principal') { som.toque(); est.titulo = false; } return; }
+    const q = ui.cartoes.escolhido(m); if (seta) { if (q?.comLados && seta[0]) tocarMenu({ i: q.i, lado: seta[0] }); else ui.cartoes.andar(m, ...seta); } else if (q) tocarMenu(q); else ui.cartoes.andar(m, 0, 1);
+  } else if (esc || e.code === 'KeyP') { if (est.jaComecou) abrirMenu('pausa'); }
+  else if (ok) { if (est.falas.length) passarFala(); else if (est.acoes?.length) est.acoes[0].f(); }
 });
 function fecharTrava(sim) { const p = autorizado; autorizado = null; est.titulo = false; est.menu = null; if (est.painel) refazerPainel(); if (sim && p && trava.usar(p.id, p.centavos)) mostrarPagar('pagar', p); }
 function irMenu(n) { est.pilha.push(n); est.menu = montarMenu(n); }
@@ -1327,8 +1350,9 @@ function abrirGuardados() {
     montar: () => { const c = {}; for (const g of est.lar.guardados) c[g] = (c[g] ?? 0) + 1; return Object.entries(c).map(([id, n]) => ({ id, nome: casa.info[id].nome, lado: `X${n}`, detalhe: FUNCAO_TXT[casa.info[id].funcao] })); },
     fazer: (it) => { est.lar.guardados.splice(est.lar.guardados.indexOf(it.id), 1); est.painel = null; est.decorando = true; est.carregando = { id: it.id, x: 0, z: 0, r: 0 }; som.toque(); } });
 }
-function tocarPainel(p) {
-  const P = est.painel, z = ui.noPainel(p);
+function tocarPainel(p) { agirNoPainel(ui.noPainel(p)); }
+function agirNoPainel(z) {
+  const P = est.painel;
   if (z.tipo === 'item') { if (P.sel !== z.i) { som.toque(); P.escolher?.(); } P.sel = z.i; }
   else if (z.tipo === 'nivel') { P.irPara(z.i); refazerPainel(); som.toque(); }
   else if (z.tipo === 'f') { z.f(); refazerPainel(); }
@@ -2377,7 +2401,7 @@ function atualizarCamera(dt) {
   // dedo na tela (mesmo parado) = quem manda é o jogador; semDedo = há quantos segundos ele soltou
   if (controle.cam) controle.ultimoGiro = performance.now();
   const semDedo = (performance.now() - (controle.ultimoGiro ?? -1e9)) / 1000;
-  if (controle.teclas.has('ge')) cam.yaw -= dt * 2; if (controle.teclas.has('gd')) cam.yaw += dt * 2;
+  if (controle.teclas.has('ge')) cam.yaw += dt * 2; if (controle.teclas.has('gd')) cam.yaw -= dt * 2;   // Q olha para a esquerda e E para a direita, como o arrasto do mouse e do dedo
   // só se alinha atrás do sapo quando ele vai para o fundo da tela. Vindo para a câmera ou de lado ela fica quieta: antes ela corria
   // para trás dele enquanto ele corria para ela, e os dois davam voltas sem sair do lugar
   const dedo = controle.ler(), paraLa = dedo.f > 0.1 ? THREE.MathUtils.smoothstep(dedo.y / dedo.f, 0.25, 0.9) : 0, mexendo = paraLa > 0, D3 = divertido.agora();
@@ -2605,7 +2629,7 @@ try { renderer.compile(cena, camera); renderer.compile(telaInicio.cena, telaInic
 tela.canvas.addEventListener('webglcontextrestored', () => { graficos.sombras.refazer(); graficos.medidor.pausar(3000); });
 document.addEventListener('visibilitychange', () => { ultimo = performance.now(); som.pausar(document.hidden || !!guarda?.travado); if (document.hidden) salvar(); });
 // o navegador só libera o som depois de um toque ou tecla: qualquer um serve, e a música da tela inicial entra junto
-for (const n of ['pointerup', 'keydown']) window.addEventListener(n, () => { if (est.temSom) return; est.temSom = true; som.ligar(); if (est.titulo && !est.jaComecou) { som.musicaMenu(FAIXA_MENU); est.musT = 0; } });
+for (const n of ['pointerup', 'keydown']) window.addEventListener(n, () => { if (est.temSom) return som.acordar(); est.temSom = true; som.ligar(); if (est.titulo && !est.jaComecou) { som.musicaMenu(FAIXA_MENU); est.musT = 0; } });
 guarda?.vigiar(suspeita);
 requestAnimationFrame(quadro);
 // daqui para a frente o jogo abre sem internet; com o Passe Completo, os capítulos 3 a 6 também (sw.js)
