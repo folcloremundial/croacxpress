@@ -1560,10 +1560,28 @@ function cameraCasa(dt) {
   camera.position.copy(cam.casaPos); camera.lookAt(cam.casaAlvo);
   casa.sombra.position.set(sapo.marcha.x, sapo.chaoY + 0.01, sapo.marcha.z); casa.sombra.scale.setScalar(1 / (1 + 0.35 * Math.max(0, sapo.marcha.y - sapo.chaoY)));
 }
+// a vitrine é desenhada numa imagem só dela e depois copiada para a janela da loja. No celular (vídeo de 30/12) a janela
+// mostrava a sala da casa em quadros alternados: o buraco da moldura deixava ver o jogo quando a prévia daquele quadro
+// não chegava a ser desenhada. Com a imagem própria, um quadro que falhar repete a última prévia boa do mesmo item,
+// e a janela nunca mostra o mapa por trás.
+const previaRT = new THREE.WebGLRenderTarget(1, 1, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: true });
+const copiaPrevia = (() => {
+  const m = semEstilo(new THREE.ShaderMaterial({ uniforms: { mapa: { value: previaRT.texture } }, depthTest: false, depthWrite: false,
+    vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+    fragmentShader: 'uniform sampler2D mapa; varying vec2 vUv; void main() { gl_FragColor = texture2D(mapa, vUv); }' }));
+  const q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), m); q.frustumCulled = false;
+  const c = new THREE.Scene(); c.add(q); return { cena: c, camera: new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1) };
+})();
+let previaBoa = null;   // id do item cuja prévia está na imagem
 function renderizarPrevia() {
   const g = uniformes.grade.value, linhas = [g.x, g.y];
   const P = est.painel, r = P?.recorte, it = P?.itens[P.sel];
   if (!r || (est.titulo && !P.daPausa) || !it?.id || it.arte || it.desenho || it.geo === null) return;
+  const kx = tela.fator / tela.f3, H = tela.alt3 / kx;
+  const jan = [r.x * kx, (H - r.y - r.h) * kx, r.w * kx, r.h * kx].map(Math.round);
+  if (jan[2] < 1 || jan[3] < 1) return;
+  if (previaRT.width !== jan[2] || previaRT.height !== jan[3]) { previaRT.setSize(jan[2], jan[3]); previaBoa = null; }
+  let desenhou = false;
   casa.previa.limpar();
   let volta = null, sai = null, corpo = null, pai = null, pernas = null, paiPernas = null;
   const corte = uniformes.corteAgua.value, chapeu = sapo.chapeu, malhaVisivel = casa.previa.malha.visible;
@@ -1575,9 +1593,7 @@ function renderizarPrevia() {
     else casa.previa.mostrar(it.id, est.t);
     g.x = g.y = 0;
     const real = sapo.ensaiando ?? 0, salto = real ? 0 : P.altura?.() ?? 0;
-    const kx = tela.fator / tela.f3, H = tela.alt3 / kx;
-    const jan = [r.x * kx, (H - r.y - r.h) * kx, r.w * kx, r.h * kx].map(Math.round);
-    renderer.setScissorTest(true); renderer.setScissor(...jan); renderer.setViewport(...jan);
+    renderer.setRenderTarget(previaRT); renderer.setViewport(0, 0, jan[2], jan[3]); renderer.clear();
     casa.previa.camera.aspect = 1; casa.previa.camera.updateProjectionMatrix();
     if (volta) {
       corpo = sapo.corpo; pai = corpo.parent; pernas = pai?.getObjectByName('pernasSapo') ?? null; paiPernas = pernas?.parent ?? null;
@@ -1593,7 +1609,7 @@ function renderizarPrevia() {
       casa.previa.camera.lookAt(alvo.x, my + 0.27 + fo + 0.03 * d * ab * (3 - 2 * ab), alvo.z);
       casa.previa.sobBicho(marcha.x, sapo.chaoY - salto + 0.01, marcha.z);
     }
-    renderer.render(casa.previa.cena, casa.previa.camera);
+    renderer.render(casa.previa.cena, casa.previa.camera); desenhou = true; previaBoa = it.id;
   } catch (erro) {
     console.warn('[Loja do Brejo] Não foi possível renderizar a prévia 3D:', erro);
   } finally {
@@ -1602,8 +1618,13 @@ function renderizarPrevia() {
     uniformes.corteAgua.value = corte; casa.previa.malha.visible = malhaVisivel;
     if (volta) { try { volta(); } catch (erro) { console.warn('[Loja do Brejo] Falha ao restaurar a aparência:', erro); } }
     if (corpo) sapo.vestir(chapeu);
-    sai?.(); renderer.setScissorTest(false); renderer.setViewport(0, 0, tela.larg3, tela.alt3);
+    sai?.(); renderer.setRenderTarget(null);
     [g.x, g.y] = linhas;
+    // copia a imagem para a janela; se este quadro falhou, vale a última prévia boa do mesmo item, senão a janela fica no fundo da vitrine
+    if (!desenhou && previaBoa !== it.id) { previaBoa = null; renderer.setRenderTarget(previaRT); renderer.setClearColor(casa.previa.cena.background, 1); renderer.clear(); renderer.setClearColor(0x29adff, 1); renderer.setRenderTarget(null); }
+    renderer.setScissorTest(true); renderer.setScissor(...jan); renderer.setViewport(...jan);
+    renderer.render(copiaPrevia.cena, copiaPrevia.camera);
+    renderer.setScissorTest(false); renderer.setViewport(0, 0, tela.larg3, tela.alt3);
   }
 }
 
