@@ -11,7 +11,12 @@ final class Jogo: XCTestCase {
         URLSession.shared.dataTask(with: q) { d, _, e in texto = d.flatMap { String(data: $0, encoding: .utf8) } ?? "erro: \(String(describing: e))"; pronto.fulfill() }.resume()
         wait(for: [pronto], timeout: 60); return texto
     }
-    func foto(_ nome: String) { _ = pede("foto?n=\(nome)") }
+    /// a foto é só para quem acompanha: se o simulador não responder a tempo, fica anotado e o teste segue. Quem aprova ou reprova são as conferências
+    func foto(_ nome: String) {
+        let pronto = expectation(description: nome); pronto.assertForOverFulfill = false
+        URLSession.shared.dataTask(with: URL(string: "\(site)/__teste/foto?n=\(nome)")!) { _, _, _ in pronto.fulfill() }.resume()
+        if XCTWaiter().wait(for: [pronto], timeout: 90) != .completed { _ = pede("nota", "aviso|a foto \(nome) não saiu|") }
+    }
     func anota(_ nome: String, _ certo: Bool, _ extra: String = "") { _ = pede("nota", "\(certo ? "ok" : "FALHOU")|\(nome)|\(extra)") }
     /// o que dá para tocar na tela, para entender uma falha pelo registro
     func botoes(_ app: XCUIApplication) -> String { (app.buttons.allElementsBoundByIndex.prefix(60) + app.cells.allElementsBoundByIndex.prefix(40)).map { "\($0.identifier)/\($0.label.prefix(40))" }.joined(separator: " ; ") }
