@@ -3,6 +3,9 @@
 // Tocar em "Jogar agora" abre /#jogar, e o deitado.js deita a tela de novo. Fora do app (navegador) não faz nada: o site nunca pede tela cheia.
 // No iPhone e no iPad (o iPad se apresenta como Mac, mas tem tela de toque) a página troca "Baixar para Android" por "Instalar no iPhone" (site.css).
 (function () {
+  // o movimento do site (js/site-vivo.js) só é baixado depois que a página abriu: a abertura não espera por ele
+  var vivo = document.currentScript && document.currentScript.dataset.vivo;
+  if (vivo) addEventListener('load', function () { var s = document.createElement('script'); s.src = vivo; document.body.appendChild(s); });
   var n = navigator, apple = /iPhone|iPad|iPod/.test(n.userAgent) || (/Macintosh/.test(n.userAgent) && n.maxTouchPoints > 1);
   if (apple) document.documentElement.classList.add('iphone');
   // ícone criado a partir da página inicial, e não do jogo: abre o jogo do mesmo jeito
