@@ -6,9 +6,6 @@ on:
   workflow_dispatch:
   pull_request:
     paths: ['apps/**', 'public/.well-known/**', '.github/workflows/apps.yml']
-  push:
-    branches: ['claude/apps-oficiais']
-    paths: ['apps/**', 'public/.well-known/**', '.github/workflows/apps.yml']
 
 permissions:
   contents: read
