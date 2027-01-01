@@ -2,7 +2,7 @@
 //   node apps/teste/android.mjs app.apk pasta-das-fotos   (emulador ligado, servidor.mjs na porta 8443, com o processo dele em SERVIDOR)
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { conferir, dorme, pagina } from './cdp.mjs';
+import { conferir, dorme, pagina, parar } from './cdp.mjs';
 const [apk, fotos] = process.argv.slice(2), APP = 'br.com.croacxpress.jogo', CHROME = 'com.android.chrome'; mkdirSync(fotos, { recursive: true });
 let falhas = 0; const ok = (n, v, x = '') => { if (!v) falhas++; console.log(v ? 'ok    ' : 'FALHOU', n, v ? '' : JSON.stringify(x)); };
 // o simulador às vezes some por um instante ("device offline"): espera ele voltar e pede de novo
@@ -24,7 +24,7 @@ const abrir = async () => { sh(`am force-stop ${APP}; am force-stop ${CHROME}`);
 { const CA = process.env.AUTORIDADE, nome = `${execFileSync('openssl', ['x509', '-in', CA, '-noout', '-subject_hash_old']).toString().trim()}.0`, D = '/data/misc/user/0/cacerts-added'; adb('root'); execFileSync('sleep', ['4']); adb('wait-for-device'); adb('push', CA, `/data/local/tmp/${nome}`); sh(`mkdir -p ${D} && cp /data/local/tmp/${nome} ${D}/ && chown -R system:system ${D} && chmod 755 ${D} && chmod 644 ${D}/${nome} && restorecon -R ${D}`); console.log('autoridade de teste:', sh(`ls -lZ ${D}`).trim().replace(/\s+/g, ' ')); }
 sh(`echo 'chrome --disable-features=Vulkan --disable-fre --no-first-run --no-default-browser-check --host-resolver-rules="MAP croacxpress.com.br 10.0.2.2:8443, MAP jogar.croacxpress.com.br 10.0.2.2:8443, MAP checkout.stripe.com 10.0.2.2:8443"' > /data/local/tmp/chrome-command-line; chmod 644 /data/local/tmp/chrome-command-line`); sh(`am set-debug-app --persistent ${CHROME}`);
 // metade dos pontos da tela, mesma forma e mesmo tamanho de letra: o simulador desenha o 3D sem placa de vídeo
-sh('wm size 540x1200; wm density 210; settings put secure immersive_mode_confirmations confirmed; settings put global hide_error_dialogs 1; pm grant com.android.chrome android.permission.POST_NOTIFICATIONS'); sh('settings put system accelerometer_rotation 0; settings put system user_rotation 0'); console.log(sh(`dumpsys package ${CHROME} | grep versionName | head -1`).trim());
+sh(process.env.LEVE ? 'wm size 360x800; wm density 140' : 'wm size 540x1200; wm density 210'); sh('settings put secure immersive_mode_confirmations confirmed; settings put global hide_error_dialogs 1; pm grant com.android.chrome android.permission.POST_NOTIFICATIONS'); sh('settings put system accelerometer_rotation 0; settings put system user_rotation 0'); console.log(sh(`dumpsys package ${CHROME} | grep versionName | head -1`).trim());
 adb('install', '-r', apk);
 ok('tocar num link do croacxpress.com.br não abre o app', !sh('cmd package query-activities -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d https://croacxpress.com.br/').includes(APP));
 try {

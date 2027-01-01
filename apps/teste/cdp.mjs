@@ -2,7 +2,9 @@
 const dorme = (ms) => new Promise((r) => setTimeout(r, ms));
 export { dorme };
 /** simulador sem placa de vídeo: o jogo desenha 4 vezes por segundo, senão o aparelho inteiro trava e cai no meio do teste */
-const ALIVIO = '(()=>{if(window.__alivio)return;window.__alivio=1;const r=requestAnimationFrame.bind(window);window.requestAnimationFrame=(f)=>setTimeout(()=>r(f),250)})()';
+const ALIVIO = '(()=>{if(window.__alivio)return;window.__alivio=1;const r=requestAnimationFrame.bind(window);window.requestAnimationFrame=(f)=>{const g=()=>window.__parado?setTimeout(g,300):r(f);return setTimeout(g,250)}})()';
+/** depois de conferir o que precisava do desenho, o jogo para de desenhar: é o 3D sem placa de vídeo que derruba o simulador */
+export const parar = (P, v = true) => process.env.LEVE ? P.roda((v) => { window.__parado = v; }, v) : null;
 export async function pagina(porta, ms = 90000, alivia = false) {
   const fim = Date.now() + ms; let alvo;
   while (!alvo) { try { alvo = (await (await fetch(`http://127.0.0.1:${porta}/json/list`)).json()).find((t) => t.type === 'page' && /^https:/.test(t.url)); } catch { /* ainda abrindo */ } if (!alvo) { if (Date.now() > fim) throw new Error('nenhuma página aberta no app'); await dorme(500); } }
@@ -18,7 +20,7 @@ export async function pagina(porta, ms = 90000, alivia = false) {
 const DENTRO = () => location.hostname === 'jogar.croacxpress.com.br' && document.readyState === 'complete' && !document.querySelector('#carregando') && !!document.querySelector('canvas');
 /** o que tem de funcionar igual nos dois apps: o jogo abre direto, save na nuvem, pagamento que sai e volta, e o Passe */
 export async function conferir(P, ok, foto) {
-  ok('abre direto no jogo', await P.ate(DENTRO, 240000), await P.roda(() => location.href).catch(String)); await dorme(2500); await foto('1-jogo');
+  ok('abre direto no jogo', await P.ate(DENTRO, 240000), await P.roda(() => location.href).catch(String)); await dorme(2500); await foto('1-jogo'); await parar(P);
   ok('tela deitada', await P.roda(() => innerWidth > innerHeight), await P.roda(() => [innerWidth, innerHeight]));
   const nuvem = await P.roda(async () => {
     const pede = async (d) => { const r = await fetch('/api/save-nuvem', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(d) }); return [r.status, await r.json()]; }, email = 'app@brejo.com', aparelho = 'aparelho-doapp0000000000';

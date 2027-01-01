@@ -1,0 +1,92 @@
+# Os apps oficiais (pasta apps/): monta o APK e o instalador do Windows e testa cada um, num Android simulado e num Windows de verdade. Não publica
+# nada: os arquivos ficam em Artifacts. Como assinar e publicar: apps/LEIA-ME.md. De graça em repositório público.
+name: Simulador (temporario)
+
+on:
+  push:
+    branches: [claude/teste-simulador]
+
+permissions:
+  contents: read
+
+jobs:
+  site:
+    name: Site de mentira para os testes
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci --no-audit --no-fund && npm run build
+        env: { STRIPE_SECRET_KEY: sk_test_de_mentira, JOGO_ENDERECO: "https://jogar.croacxpress.com.br" }
+      - uses: actions/upload-artifact@v4
+        with: { name: site-de-mentira, path: dist, include-hidden-files: true }
+
+  android:
+    name: ${{ matrix.modo.nome }} ${{ matrix.vez }}
+    needs: site
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        vez: [1, 2, 3]
+        modo:
+          - { nome: leve, gpu: swiftshader_indirect, leve: '1', build: '' }
+          - { nome: swangle, gpu: swangle_indirect, leve: '', build: '' }
+          - { nome: antigo, gpu: swiftshader_indirect, leve: '', build: '10696886' }
+          - { nome: swangle-leve, gpu: swangle_indirect, leve: '1', build: '' }
+    env: { LEVE: '${{ matrix.modo.leve }}' }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.13' }
+      - name: Montar o APK (sem assinatura)
+        run: gradle -p apps/android assembleRelease --no-daemon -q && ls -l apps/android/app/build/outputs/apk/release
+      - uses: actions/upload-artifact@v4
+        with: { name: 'apk-${{ matrix.modo.nome }}-${{ matrix.vez }}', path: apps/android/app/build/outputs/apk/release/*.apk, if-no-files-found: error }
+      - name: APK do teste (o publicado, se for desta versão; senão, este com uma chave de mentira)
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          B=$(ls -d $ANDROID_HOME/build-tools/*/ | sort -V | tail -1); V=$(grep -o "versionName '[^']*'" apps/android/app/build.gradle | cut -d"'" -f2)
+          if gh release download "apps-v$V" -p CroacXpress.apk -O teste.apk; then echo "testando o APK publicado (apps-v$V)"
+          elif git fetch -q --depth=1 origin claude/apk-assinado && git show FETCH_HEAD:CroacXpress.apk > teste.apk && ${B}aapt2 dump badging teste.apk | grep -q "versionName='$V'"; then echo "testando o APK já assinado, à espera da publicação"; else
+            keytool -genkeypair -keystore t.p12 -storetype PKCS12 -alias t -keyalg RSA -validity 2 -storepass teste123 -dname CN=teste
+            ${B}zipalign -p 4 apps/android/app/build/outputs/apk/release/app-release-unsigned.apk a.apk
+            ${B}apksigner sign --ks t.p12 --ks-pass pass:teste123 --out teste.apk a.apk
+            echo "DIGITAL=$(keytool -list -v -keystore t.p12 -storepass teste123 | sed -n 's/.*SHA256: //p' | head -1)" >> $GITHUB_ENV
+          fi
+          ${B}apksigner verify --print-certs teste.apk
+      - uses: actions/download-artifact@v4
+        with: { name: site-de-mentira, path: dist }
+      - name: Ligar o site de mentira
+        run: |
+          npm ci --no-audit --no-fund && sudo apt-get install -y -qq redis-server >/dev/null
+          export AUTORIDADE=$PWD/autoridade.pem; echo "AUTORIDADE=$AUTORIDADE" >> $GITHUB_ENV
+          nohup node apps/teste/servidor.mjs 8443 $DIGITAL > servidor.txt 2>&1 & echo "SERVIDOR=$!" >> $GITHUB_ENV; sleep 6; cat servidor.txt
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules; sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
+      - name: Testar no Android simulado
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          cores: 3
+          ram-size: 4096M
+          emulator-build: ${{ matrix.modo.build }}
+          emulator-options: -no-window -gpu ${{ matrix.modo.gpu }} -noaudio -no-boot-anim -no-snapshot -feature -Vulkan
+          script: node apps/teste/android.mjs teste.apk fotos
+      - if: always()
+        name: O que derrubou o simulador, se ele caiu
+        run: free -m; df -h / | tail -1; sudo dmesg | grep -iE 'oom|killed process|segfault|qemu|trap|general protection' | tail -20 || true
+      - if: always()
+        run: grep -E 'assetlinks|mudanca|br /$' servidor.txt; tail -60 servidor.txt || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: 'fotos-${{ matrix.modo.nome }}-${{ matrix.vez }}', path: fotos }
+
