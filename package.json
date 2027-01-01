@@ -1,5 +1,6 @@
 {
   "name": "croacxpress",
+  "version": "1.2.0",
   "private": true,
   "type": "module",
   "sideEffects": ["./js/main.js", "./js/veloz.js", "./js/avisos.js", "./js/quadros.js", "./js/idioma.js", "./js/ingles.js", "./js/papel.js", "./js/carregando.js", "./js/estudio.js", "./js/metrica.js"],

@@ -82,8 +82,8 @@ const COM_ANUNCIO = ['inicio', 'sobre', 'historia', 'personagens', 'guia', 'novi
 
 const quadro = (img, alt, legenda) => `<figure class="quadro"><img src="imagens/${img}.png" width="320" height="180" loading="lazy" decoding="async" alt="${alt}">${legenda ? `<figcaption>${legenda}</figcaption>` : ''}</figure>`;
 const fala = (quem, texto) => `<blockquote class="fala"><cite>${quem}</cite>${texto}</blockquote>`;
-// os apps oficiais: os arquivos moram nos Releases do GitHub e os botões apontam direto para eles. Versão nova: muda aqui (apps/LEIA-ME.md)
-const APPS = 'https://github.com/folcloremundial/croacxpress/releases/download/apps-v1.1.0', APK = `${APPS}/CroacXpress.apk`, PC = `${APPS}/CroacXpress-Instalador.exe`;
+// os apps oficiais: os arquivos moram nos Releases do GitHub e os botões apontam direto para eles. É a versão já lançada, que pode ser anterior à da pasta apps/: a 1.1.0 abre o endereço jogar. e só sai quando ele estiver no ar (apps/LEIA-ME.md)
+const APPS = 'https://github.com/folcloremundial/croacxpress/releases/download/apps-v1.0.0', APK = `${APPS}/CroacXpress.apk`, PC = `${APPS}/CroacXpress-Instalador.exe`;
 // os quatro desenhos de "Instalar no iPhone": um celular simples, sempre o mesmo, com o que importa em destaque
 const CELULAR = (oque, dentro) => `<svg viewBox="0 0 120 120" role="img" aria-label="Desenho: ${oque}" shape-rendering="crispEdges"><rect x="26" y="2" width="68" height="116" fill="#000"/><rect x="24" y="6" width="72" height="108" fill="#000"/><rect x="30" y="10" width="60" height="100" fill="#1d2b53"/><rect x="50" y="5" width="20" height="2" fill="#5f574f"/>${dentro}</svg>`;
 const SAPO = (x, y) => `<g transform="translate(${x} ${y})"><path fill="#008751" d="M2 6h20v12H2zM4 18h16v2H4z"/><path fill="#00e436" d="M2 4h6v4H2zM16 4h6v4h-6zM2 8h20v6H2z"/><path fill="#fff1e8" d="M4 4h2v2H4zM18 4h2v2h-2z"/><path fill="#000" d="M5 5h1v2H5zM18 5h1v2h-1zM7 14h10v1H7z"/><path fill="#29adff" d="M6 0h12v3H6z"/><path fill="#ffec27" d="M11 1h2v2h-2z"/></g>`;

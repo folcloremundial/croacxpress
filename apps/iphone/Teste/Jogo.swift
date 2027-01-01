@@ -87,5 +87,20 @@ final class Jogo: XCTestCase {
         for _ in 0..<4 where !icone.isHittable { casa.swipeLeft(); Thread.sleep(forTimeInterval: 1) }   // fechar o app volta para a primeira página de ícones, e o do jogo está na segunda
         _ = pede("zera"); anota("o ícone continua na Tela de Início", icone.isHittable); if icone.isHittable { icone.tap() }
         ate("fechou e abriu: progresso e Passe continuam", 240) { $0["instalado"] as? Bool == true && $0["pronto"] as? Bool == true && $0["marca"] as? String == "fica" && $0["guardouPasse"] as? Bool == true }; foto("12-abriu-de-novo")
+
+        // troca de versão no app instalado. A "antiga" é a que estava no site em 01/01/2027 (testar.sh); a nova é a desta branch
+        func reabre() { web.terminate(); XCUIDevice.shared.press(.home); Thread.sleep(forTimeInterval: 3); for _ in 0..<4 where !icone.isHittable { casa.swipeLeft(); Thread.sleep(forTimeInterval: 1) }; _ = pede("zera"); icone.tap() }
+        let nova: ([String: Any]) -> Bool = { ($0["principal"] as? String ?? "").hasPrefix("js/main-") }, antiga: ([String: Any]) -> Bool = { $0["principal"] as? String == "js/main.js" }, aberto: ([String: Any]) -> Bool = { $0["pronto"] as? Bool == true && $0["instalado"] as? Bool == true }
+        ate("versão: o app recebe o manifest", 10) { $0["manifesto"] as? Bool == true }
+        // 1) com o jogo aberto, sai outra versão: o aviso aparece e um toque troca
+        Thread.sleep(forTimeInterval: 15); _ = pede("dist?pasta=antiga/dist"); _ = pede("ordem?o=procurar")
+        if ate("versão: o aviso aparece com o jogo aberto", 240, { $0["aviso"] is [Double] }) {
+            foto("13-aviso"); if let p = estado()["aviso"] as? [Double] { _ = pede("zera"); toca(casa, p[0], p[1]) }
+            ate("versão: um toque no aviso troca", 240) { antiga($0) && aberto($0) }
+        }
+        // 2) o aparelho com a versão antiga: a nova é publicada, baixa com o jogo aberto e entra na abertura seguinte, sem ninguém fazer nada
+        reabre(); ate("versão antiga: abre pelo ícone", 240) { antiga($0) && aberto($0) }; foto("14-versao-antiga")
+        _ = pede("dist?pasta=dist"); reabre(); ate("versão antiga: baixa a nova sozinha", 240) { nova($0) || $0["baixada"] as? Bool == true }
+        reabre(); ate("versão nova: entra sozinha, com o progresso e o Passe", 240) { nova($0) && aberto($0) && $0["marca"] as? String == "fica" && $0["guardouPasse"] as? Bool == true }; Thread.sleep(forTimeInterval: 3); foto("15-versao-nova")
     }
 }

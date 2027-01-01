@@ -18,9 +18,11 @@ Save, nuvem, pagamentos e Passe são os do site. Custo: zero (GitHub Releases e 
 Só quando algo desta pasta mudar.
 
 1. Android: some 1 em `versionCode` e mude `versionName` (`android/app/build.gradle`). PC: mude `version` em `tauri.conf.json` e `Cargo.toml`. As duas versões andam juntas.
-2. Mude o endereço `APPS` em `site/paginas.mjs`. `tools/sapo/testar-site.mjs` acusa se não bater.
-3. Baixe `apk-sem-assinatura` e `instalador-windows` nos Artifacts do workflow e assine o APK, sempre com a mesma chave:
+2. Baixe `apk-sem-assinatura` e `instalador-windows` nos Artifacts do workflow e assine o APK, sempre com a mesma chave:
    `zipalign -p 4 app-release-unsigned.apk a.apk && apksigner sign --ks croacxpress-android.p12 --out CroacXpress.apk a.apk`
-4. Crie a Release `apps-vX.Y.Z` com `CroacXpress.apk` e `CroacXpress-Instalador.exe`.
+3. Crie a Release `apps-vX.Y.Z` com `CroacXpress.apk` e `CroacXpress-Instalador.exe`.
+4. Só depois de a Release existir, mude o endereço `APPS` em `site/paginas.mjs`: os botões do site apontam direto para os arquivos.
+
+Lançada: 1.0.0, que abre `croacxpress.com.br/#jogar`. A 1.1.0 desta pasta abre o `jogar.` e espera esse endereço entrar no ar.
 
 **A chave (`croacxpress-android.p12`) e a senha ficam só com o dono do jogo, nunca aqui.** Sem ela não dá para atualizar o app de quem já instalou.

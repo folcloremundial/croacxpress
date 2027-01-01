@@ -114,10 +114,26 @@ if (!lago) throw new Error('o Lago Real, o final do jogo, ficou fora do build');
 const cred = await readFile(de('CREDITOS.md'), 'utf8');
 await writeFile(para('licencas.txt'), `${cred}\n\n--- three.js ---\n${await readFile(de('vendor/three/LICENSE'), 'utf8')}`);
 
+// nome com o resumo do conteúdo em todo script e estilo que uma página pede: mudou o arquivo, muda o nome, e nenhum navegador consegue misturar o velho com o
+// novo. O arquivo de nome comum continua publicado, para quem estava com a página antiga aberta na hora da troca
+const COM_NOME = new Map(), resumoDe = (b, n) => createHash('sha256').update(b).digest('hex').slice(0, n);
+if (!PORTAL) {
+  const batizar = async (f, muda = (t) => t) => { if (!COM_NOME.has(f)) { const t = muda(await readFile(para(f), 'utf8')), n = f.replace(/(\.\w+)$/, `-${resumoDe(t, 10)}$1`); await writeFile(para(n), t); COM_NOME.set(f, n); } return COM_NOME.get(f); };
+  const ingles = await batizar('js/ingles.js'); await batizar('js/idioma.js', (t) => { if (t.split('js/ingles.js').length !== 2) throw new Error('idioma.js: não achei o ingles.js'); return t.replace('js/ingles.js', ingles); });
+  for (const f of (await readdir(para())).filter((f) => f.endsWith('.html') && f !== 'mudanca.html')) {
+    let t = await readFile(para(f), 'utf8'); for (const [, q] of [...t.matchAll(/(?:src|href)="((?:js\/)?[\w-]+\.(?:js|css))"/g)]) t = t.replaceAll(`"${q}"`, `"${await batizar(q)}"`); await writeFile(para(f), t);
+  }
+  if (!COM_NOME.has('js/main.js')) throw new Error('index.html: não achei o main.js');
+}
+
 // jogo sem internet: a lista fechada desta versão, com o resumo de cada arquivo (sw.js). ads.txt e licencas.txt ficam só na rede
 if (!PORTAL) {
-  const lista = {}; for (const f of (await readdir(para(), { recursive: true, withFileTypes: true })).filter((f) => f.isFile()).map((f) => join(f.parentPath, f.name).slice(para().length + 1).replaceAll('\\', '/')).sort()) if (!/\.(txt|xml)$|^\.well-known\//.test(f) && f !== 'mudanca.html' && f !== 'js/mudanca.js' && !(JOGO && f.endsWith('.html') && f !== 'index.html')) lista[f] = createHash('sha256').update(await readFile(para(f))).digest('hex').slice(0, 16);
-  const cab = await readFile(de('vercel.json')), versao = createHash('sha256').update(JSON.stringify(lista)).update(cab).digest('hex').slice(0, 12);   // os cabeçalhos ficam guardados junto com as páginas
+  const lista = {}; for (const f of (await readdir(para(), { recursive: true, withFileTypes: true })).filter((f) => f.isFile()).map((f) => join(f.parentPath, f.name).slice(para().length + 1).replaceAll('\\', '/')).sort()) if (!/\.(txt|xml)$|^\.well-known\//.test(f) && f !== 'mudanca.html' && f !== 'js/mudanca.js' && !COM_NOME.has(f) && !(JOGO && f.endsWith('.html') && f !== 'index.html')) lista[f] = resumoDe(await readFile(para(f)), 16);
+  // o número da versão: o do package.json e o resumo de tudo, que muda sozinho a cada publicação com diferença. O mesmo no sw.js e no manifest
+  const cab = await readFile(de('vercel.json')), versao = `${JSON.parse(await readFile(de('package.json'), 'utf8')).version}-${createHash('sha256').update(JSON.stringify(lista)).update(cab).digest('hex').slice(0, 12)}`;   // os cabeçalhos ficam guardados junto com as páginas
+  // só o iPhone recebe o manifest (js/entrada.js): nos outros aparelhos o navegador convidaria para um segundo ícone, ao lado do app oficial
+  const manifesto = JSON.stringify({ name: 'CroacXpress', short_name: 'CroacXpress', version: versao, lang: 'pt-BR', id: './', start_url: './#jogar', scope: './', display: 'standalone', background_color: '#000000', theme_color: '#000000', icons: [192, 512].map((n) => ({ src: `assets/icon-${n}.png`, sizes: `${n}x${n}`, type: 'image/png' })) });
+  await writeFile(para('manifest.webmanifest'), manifesto); lista['manifest.webmanifest'] = resumoDe(manifesto, 16); console.log(`versão ${versao}`);
   const { code } = await transform(await readFile(de('sw.js'), 'utf8'), { minify: true, charset: 'utf8', target: 'es2022' }); if (code.split('__LISTA__').length !== 2 || code.split('__VERSAO__').length !== 2) throw new Error('sw.js: não achei onde pôr a lista');
   await writeFile(para('sw.js'), code.replace('__LISTA__', JSON.stringify(lista)).replace('__JOGO__', JSON.stringify(JOGO)).replace('__VERSAO__', versao));
 }

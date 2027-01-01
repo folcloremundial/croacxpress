@@ -1,15 +1,16 @@
 // Jogo sem internet. construir.mjs troca __LISTA__ pelos arquivos do site com o resumo (SHA-256) de cada um: mudou um arquivo, muda este, e o navegador vê a versão nova.
 // Regras: 1) só responde pelos arquivos da lista, do próprio site. /api (Stripe, Mercado Pago, nuvem), o Google e tudo o mais seguem direto para a rede, como se isto
 // não existisse. 2) Uma versão é um conjunto fechado: ou todos os arquivos chegaram inteiros, ou continua a de antes. 3) A versão nova só assume na próxima abertura
-// (js/offline.js), nunca no meio de uma partida. Capítulos 3 a 6: guardados quando a pessoa entra neles ou, com o Passe Completo, logo depois de abrir o jogo.
+// ou quando a pessoa toca no aviso (js/offline.js), nunca sozinha no meio de uma partida. Capítulos 3 a 6: guardados quando a pessoa entra neles ou, com o Passe Completo, logo depois de abrir o jogo.
 const LISTA = __LISTA__, VERSAO = '__VERSAO__', PREFIXO = 'croac-jogo-', NOME = PREFIXO + VERSAO, BASE = new URL('./', location.href), CAPITULO = /^js\/partes\/([a-z]+)-/, SOB_PEDIDO = /^js\/partes\/(pantano|serra|nuvens|lago)-/;
-const endereco = (f) => new URL(f === 'index.html' ? './' : f, BASE).href, capitulo = (f) => CAPITULO.exec(f)?.[1], pagina = (f) => f.endsWith('.html');
+const endereco = (f) => new URL(f === 'index.html' ? './' : f, BASE).href, capitulo = (f) => CAPITULO.exec(f)?.[1], pagina = (f) => f.endsWith('.html'), PRINCIPAL = Object.keys(LISTA).find((f) => /^js\/main-/.test(f));
 const resumo = async (b) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', b))].map((n) => n.toString(16).padStart(2, '0')).join('').slice(0, 16);
 
 /** baixa, confere se é mesmo o arquivo desta versão e guarda. A página não é conferida: a prévia da Vercel escreve nela */
 async function trazer(cx, f) {
   const r = await fetch(endereco(f), { cache: 'no-cache', credentials: 'same-origin' }); if (!r.ok) throw new Error(`${f}: ${r.status}`);
   const b = await r.arrayBuffer(); if (!pagina(f) && await resumo(b) !== LISTA[f]) throw new Error(`${f}: de outra versão`);
+  if (f === 'index.html' && PRINCIPAL && !new TextDecoder().decode(b).includes(PRINCIPAL)) throw new Error('página de outra versão');   // publicação pela metade: a página velha pediria um main.js que não está guardado
   const h = new Headers(r.headers); h.delete('content-encoding'); h.delete('content-length'); await cx.put(endereco(f), new Response(b, { headers: h }));
 }
 /** guarda os arquivos que faltam. O que não mudou vem da versão de antes, sem gastar a internet da pessoa */
