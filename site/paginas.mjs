@@ -80,6 +80,8 @@ const COM_ANUNCIO = ['inicio', 'sobre', 'historia', 'personagens', 'guia', 'novi
 
 const quadro = (img, alt, legenda) => `<figure class="quadro"><img src="imagens/${img}.png" width="320" height="180" loading="lazy" decoding="async" alt="${alt}">${legenda ? `<figcaption>${legenda}</figcaption>` : ''}</figure>`;
 const fala = (quem, texto) => `<blockquote class="fala"><cite>${quem}</cite>${texto}</blockquote>`;
+// os apps oficiais: os arquivos moram nos Releases do GitHub e os botões apontam direto para eles. Versão nova: muda aqui (apps/LEIA-ME.md)
+const APPS = 'https://github.com/folcloremundial/croacxpress/releases/download/apps-v1.0.0', APK = `${APPS}/CroacXpress.apk`, PC = `${APPS}/CroacXpress-Instalador.exe`;
 const chamada = (titulo = 'Pronto para a primeira entrega?', [aonde, rotulo] = ['guia', 'Ver o guia'], texto = 'O CroacXpress abre direto no navegador, no celular ou no computador. Os capítulos 1 e 2 são de graça.') => `<section class="chamada">
         <h2>${titulo}</h2>
         <p>${texto}</p>
@@ -104,11 +106,23 @@ const CONTEUDO = {
         <div>
           <p class="lide">Um jogo de aventura em 3D, em pixel grande. Pule, nade, escale, coaxe e entregue cartas de um vale seco até acima das nuvens.</p>
           <div class="botoes"><a class="botao botao-jogar grande" href="/#jogar">Jogar agora</a><a class="botao botao-claro" href="guia.html">Como jogar</a></div>
+          <div class="botoes baixar"><a class="botao botao-baixar" href="${APK}">Baixar para Android</a><a class="botao botao-baixar" href="${PC}">Baixar para PC</a></div>
+          <p class="miudo"><a href="#instalar">Como instalar</a></p>
           <ul class="pontos"><li>Capítulos 1 e 2 de graça</li><li>Celular e computador</li><li>Livre para todos os públicos</li></ul>
         </div>
       </div>
+      <h2 id="instalar">Como instalar o aplicativo</h2>
+      <div class="grade dois">
+        <article class="cartao cor-verde"><span class="etiqueta">Android</span>
+          <ol><li>Toque em <a href="${APK}">Baixar para Android</a> e abra o arquivo.</li><li>Se o celular avisar que não pode instalar, toque em Configurações e ligue <strong>Permitir desta fonte</strong>.</li><li>Volte e toque em Instalar. O jogo abre deitado, em tela cheia.</li></ol>
+          <p>Precisa do Chrome no aparelho. O progresso é o mesmo de quem já joga no Chrome.</p></article>
+        <article class="cartao cor-azul"><span class="etiqueta">PC com Windows 10 ou 11</span>
+          <ol><li>Clique em <a href="${PC}">Baixar para PC</a> e abra o arquivo.</li><li>Se aparecer "O Windows protegeu o computador", clique em <strong>Mais informações</strong> e em <strong>Executar assim mesmo</strong>.</li><li>Siga até o fim. O jogo abre direto, com teclado e mouse.</li></ol>
+          <p>O aplicativo do PC começa do zero: para continuar, guarde o progresso na Nuvem e carregue lá.</p></article>
+      </div>
+      <div class="texto"><p>Os avisos aparecem porque o jogo não vem de uma loja de aplicativos. Baixe só por esta página, com um adulto por perto. No iPhone, jogue pelo Safari.</p></div>
       <h2>Escolha um caminho</h2>
-      <div class="grade miudos">
+      <div class="grade miudos quatro">
         <a class="cartao atalho cor-laranja" href="historia.html"><span class="nome">História</span>${figura('retrato-tartaruga', 'A Dona Tartaruga')}<span class="conta">A chuva sumiu, e só o carteiro novo pode trazê-la de volta.</span></a>
         <a class="cartao atalho cor-rosa" href="personagens.html"><span class="nome">Personagens</span>${figura('retrato-rita', 'A Rita Rã')}<span class="conta">Mais de vinte moradores, cada um com a sua voz.</span></a>
         <a class="cartao atalho cor-verde" href="wiki.html"><span class="nome">Wiki</span>${figura('roupa-pavao', 'O sapo com a roupa de pavão')}<span class="conta">Roupas, peixes, lugares, pedidos e troféus.</span></a>
@@ -177,7 +191,7 @@ const CONTEUDO = {
       </div>
       <div class="grade">
         <article class="cartao cor-verde"><span class="etiqueta">Jogo</span><h3>Seis capítulos</h3><p>Do Vale do Brejo ao Lago Real, passando por bosque, pântano, serra e nuvens. Veja a <a href="historia.html">história completa</a>.</p></article>
-        <article class="cartao cor-azul"><span class="etiqueta">Onde jogar</span><h3>Celular e computador</h3><p>Abre no navegador, com o celular deitado ou no computador, e também dá para instalar e jogar sem internet. O <a href="guia.html">guia</a> explica.</p></article>
+        <article class="cartao cor-azul"><span class="etiqueta">Onde jogar</span><h3>Celular e computador</h3><p>Abre no navegador, com o celular deitado ou no computador, e também em <a href="inicio.html#instalar">aplicativo para Android e PC</a>. Depois da primeira vez, funciona sem internet.</p></article>
         <article class="cartao cor-rosa"><span class="etiqueta">Para todos</span><h3>Livre para todos os públicos</h3><p>O jogo não pede nome, idade nem localização de quem joga. O progresso fica guardado no próprio aparelho.</p></article>
       </div>
       <div class="texto">
@@ -320,8 +334,8 @@ const CONTEUDO = {
       <div class="texto">
         <h2>Além das entregas</h2>
         <p>O Brejo tem muito para fazer entre uma carta e outra: pescar, cuidar da horta, cozinhar, tomar banho de espuma, montar o álbum, decorar a casa com o catálogo da bolsa e trocar de chapéu. O dia vira noite, a chuva vai e volta, e às vezes passam meteoros.</p>
-        <h2>Jogar sem internet e instalar</h2>
-        <p>Abra o jogo uma vez com internet e espere alguns segundos: os capítulos 1 e 2 ficam guardados no aparelho. Com o Passe Completo, os capítulos 3 a 6 também. Para instalar, use Opções, Instalar o jogo, ou o menu do navegador. No iPhone, use o botão Compartilhar do Safari e depois Adicionar à Tela de Início. Compras e nuvem precisam de internet.</p>
+        <h2>Jogar sem internet e aplicativos</h2>
+        <p>Abra o jogo uma vez com internet e espere alguns segundos: os capítulos 1 e 2 ficam guardados no aparelho. Com o Passe Completo, os capítulos 3 a 6 também. Os <a href="inicio.html#instalar">aplicativos para Android e PC</a> funcionam do mesmo jeito. Compras e nuvem precisam de internet.</p>
         <h2>Progresso e nuvem</h2>
         <p>O progresso fica no navegador em que você jogou. Um adulto pode confirmar um e-mail e guardar uma cópia na nuvem, sem custo, pelo botão Nuvem do menu principal. Mais respostas na página de <a href="suporte.html">Suporte</a>.</p>
         ${chamada('Hora de pôr a bolsa no ombro', ['personagens', 'Ver os personagens'])}`,
@@ -347,7 +361,8 @@ const CONTEUDO = {
           <ul>
             <li>Os seis capítulos, do Vale do Brejo ao Lago Real. Os capítulos 1 e 2 são de graça.</li>
             <li>Português e inglês, com o botão de idioma no menu principal.</li>
-            <li>Jogo instalável, que roda sem internet depois de aberto uma vez.</li>
+            <li>Aplicativo para Android e para PC, na página inicial.</li>
+            <li>Funciona sem internet depois de aberto uma vez.</li>
             <li>Cópia do progresso na nuvem, confirmada por um adulto, sem custo.</li>
             <li>Casa com móveis, horta, cozinha, pesca, álbum, chapéus e fantasias.</li>
             <li>Opção de gráficos básicos para celulares mais simples.</li>

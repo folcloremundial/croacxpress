@@ -35,16 +35,15 @@ const APP_TESTE = !PORTAL && process.env.VERCEL_ENV === 'preview' || !PORTAL && 
 const { metafiles, nomes, pecas } = await construirComPartes({ raiz: AQUI.replace(/[\\/]$/, ''), destino: para('js'), op: { ...comum, plugins: [semTestes], define: { ...comum.define, ...(APP_TESTE ? {} : { 'window.__pontos': 'undefined' }), __ADSENSE__: JSON.stringify(ADSENSE), __VENDEDOR__: JSON.stringify(VENDEDOR), __CHAVE_PASSE__: JSON.stringify(chavePublica()), ...Object.fromEntries([...CHAVES, 'COCOS'].map((c) => [c, 'false'])) }, entryPoints: [de('js/main.js')], outfile: para('js/main.js'), bundle: true, format: 'esm', alias: { three: de('vendor/three/build/three.module.js'), 'three/addons': de('vendor/three/examples/jsm') } } });
 const saidas = metafiles.flatMap((m) => Object.values(m.outputs));
 await build({ ...comum, entryPoints: ['anuncio-pausa', 'anuncio-site', 'avisos', 'quadros', 'idioma', 'ingles', 'papel', 'deitado', 'carregando', 'entrada', 'em-pe'].map((n) => de('js', `${n}.js`)), outdir: para('js') });
-await build({ ...comum, entryPoints: ['estilo.css', 'texto.css', 'sem-js.css'].map((f) => de(f)), outdir: para() }); await build({ ...comum, entryPoints: [de('site/site.css')], outfile: para('site.css') }); if (!PORTAL) await writeFile(para('ads.txt'), ADS_TXT);
+await build({ ...comum, entryPoints: ['estilo.css', 'texto.css', 'sem-js.css'].map((f) => de(f)), outdir: para() }); await build({ ...comum, entryPoints: [de('site/site.css')], outfile: para('site.css') }); if (!PORTAL) { await writeFile(para('ads.txt'), ADS_TXT); await cp(de('public/.well-known'), para('.well-known'), { recursive: true }); }   // assetlinks.json: o site confia no app do Android (apps/android)
 
 // o mapa de importação só serve aos módulos soltos: no arquivo único não há o que mapear
 // Vercel Web Analytics (visitas, sem cookie): o script vem do próprio site, então a CSP não muda. Fora do pacote dos portais
 const TAG = (PORTAL ? '' : '  <script defer src="/_vercel/insights/script.js"></script>\n') + (CLIENTE ? `  <script src="js/anuncio-pausa.js"></script>\n  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${CLIENTE}" crossorigin="anonymous"></script>\n` : '');
 const html = (await readFile(de('index.html'), 'utf8')).replace('</head>', `${TAG}</head>`).replace(/\s*<script type="importmap">[\s\S]*?<\/script>/, '').replace(/<!--[\s\S]*?-->/g, '');
 if (/<script(?![^>]*\ssrc=)/i.test(html)) throw new Error('index.html tem script embutido: a CSP bloquearia');
-await cp(de('manifest.webmanifest'), para('manifest.webmanifest')); let pagina = html;
+let pagina = html;   // sem manifest: instalar é pelos apps oficiais (apps/), e o navegador não convida para um segundo ícone
 if (APP_TESTE) {
-  const m = JSON.parse(await readFile(de('manifest.webmanifest'), 'utf8')); await writeFile(para('manifest.webmanifest'), JSON.stringify({ ...m, id: './teste', name: 'CroacXpress TESTE', short_name: 'Croac TESTE' }));
   await build({ ...comum, entryPoints: [de('teste/pontos.js')], outfile: para('js/pontos.js') });
   pagina = html.replace(/<script type="module"/, '<script src="js/pontos.js"></script>\n  $&'); if (pagina === html) throw new Error('app de teste: não achei o main.js no index.html');
 }
@@ -93,7 +92,7 @@ ${partes(EN[k], true)}
 if (!PORTAL) await montarSite({ de, para, contato: CONTATO, anuncio: { client: CLIENTE, slot: CLIENTE ? SLOT_SITE : '', teste: APP_TESTE } });
 
 // só vai o arquivo que o jogo pronto usa
-const usa = [await readFile(para('js/main.js'), 'utf8'), ...await Promise.all(Object.values(nomes).map((f) => readFile(para('js', f), 'utf8'))), await readFile(para('js/papel.js'), 'utf8'), await readFile(para('estilo.css'), 'utf8'), html, await readFile(de('manifest.webmanifest'), 'utf8')].join('\n'), fora = [];
+const usa = [await readFile(para('js/main.js'), 'utf8'), ...await Promise.all(Object.values(nomes).map((f) => readFile(para('js', f), 'utf8'))), await readFile(para('js/papel.js'), 'utf8'), await readFile(para('estilo.css'), 'utf8'), html].join('\n'), fora = [];
 for (const a of await readdir(de('assets'))) if (usa.includes(`assets/${a}`) || usa.includes(`"${a}"`)) await cp(de('assets', a), para('assets', a)); else fora.push(a);
 
 // créditos e licenças exigidos (CC-BY e MIT)
@@ -110,7 +109,7 @@ await writeFile(para('licencas.txt'), `${cred}\n\n--- three.js ---\n${await read
 
 // jogo sem internet: a lista fechada desta versão, com o resumo de cada arquivo (sw.js). ads.txt e licencas.txt ficam só na rede
 if (!PORTAL) {
-  const lista = {}; for (const f of (await readdir(para(), { recursive: true, withFileTypes: true })).filter((f) => f.isFile()).map((f) => join(f.parentPath, f.name).slice(para().length + 1).replaceAll('\\', '/')).sort()) if (!/\.(txt|xml)$/.test(f)) lista[f] = createHash('sha256').update(await readFile(para(f))).digest('hex').slice(0, 16);
+  const lista = {}; for (const f of (await readdir(para(), { recursive: true, withFileTypes: true })).filter((f) => f.isFile()).map((f) => join(f.parentPath, f.name).slice(para().length + 1).replaceAll('\\', '/')).sort()) if (!/\.(txt|xml)$|^\.well-known\//.test(f)) lista[f] = createHash('sha256').update(await readFile(para(f))).digest('hex').slice(0, 16);
   const cab = await readFile(de('vercel.json')), versao = createHash('sha256').update(JSON.stringify(lista)).update(cab).digest('hex').slice(0, 12);   // os cabeçalhos ficam guardados junto com as páginas
   const { code } = await transform(await readFile(de('sw.js'), 'utf8'), { minify: true, charset: 'utf8', target: 'es2022' }); if (code.split('__LISTA__').length !== 2 || code.split('__VERSAO__').length !== 2) throw new Error('sw.js: não achei onde pôr a lista');
   await writeFile(para('sw.js'), code.replace('__LISTA__', JSON.stringify(lista)).replace('__VERSAO__', versao));
