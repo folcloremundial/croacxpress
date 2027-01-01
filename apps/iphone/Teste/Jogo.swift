@@ -1,0 +1,65 @@
+// O jogo no Safari e como ícone na Tela de Início, num iPhone simulado. Quem conta o que acontece dentro da página é a sonda (apps/iphone/sonda.js).
+import XCTest
+
+final class Jogo: XCTestCase {
+    let site = "https://croacxpress.com.br"
+    let safari = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari"), casa = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+
+    func pede(_ caminho: String) -> String {
+        let pronto = expectation(description: caminho); var texto = ""
+        URLSession.shared.dataTask(with: URL(string: "\(site)/__teste/\(caminho)")!) { d, _, e in texto = d.flatMap { String(data: $0, encoding: .utf8) } ?? "erro: \(String(describing: e))"; pronto.fulfill() }.resume()
+        wait(for: [pronto], timeout: 60); return texto
+    }
+    func foto(_ nome: String) { _ = pede("foto?n=\(nome)") }
+    func anota(_ nome: String, _ certo: Bool, _ extra: String = "") { let t = "\(certo ? "ok" : "FALHOU")|\(nome)|\(extra)".addingPercentEncoding(withAllowedCharacters: .alphanumerics)!; _ = pede("nota?t=\(t)") }
+    func estado() -> [String: Any] { (try? JSONSerialization.jsonObject(with: Data(pede("ultimo").utf8))) as? [String: Any] ?? [:] }
+    /// espera a página contar que chegou lá
+    @discardableResult func ate(_ nome: String, _ segundos: Double = 120, _ f: ([String: Any]) -> Bool) -> Bool {
+        let fim = Date().addingTimeInterval(segundos); var e: [String: Any] = [:]
+        while Date() < fim { e = estado(); if f(e) { anota(nome, true); return true }; Thread.sleep(forTimeInterval: 1) }
+        anota(nome, false, "\(e)"); return false
+    }
+    func toca(_ app: XCUIApplication, _ x: CGFloat, _ y: CGFloat) { app.coordinate(withNormalizedOffset: CGVector(dx: x, dy: y)).tap() }
+    func acha(_ app: XCUIApplication, _ nomes: [String], _ segundos: Double = 6) -> XCUIElement? {
+        let p = NSPredicate(format: "label IN %@ OR identifier IN %@", nomes, nomes), fim = Date().addingTimeInterval(segundos)
+        repeat { for q in [app.buttons, app.cells, app.links, app.staticTexts] { let e = q.matching(p).firstMatch; if e.exists && e.isHittable { return e } } } while Date() < fim
+        return nil
+    }
+
+    func testTudo() throws {
+        XCUIDevice.shared.orientation = .portrait
+        XCUIDevice.shared.system.open(URL(string: "\(site)/inicio.html")!); _ = safari.wait(for: .runningForeground, timeout: 60); Thread.sleep(forTimeInterval: 10)
+        for n in ["Continue", "Not Now", "Close"] { if let b = acha(safari, [n], 1) { b.tap() } }
+        foto("1-site"); let botao = acha(safari, ["Instalar no iPhone"], 10); anota("site: aparece Instalar no iPhone", botao != nil); anota("site: não aparece o APK", acha(safari, ["Baixar para Android"], 1) == nil)
+        botao?.tap(); Thread.sleep(forTimeInterval: 2); foto("2-passo-a-passo")
+
+        _ = pede("zera"); XCUIDevice.shared.system.open(URL(string: "\(site)/#jogar")!)
+        ate("Safari: o jogo abre", 240) { $0["pronto"] as? Bool == true }; Thread.sleep(forTimeInterval: 4); foto("3-safari-em-pe")
+        toca(safari, 0.5, 0.6); ate("Safari: o som liga no primeiro toque", 30) { $0["som"] as? String == "running" }
+        XCUIDevice.shared.orientation = .landscapeLeft; ate("Safari: deitado, o jogo acompanha", 30) { ($0["larg"] as? Double ?? 0) > ($0["alt"] as? Double ?? 9999) }; Thread.sleep(forTimeInterval: 4); foto("4-safari-deitado")
+        XCUIDevice.shared.orientation = .portrait; Thread.sleep(forTimeInterval: 3)
+        _ = pede("zera"); XCUIDevice.shared.system.open(URL(string: "\(site)/#jogar")!); ate("Safari: abre de novo", 240) { $0["pronto"] as? Bool == true }
+
+        // Compartilhar > Adicionar à Tela de Início
+        if acha(safari, ["ShareButton", "Share"], 4) == nil { acha(safari, ["MoreMenuButton", "More", "PageFormatMenuButton", "TabBarItemTitle"], 4)?.tap() }
+        let partilha = acha(safari, ["ShareButton", "Share"], 8); anota("Safari: botão Compartilhar", partilha != nil, partilha == nil ? safari.debugDescription : ""); partilha?.tap(); Thread.sleep(forTimeInterval: 4); foto("5-compartilhar")
+        var opcao = acha(safari, ["Add to Home Screen"], 3); for _ in 0..<6 where opcao == nil { if let m = acha(safari, ["View More", "More"], 1) { m.tap() } else { safari.swipeUp() }; opcao = acha(safari, ["Add to Home Screen"], 2) }
+        anota("Compartilhar: Adicionar à Tela de Início", opcao != nil, opcao == nil ? safari.debugDescription : ""); opcao?.tap(); Thread.sleep(forTimeInterval: 4); foto("6-adicionar")
+        let por = acha(safari, ["Add"], 8) ?? acha(casa, ["Add"], 4); anota("o botão Adicionar", por != nil); por?.tap(); Thread.sleep(forTimeInterval: 5); XCUIDevice.shared.press(.home); Thread.sleep(forTimeInterval: 2)
+        let icone = casa.icons["CroacXpress"].firstMatch; for _ in 0..<3 where !(icone.exists && icone.isHittable) { casa.swipeLeft(); Thread.sleep(forTimeInterval: 1) }
+        anota("o ícone está na Tela de Início", icone.exists); foto("7-icone"); guard icone.exists else { return }
+
+        // pelo ícone
+        _ = pede("zera"); icone.tap(); let abriu = ate("ícone: abre direto no jogo", 240) { $0["pronto"] as? Bool == true && $0["instalado"] as? Bool == true }; Thread.sleep(forTimeInterval: 4); foto("8-app-em-pe"); guard abriu else { return }
+        toca(casa, 0.5, 0.6); ate("ícone: o som liga no primeiro toque", 30) { $0["som"] as? String == "running" }
+        XCUIDevice.shared.orientation = .landscapeLeft; ate("ícone: deitado e em tela cheia", 30) { ($0["larg"] as? Double ?? 0) > ($0["alt"] as? Double ?? 9999) && ($0["alt"] as? Double ?? 0) >= ($0["telaMenor"] as? Double ?? 9999) - 1 }; Thread.sleep(forTimeInterval: 4); foto("9-app-deitado")
+        _ = pede("ordem?o=guardar"); ate("ícone: o progresso é gravado", 20) { $0["marca"] as? String == "fica" }
+        _ = pede("ordem?o=comprar"); var pagou = false; for _ in 0..<20 { Thread.sleep(forTimeInterval: 1); if pede("ultimo").contains("checkout.stripe.com") { pagou = true; break } }
+        anota("ícone: a página de pagamento abre", pagou, pede("ultimo")); Thread.sleep(forTimeInterval: 2); foto("10-pagamento"); _ = pede("zera"); _ = pede("ordem?o=pagar")
+        ate("ícone: pagou e voltou com o Passe", 240) { ($0["passe"] as? Bool) == true }; Thread.sleep(forTimeInterval: 3); foto("11-passe"); anota("depois de pagar, ainda no app instalado", estado()["instalado"] as? Bool == true, pede("ultimo"))
+
+        // fecha o app de verdade e abre de novo
+        XCUIDevice.shared.orientation = .portrait; let web = XCUIApplication(bundleIdentifier: "com.apple.webapp"); web.terminate(); XCUIDevice.shared.press(.home); Thread.sleep(forTimeInterval: 3); _ = pede("zera"); if icone.isHittable { icone.tap() }
+        ate("fechou e abriu: progresso e Passe continuam", 240) { $0["pronto"] as? Bool == true && $0["marca"] as? String == "fica" && $0["guardouPasse"] as? Bool == true }; foto("12-abriu-de-novo")
+    }
+}

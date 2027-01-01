@@ -32,15 +32,19 @@ writeFileSync(join(tmp, 'ext'), 'subjectAltName=DNS:croacxpress.com.br,DNS:check
 ssl('req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '2', '-keyout', 'ca.key', '-out', 'ca.pem', '-subj', '/CN=Autoridade de teste do brejo', '-addext', 'keyUsage=critical,keyCertSign,cRLSign');
 ssl('req', '-newkey', 'rsa:2048', '-nodes', '-keyout', 'k.pem', '-out', 'c.csr', '-subj', '/CN=croacxpress.com.br'); ssl('x509', '-req', '-in', 'c.csr', '-CA', 'ca.pem', '-CAkey', 'ca.key', '-CAcreateserial', '-days', '2', '-extfile', 'ext', '-out', 'c.pem');
 if (process.env.AUTORIDADE) copyFileSync(join(tmp, 'ca.pem'), process.env.AUTORIDADE);
+// o teste do iPhone (apps/iphone): a página ganha uma sonda que conta como está, porque no Safari ninguém olha por dentro
+const IPHONE = process.env.IPHONE ? (await import('../iphone/controle.mjs')).controle : null, SONDA = '<script src="/__teste/sonda.js"></script>';
 https.createServer({ key: readFileSync(chave), cert: readFileSync(cert) }, async (q, s) => {
   const casa = q.headers.host?.split(':')[0], u = new URL(q.url, `https://${q.headers.host}`), rota = u.pathname.match(/^\/api\/([a-z/-]+)$/)?.[1], html = (t) => { s.writeHead(200, { 'content-type': TIPO['.html'] }); s.end(t); };
   console.log(q.method, casa, u.pathname);
-  if (casa === 'checkout.stripe.com') { const d = S.get(u.pathname.split('/')[3]); if (u.searchParams.has('pagar')) { Object.assign(d, { status: 'complete', payment_status: 'paid' }); s.writeHead(303, { location: d.volta }); return s.end(); } return html('<!doctype html><title>Stripe de mentira</title><meta name="viewport" content="width=device-width"><body style="font:28px sans-serif;padding:2em">Página de pagamento (de mentira)<p><a id="pagar" href="?pagar=1">PAGAR</a>'); }
+  if (IPHONE && u.pathname.startsWith('/__teste/')) { const t = await IPHONE(q, u); if (t !== undefined) { s.writeHead(200, { 'content-type': u.pathname.endsWith('.js') ? TIPO['.js'] : 'text/plain; charset=utf-8' }); return s.end(t); } }
+  if (casa === 'checkout.stripe.com') { const d = S.get(u.pathname.split('/')[3]); if (u.searchParams.has('pagar')) { Object.assign(d, { status: 'complete', payment_status: 'paid' }); s.writeHead(303, { location: d.volta }); return s.end(); } return html(`<!doctype html><title>Stripe de mentira</title><meta name="viewport" content="width=device-width"><body style="font:28px sans-serif;padding:2em">Página de pagamento (de mentira)<p><a id="pagar" href="?pagar=1">PAGAR</a>${IPHONE ? SONDA : ''}`); }
   if (u.pathname === '/__teste/codigo') { s.writeHead(200); return s.end(COR.cartas.findLast((c) => c.para === u.searchParams.get('email'))?.texto.match(/\b\d{6}\b/)?.[0] ?? ''); }
   if (rota) { const p = []; for await (const c of q) p.push(c); const b = Buffer.concat(p), f = API[rota]?.[q.method], r = f ? await f(new Request(u, { method: q.method, headers: { 'x-forwarded-for': '10.0.0.9', ...q.headers }, body: b.length ? b : undefined })) : new Response('{}', { status: 405 }); const t = await r.text(); console.log('  resposta', rota, r.status, rota === 'verify-purchase' ? t.slice(0, 60) : ''); s.writeHead(r.status, { ...cab, ...Object.fromEntries(r.headers) }); return s.end(t); }
   try {
     const f = u.pathname === '/' ? 'index.html' : u.pathname.slice(1); let b = await readFile(join(raiz, 'dist', f));
     if (digital && f === '.well-known/assetlinks.json') { const a = JSON.parse(b); a[0].target.sha256_cert_fingerprints.push(digital); b = JSON.stringify(a); }
+    if (IPHONE && f === 'index.html') b = String(b).replace('<head>', `<head>${SONDA}`);
     s.writeHead(200, { 'content-type': TIPO[extname(f)] ?? 'application/octet-stream', ...cab }); s.end(b);
   } catch { s.writeHead(404, cab); s.end(); }
 }).listen(+porta, '0.0.0.0', () => console.log(`pronto na porta ${porta}`));

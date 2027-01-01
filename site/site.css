@@ -228,3 +228,8 @@ kbd { display: inline-block; min-width: 1.6em; padding: 0 .35em; background: var
 @media (min-width: 64rem) { .grade.dois { grid-template-columns: 1fr 1fr; } .grade.quatro { grid-template-columns: repeat(4, 1fr); gap: 1rem; } }
 /* a tabela das teclas, no Guia: cabe inteira no celular de 320 */
 @media (max-width: 420px) { table.controles { width: 100%; } table.controles th, table.controles td { padding: 6px 4px; overflow-wrap: anywhere; } }
+/* ── iPhone e iPad: js/em-pe.js põe a classe "iphone" na página. Em todo outro aparelho, nada disto aparece ── */
+.so-iphone, .instalar-iphone { display: none; } .iphone .so-iphone { display: inline-flex; } .iphone .instalar-iphone { display: block; } .iphone .fora-iphone { display: none; }
+.ilustrados { list-style: none; counter-reset: passo; margin: 0 0 1.4rem; padding: 0; display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); }
+.ilustrados li { counter-increment: passo; display: grid; grid-template-columns: 7rem 1fr; gap: 1rem; align-items: center; padding: .9rem; background: var(--noite); border: 3px solid var(--preto); border-left: 6px solid var(--azul); }
+.ilustrados svg { display: block; width: 7rem; height: 7rem; } .ilustrados h3 { margin: 0 0 .3rem; } .ilustrados h3::before { content: counter(passo) ". "; color: var(--amarelo); } .ilustrados p { margin: 0; }

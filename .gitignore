@@ -1,2 +1,6 @@
 node_modules/
 _*.mjs
+/autoridade.pem
+/servidor.log
+/fotos-iphone/
+apps/iphone/*.xcodeproj/

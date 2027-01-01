@@ -2657,7 +2657,8 @@ try { renderer.compile(cena, camera); renderer.compile(telaInicio.cena, telaInic
 tela.canvas.addEventListener('webglcontextrestored', () => { graficos.sombras.refazer(); graficos.medidor.pausar(3000); });
 document.addEventListener('visibilitychange', () => { ultimo = performance.now(); som.pausar(document.hidden || !!guarda?.travado); if (document.hidden) salvar(); });
 // o navegador só libera o som depois de um toque ou tecla: qualquer um serve, e a música da tela inicial entra junto
-for (const n of ['pointerup', 'keydown']) window.addEventListener(n, () => { if (est.temSom) return som.acordar(); est.temSom = true; som.ligar(); if (est.titulo && !est.jaComecou) { som.musicaMenu(FAIXA_MENU); est.musT = 0; } });
+// touchend e click: o Safari de iPhone mais antigo só libera o som neles, e não no pointerup. O primeiro que chegar liga; os outros só acordam
+for (const n of ['pointerup', 'touchend', 'click', 'keydown']) window.addEventListener(n, () => { if (est.temSom) return som.acordar(); est.temSom = true; som.ligar(); if (est.titulo && !est.jaComecou) { som.musicaMenu(FAIXA_MENU); est.musT = 0; } });
 guarda?.vigiar(suspeita);
 requestAnimationFrame(quadro);
 // daqui para a frente o jogo abre sem internet; com o Passe Completo, os capítulos 3 a 6 também (sw.js)
