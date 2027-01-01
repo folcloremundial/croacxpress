@@ -1,8 +1,8 @@
 // O instalador num Windows de verdade: instala sem senha de administrador, abre direto no jogo, teclado, tela cheia, nuvem, pagamento e Passe, sem anúncio, e sem internet.
 //   node apps/teste/windows.mjs instalador.exe pasta-das-fotos   (servidor.mjs na porta 8443, com o processo dele em SERVIDOR)
 import { execFileSync, spawn } from 'node:child_process';
-import { existsSync, mkdirSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { existsSync, mkdirSync, rmSync } from 'node:fs';
+import { join, resolve } from 'node:path';
 import { conferir, dorme, pagina } from './cdp.mjs';
 const [exe, fotos] = process.argv.slice(2); mkdirSync(fotos, { recursive: true });
 let falhas = 0; const ok = (n, v, x = '') => { if (!v) falhas++; console.log(v ? 'ok    ' : 'FALHOU', n, v ? '' : JSON.stringify(x)); };
@@ -22,6 +22,8 @@ try {
   execFileSync(exe, ['/S']); await dorme(3000); ok('instala sem pedir administrador, na pasta da pessoa', existsSync(APP), APP); ok('atalho no menu Iniciar', ps("(Get-ChildItem \"$env:APPDATA\\Microsoft\\Windows\\Start Menu\\Programs\" -Recurse -Filter 'CroacXpress*.lnk').Count") !== '0');
   // do jeito que a pessoa abre, no site publicado
   abrir(); await dorme(25000); const L = linhas(); ok('os servidores de anúncio estão bloqueados no app', L.includes('MAP *.googlesyndication.com 127.0.0.1:9'), L.slice(0, 400)); await foto('0-site-publicado'); await fecha();
+  // o jogo publicado ficou guardado no app, e ele só aceita o selo da Stripe de verdade: começa do zero para o site de mentira
+  rmSync(join(process.env.LOCALAPPDATA, 'br.com.croacxpress.jogo'), { recursive: true, force: true, maxRetries: 10, retryDelay: 1000 });
   let P = await abrirTeste(); naFrente(); await conferir(P, ok, foto);
   const tecla = async (key, code, vk, ms = 60) => { await P.manda('Input.dispatchKeyEvent', { type: 'keyDown', key, code, windowsVirtualKeyCode: vk }); await dorme(ms); await P.manda('Input.dispatchKeyEvent', { type: 'keyUp', key, code, windowsVirtualKeyCode: vk }); };
   await P.roda(() => { document.fullscreenElement && document.exitFullscreen(); }); await dorme(1500); naFrente(); await P.manda('Page.bringToFront').catch(() => {}); await dorme(1000); for (let i = 0; i < 3 && !(await P.roda(() => !!document.fullscreenElement)); i++) { await tecla('F11', 'F11', 122); await dorme(2500); } ok('F11 põe em tela cheia', await P.roda(() => !!document.fullscreenElement && innerWidth === screen.width && innerHeight === screen.height), await P.roda(() => [!!document.fullscreenElement, innerWidth, innerHeight, screen.width, screen.height])); await foto('4-tela-cheia');

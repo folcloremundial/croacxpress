@@ -3,7 +3,7 @@
 //   STRIPE_SECRET_KEY=sk_test_de_mentira npm run build && node apps/teste/servidor.mjs [porta] [digital extra do certificado do APK]
 import https from 'node:https';
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, readFileSync } from 'node:fs';
+import { copyFileSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { extname, join } from 'node:path';
@@ -26,13 +26,18 @@ const API = {}; for (const r of ['create-checkout', 'verify-purchase', 'loja', '
 const cab = Object.fromEntries(JSON.parse(await readFile(join(raiz, 'vercel.json'), 'utf8')).headers[0].headers.map((h) => [h.key, h.value]));
 const TIPO = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.mp3': 'audio/mpeg' };
 const tmp = mkdtempSync(join(tmpdir(), 'croac-')), [chave, cert] = [join(tmp, 'k.pem'), join(tmp, 'c.pem')];
-execFileSync('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '2', '-keyout', chave, '-out', cert, '-subj', '/CN=croacxpress.com.br', '-addext', 'subjectAltName=DNS:croacxpress.com.br,DNS:checkout.stripe.com'], { stdio: 'ignore', env: { ...process.env, MSYS_NO_PATHCONV: '1' } });
+// uma autoridade só para o teste: o Android simulado passa a confiar nela (android.mjs), e o Chrome vê um site seguro, como o de verdade
+const ssl = (...a) => execFileSync('openssl', a, { stdio: 'ignore', cwd: tmp, env: { ...process.env, MSYS_NO_PATHCONV: '1' } });
+writeFileSync(join(tmp, 'ext'), 'subjectAltName=DNS:croacxpress.com.br,DNS:checkout.stripe.com\nbasicConstraints=CA:FALSE\nextendedKeyUsage=serverAuth\n');
+ssl('req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '2', '-keyout', 'ca.key', '-out', 'ca.pem', '-subj', '/CN=Autoridade de teste do brejo', '-addext', 'keyUsage=critical,keyCertSign,cRLSign');
+ssl('req', '-newkey', 'rsa:2048', '-nodes', '-keyout', 'k.pem', '-out', 'c.csr', '-subj', '/CN=croacxpress.com.br'); ssl('x509', '-req', '-in', 'c.csr', '-CA', 'ca.pem', '-CAkey', 'ca.key', '-CAcreateserial', '-days', '2', '-extfile', 'ext', '-out', 'c.pem');
+if (process.env.AUTORIDADE) copyFileSync(join(tmp, 'ca.pem'), process.env.AUTORIDADE);
 https.createServer({ key: readFileSync(chave), cert: readFileSync(cert) }, async (q, s) => {
   const casa = q.headers.host?.split(':')[0], u = new URL(q.url, `https://${q.headers.host}`), rota = u.pathname.match(/^\/api\/([a-z/-]+)$/)?.[1], html = (t) => { s.writeHead(200, { 'content-type': TIPO['.html'] }); s.end(t); };
   console.log(q.method, casa, u.pathname);
   if (casa === 'checkout.stripe.com') { const d = S.get(u.pathname.split('/')[3]); if (u.searchParams.has('pagar')) { Object.assign(d, { status: 'complete', payment_status: 'paid' }); s.writeHead(303, { location: d.volta }); return s.end(); } return html('<!doctype html><title>Stripe de mentira</title><meta name="viewport" content="width=device-width"><body style="font:28px sans-serif;padding:2em">Página de pagamento (de mentira)<p><a id="pagar" href="?pagar=1">PAGAR</a>'); }
   if (u.pathname === '/__teste/codigo') { s.writeHead(200); return s.end(COR.cartas.findLast((c) => c.para === u.searchParams.get('email'))?.texto.match(/\b\d{6}\b/)?.[0] ?? ''); }
-  if (rota) { const p = []; for await (const c of q) p.push(c); const b = Buffer.concat(p), f = API[rota]?.[q.method], r = f ? await f(new Request(u, { method: q.method, headers: { 'x-forwarded-for': '10.0.0.9', ...q.headers }, body: b.length ? b : undefined })) : new Response('{}', { status: 405 }); s.writeHead(r.status, { ...cab, ...Object.fromEntries(r.headers) }); return s.end(await r.text()); }
+  if (rota) { const p = []; for await (const c of q) p.push(c); const b = Buffer.concat(p), f = API[rota]?.[q.method], r = f ? await f(new Request(u, { method: q.method, headers: { 'x-forwarded-for': '10.0.0.9', ...q.headers }, body: b.length ? b : undefined })) : new Response('{}', { status: 405 }); const t = await r.text(); console.log('  resposta', rota, r.status, rota === 'verify-purchase' ? t.slice(0, 60) : ''); s.writeHead(r.status, { ...cab, ...Object.fromEntries(r.headers) }); return s.end(t); }
   try {
     const f = u.pathname === '/' ? 'index.html' : u.pathname.slice(1); let b = await readFile(join(raiz, 'dist', f));
     if (digital && f === '.well-known/assetlinks.json') { const a = JSON.parse(b); a[0].target.sha256_cert_fingerprints.push(digital); b = JSON.stringify(a); }

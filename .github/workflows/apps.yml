@@ -64,6 +64,7 @@ jobs:
       - name: Ligar o site de mentira
         run: |
           npm ci --no-audit --no-fund && sudo apt-get install -y -qq redis-server >/dev/null
+          export AUTORIDADE=$PWD/autoridade.pem; echo "AUTORIDADE=$AUTORIDADE" >> $GITHUB_ENV
           nohup node apps/teste/servidor.mjs 8443 $DIGITAL > servidor.txt 2>&1 & echo "SERVIDOR=$!" >> $GITHUB_ENV; sleep 6; cat servidor.txt
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules; sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
       - name: Testar no Android simulado
