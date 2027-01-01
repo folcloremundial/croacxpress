@@ -24,7 +24,7 @@ const PAPO_ANCORA = [0, 0.268, 0.3];   // debaixo da mandíbula (medido na malha
 const { G, G_QUEDA, PULO_ALTO, MEGA, QUIQUE, PULINHO, SALTINHO, ANDAR, VEL_ANDAR, PAREDE, GUIADO, NADO_IMP, NADO_MAX } = FISICA;
 // postura sentada: tronco (linha Back→Shoulders, que já tem 21° no modelo) a ~37° de nariz para cima, quadril a
 // 10 cm do chão; patas da frente apoiadas à frente
-const SENTADO = { incl: -0.28, quadril: 0.10 };
+const SENTADO = { incl: -0.03, quadril: 0.092 };
 // subida do pulo: o tronco (que no modelo já tem 21°) não passa de ~55° (0,59 rad + 21° = 55°): nada de sapo em pé
 const INCL_SUBIDA = 0.59;
 const RAIO = 0.32, DEGRAU = 0.32, ALTURA_CORPO = 0.6;
@@ -76,6 +76,8 @@ export async function carregarSapo(cena, url, manchas) {
   };
   s.fundoLama = 0.1; s.naLama = false; s.atolado = false; s.passosLama = 0; s.meioPasso = 0; s.afundado = 0; s.sopro = null;   // capítulo 3: lama e Coaxo de Sopro (0 a 1 enquanto o papo enche)
   const MA = s.marcha = criarMarcha(s);   // o andar desenhado (marcha.js): corpo macio e passos em arco por cima da física
+  /** a alça no peito: some debaixo da fantasia (toda fantasia pinta ou cobre o peito) */
+  s.alca = (sim) => raiz.traverse((o) => { if (o.isSkinnedMesh && ['Alca', 'Fivela'].includes(o.userData.nome)) o.visible = sim; });
   s.boca = 0;   // 0 fechada … 1 aberta (para a língua)
   {
     const g = new THREE.Group(), fora = new THREE.Mesh(new THREE.SphereGeometry(1, 8, 4), new THREE.MeshBasicMaterial({ color: 0x7e2553 }));
@@ -91,6 +93,7 @@ export async function carregarSapo(cena, url, manchas) {
     // a origem da malha é a face de cima (encosta na mandíbula): inflando, cresce só para baixo e para a frente
     papo.geometry.translate(0, -1, 0.4); brilho.position.set(0.25, -0.65, 0.95);
     papo.position.set(0, PAPO_ANCORA[1] - PIVO, PAPO_ANCORA[2]); pivo.add(papo); s.papo = papo;
+    s.corPapo = (cor) => papo.material.color.setRGB(cor.x, cor.y, cor.z);   // com fantasia, o papo tem a cor do peito dela
     // preso direto ao osso Head na pose de descanso: attach guarda a posição no mundo e devolve a escala local que
     // compensa a escala do esqueleto (o osso é minúsculo dentro do armature)
     const cab = (() => { let h = null; raiz.traverse((o) => { if (o.isBone && o.name === 'Head') h = o; }); return h; })();
@@ -677,7 +680,7 @@ export async function carregarSapo(cena, url, manchas) {
     // olha para onde vai antes de o corpo chegar lá; andando, a cabeça segura o olhar enquanto o tronco ginga
     // a cabeça vira primeiro (e um pouco além); o tronco chega depois, puxado
     const alvo = THREE.MathUtils.clamp(dr * 0.95, -0.8, 0.8) + s.olhar * 0.8 - MA.ginga * 0.8;
-    const alvoX = MA.on ? 0.05 * MA.w * Math.sin(MA.fase * 4 * Math.PI) : s.estado === 'ar' ? THREE.MathUtils.clamp(-s.vy * 0.03, -0.18, 0.18) : 0.035 * Math.sin(s.tt * 1.7);
+    const alvoX = MA.on ? 0.05 * MA.cab : s.estado === 'ar' ? THREE.MathUtils.clamp(-s.vy * 0.03, -0.18, 0.18) : 0;
     const n = Math.max(1, Math.ceil(dt / 0.008)), h = dt / n;
     for (let i = 0; i < n; i++) { cabV += (85 * (alvo - cab) - 9.6 * cabV) * h; cab += cabV * h; cabXV += (95 * (alvoX - cabX) - 9 * cabXV) * h; cabX += cabXV * h; }
     corpo.updateMatrixWorld(true);
@@ -695,7 +698,7 @@ export async function carregarSapo(cena, url, manchas) {
     // sentado e andando (IDLE/WALK) abaixa mais ~13°: olha o horizonte à frente; o giro para o rumo e o olhar (s.olhar) seguem por cima
     const chao = !s.nadando && s.estado !== 'escala' && !s.grudado && (s.miudo || (s.estado === 'chao' && s.carga === null)) ? 1 : 0;
     s.nivelaW = THREE.MathUtils.damp(s.nivelaW ?? chao, chao, 6, dt);
-    const nivela = (-0.6 * Math.min(0, s.incl) + 0.23 * s.nivelaW) * (s.wP ?? 1);
+    const nivela = (-0.6 * Math.min(0, s.incl) + 0.08 * s.nivelaW) * (s.wP ?? 1);
     girarNoMundo(osPescoco, ladoCorpo, nivela * 0.4); girarNoMundo(osCabeca, ladoCorpo, nivela * 0.6);   // o pescoço leva parte do giro: curva macia
   }
   // quadros dos pulos (24 por segundo): agachado, sai do chão, no alto, braços prontos, encosta, fim
@@ -964,13 +967,14 @@ export async function carregarSapo(cena, url, manchas) {
     if (!voo) { s.soltouPe = false; s.tSolta = null; s.lancado = false; for (const p of PERNA) p.solta = null; }
     const uP = e === 'pouso' ? THREE.MathUtils.clamp(s.t / (miudo ? s.miudo.po : s.alto ? T_POUSO_ALTO : T_POUSO), 0, 1) : 0;
     const amp = miudo ? 0.35 : 1;   // o saltinho do andar usa as mesmas fases, menores
+    s.dobraW = dt > 0 ? THREE.MathUtils.damp(s.dobraW ?? 1, voo || rolando ? 0 : 1, 14, dt) : s.dobraW ?? 1;
     for (const p of PERNA) {
       if (!p.joelho || !p.tornozelo || !p.ponta) continue;
       const l = p.lado, H = p.quadril.getWorldPosition(new THREE.Vector3());
       const a = H.distanceTo(p.joelho.getWorldPosition(_pG)), b = _pG.distanceTo(p.tornozelo.getWorldPosition(_pX)), c = _pX.distanceTo(p.ponta.getWorldPosition(_pG));
       // SENTADO (corpo-local, chão em y = 0): tornozelo ao lado e um pouco atrás do quadril, rente ao chão; pé para a frente
       const Hc = paraCorpo(H.clone());
-      const sentA = doCorpo(new THREE.Vector3(Hc.x + 0.13 * l, 0.035, Hc.z - 0.12)), sentDir = doCorpo(new THREE.Vector3(0.27 * l, -0.11, 1).normalize().add(Hc)).sub(doCorpo(Hc.clone()));
+      const sentA = doCorpo(new THREE.Vector3(Hc.x + 0.1 * l, 0.035, Hc.z - 0.05)), sentDir = doCorpo(new THREE.Vector3(0.3 * l, -0.11, 1).normalize().add(Hc)).sub(doCorpo(Hc.clone()));
       // calcanhar e ponta do pé, cada um no chão que há embaixo dele
       { const pt = sentA.clone().addScaledVector(sentDir, c); pt.y = Math.max(pt.y, planoY(pt.x, pt.z) + 0.002); const a0 = sentA.clone(); pisar(sentA, p.mA ??= {}, dt); pisar(pt, p.mT ??= {}, dt); if (a0.distanceToSquared(sentA) > 1e-12 || pt.y > planoY(pt.x, pt.z) + 0.05 || Math.abs(pt.y - planoY(pt.x, pt.z)) > 0.004) sentDir.subVectors(pt, sentA).normalize(); }
       if (p.outA && chaveP && chaveP !== p.chave) {
@@ -1007,7 +1011,7 @@ export async function carregarSapo(cena, url, manchas) {
       // nada abaixo do chão (senão a trava de "pé na terra" levantaria o corpo todo)
       const naBola = rolando || (s.bola && voo);   // encolhido girando: a bolinha rola por cima das patas
       if (marcha) p.eA = p.eT = undefined; else if (!naBola) erguer(A, p.eA ??= {}, 0.01, dt);
-      const polo = new THREE.Vector3(l, 0.1, 0.7).normalize().applyQuaternion(_qpv);   // joelho para a frente e ~45° para fora
+      const polo = new THREE.Vector3(l * (1 + 0.9 * s.dobraW), 0.1 + 0.3 * s.dobraW, 0.7).normalize().applyQuaternion(_qpv);   // joelho para a frente e ~45° para fora; agachado no chão, ao lado da barriga
       const K = ik2(H, a, b, A, polo, true, new THREE.Vector3(), w > 0.9 ? p.kAnt : null);
       p.kAnt = paraPivo(K.clone());
       const T = A.clone().addScaledVector(D, c);   // travado: D aponta para o dedo preso (o pé inteiro fica no lugar)
@@ -1027,7 +1031,7 @@ export async function carregarSapo(cena, url, manchas) {
       const l = bq.lado, S = bq.ombro.getWorldPosition(new THREE.Vector3());
       const a = S.distanceTo(bq.cotovelo.getWorldPosition(_pG)), b = _pG.distanceTo(bq.ponta.getWorldPosition(_pX));
       const Sc = paraCorpo(S.clone()), Sp = paraPivo(S.clone());
-      const sent = doCorpo(new THREE.Vector3(Sc.x + 0.05 * l, 0.003, Sc.z + 0.12)); pisar(sent, bq.mS ??= {}, dt);
+      const sent = doCorpo(new THREE.Vector3(Sc.x + 0.012 * l, 0.003, Sc.z + 0.15)); pisar(sent, bq.mS ??= {}, dt);
       if (bq.outM && chaveB && chaveB !== bq.chave) { const t = (w > 0.9 ? bq.outM : sent).clone(); t.y = pisoEm(t.x, t.z) + 0.003; bq.lk = travar(t); }
       bq.chave = chaveB;
       if (bq.lk) bq.trava = travado(bq.lk);
@@ -1059,7 +1063,7 @@ export async function carregarSapo(cena, url, manchas) {
       bq.dobraAnt = (bq.dobraAnt ?? new THREE.Vector3()).copy(dobraV).normalize();
       const lat = new THREE.Vector3(1, 0, 0).addScaledVector(u, -u.x).normalize().multiplyScalar(l);
       const poloVoo = dobraV.normalize().multiplyScalar(Math.cos(0.31)).addScaledVector(lat, Math.sin(0.31));
-      const polo = new THREE.Vector3(0.7 * l, e === 'pouso' || (voo && k > 0.7) ? 0.42 : 0.1, -0.7).normalize().lerp(poloVoo, s.poloW).normalize().applyQuaternion(_qpv);
+      const polo = new THREE.Vector3(0.95 * l, e === 'pouso' || (voo && k > 0.7) ? 0.42 : 0.12, -0.45).normalize().lerp(poloVoo, s.poloW).normalize().applyQuaternion(_qpv);
       const E = ik2(S, a, b, M, polo, false, new THREE.Vector3());
       mirar(bq.ombro, bq.cotovelo, _pF.subVectors(E, bq.ombro.getWorldPosition(_pG)).normalize(), w);
       mirar(bq.cotovelo, bq.ponta, _pF.subVectors(M, bq.cotovelo.getWorldPosition(_pG)).normalize(), w);
@@ -1283,9 +1287,9 @@ export async function carregarSapo(cena, url, manchas) {
       alvoIncl = NADO_PITCH - 0.13 * (ORG.r - 0.35);   // boiando com o nariz para cima; ergue o peito recolhendo e deita no chute
     } else if (s.estado === 'chao' && s.carga !== null) { alvo.pulo = 1; AN.pulo.time = entre(2, 7, 0.4 + 0.6 * s.carga); alvoIncl = SENTADO.incl - 0.12 * s.carga; alvoQuadril = 0.045 - 0.028 * s.carga; }
     else if (MA.on) {
-      // andando: tronco um pouco mais deitado e quadril mais alto que sentado (as pernas têm espaço para o arco);
+      // andando: o corpo continua agachado, só um tico acima do chão; quem sobe, desce e inclina é a marcha;
       // parando, os alvos já são os da pose sentada e as molas levam o corpo até lá durante o passo de acerto
-      alvo.idle = 1; alvoIncl = SENTADO.incl + (MA.andando ? 0.1 + 0.02 * Math.sin(MA.fase * 4 * Math.PI) : 0); alvoQuadril = SENTADO.quadril + (MA.andando ? 0.03 : 0);
+      alvo.idle = 1; alvoIncl = SENTADO.incl + MA.incl; alvoQuadril = SENTADO.quadril + (MA.andando ? 0.012 : 0);
     }
     else if ((s.estado === 'chao' || s.estado === 'banho') && tc < 0.62 && !s.papoMudo) { alvo.coaxa = 1; AN.coaxa.time = Math.max(0, tc); alvoIncl = SENTADO.incl; }
     else if (s.estado === 'chao') { alvo.idle = 1; alvoIncl = SENTADO.incl; }
@@ -1347,7 +1351,7 @@ export async function carregarSapo(cena, url, manchas) {
     // mochila: inércia pela variação de velocidade no corpo (frente/trás e lados), além da vertical do pulo
     { const mvx = MA.on ? MA.vx : s.vx, mvz = MA.on ? MA.vz : s.vz, dvx = mvx - (s.vxAnt ?? mvx), dvz = mvz - (s.vzAnt ?? mvz); s.vxAnt = mvx; s.vzAnt = mvz;
       const sr = Math.sin(s.rumo), cr = Math.cos(s.rumo);
-      s.mochila?.atualizar(Math.min(dt, 0.05), s.estado === 'ar' && !MA.on ? s.vy : MA.on ? 0.9 * MA.w * Math.sin(MA.fase * 4 * Math.PI) : 0, dvx * sr + dvz * cr, dvx * cr - dvz * sr); }
+      s.mochila?.atualizar(Math.min(dt, 0.05), s.estado === 'ar' && !MA.on ? s.vy : MA.on ? 0.9 * MA.bal : 0, dvx * sr + dvz * cr, dvx * cr - dvz * sr); }
     if (s.chovendo > 0) s.chovendo -= dt; s.mochila?.molhar(dt, s.nadando || s.chovendo > 0, s.tt); s.mochila?.tranco?.(ORG.dvy ?? 0);
     // boné: fica para trás subindo, levanta caindo, bate no pouso e tomba para fora da curva
     if (dt > 0) { const B = ORG.bone, V = ORG.boneV, ar = s.estado === 'ar' && !s.grudado, D = THREE.MathUtils.clamp(ORG.dvy ?? 0, -6, 10); V[0] -= D * 0.05; V[1] += D * 0.42; const A = [ar ? THREE.MathUtils.clamp(-s.vy * 0.006, -0.01, 0.05) : 0, ar ? THREE.MathUtils.clamp(s.vy * 0.012, -0.14, 0.1) : -cabX * 0.25, THREE.MathUtils.clamp(cabV * 0.05, -0.2, 0.2)]; for (let i = 0; i < 3; i++) { [B[i], V[i]] = molar(B[i], V[i], A[i], i ? 130 : 190, i ? 7.5 : 11, dt); } B[0] = THREE.MathUtils.clamp(B[0], 0, 0.08); B[1] = THREE.MathUtils.clamp(B[1], -0.24, 0.24); B[2] = THREE.MathUtils.clamp(B[2], -0.24, 0.24);
@@ -1363,6 +1367,7 @@ export async function carregarSapo(cena, url, manchas) {
     s.tt += dt;
     // parado: respira (o papo sobe e desce), olha em volta, ajeita as patas, coça a cabeça com a pata
     const parado = s.estado === 'chao' && !MA.on && s.carga === null && !s.nadando && s.pesoPulo < 0.1;
+    AN.idle.timeScale = parado ? 0 : 1;   // parado, o tronco não balança: quem respira é o papo
     if (parado) s.ocio += dt; else { s.ocio = 0; s.olharAlvo = 0; }
     if (parado && s.ocio > s.proxOcio) {
       s.proxOcio = s.ocio + 2.2 + Math.random() * 3.5;
@@ -1377,12 +1382,12 @@ export async function carregarSapo(cena, url, manchas) {
     // papo: respiração + duas infladas no coaxo
     // ("ri-bbit"): cada inflada enche rápido (ease-out) e esvazia acelerando (ease-in). O papo é filho do osso Head e
     // a face de cima é a origem da malha, então ele nunca descola da mandíbula, nem com a cabeça virando ou no pulo.
-    { const tc = s.tt - s.coaxoT; let k = parado || MA.on || s.estado === 'chao' ? 0.45 + 0.12 * Math.sin(s.tt * 3.4) : 0.3;
+    { const tc = s.tt - s.coaxoT; let k = parado || MA.on || s.estado === 'chao' ? 0.5 + 0.17 * Math.sin(s.tt * 3.4) : 0.3;
       const inflada = (t0, dur, amp) => { const u = (tc - t0) / dur; if (u < 0 || u > 1) return 0; const a = 0.3; return amp * (u < a ? easeOut(u / a) : 1 - easeIn((u - a) / (1 - a))); };
       if (tc < 0.5) k = Math.max(k, (s.papoMudo ? 0.75 : 1.25) * Math.max(inflada(0, 0.17, 1), inflada(0.2, 0.27, 1.1))); else s.papoMudo = false;
       if (s.sopro !== null) k = Math.max(k, 0.6 + 1.5 * easeOut(s.sopro) + (s.sopro >= 1 ? 0.08 * Math.sin(s.tt * 40) : 0));   // papo enchendo para o sopro
       const b = s.papoBase; s.papo.scale.set(b.x * 0.11 * k + 1e-4, b.y * 0.085 * k + 1e-4, b.z * 0.1 * k + 1e-4); s.papo.visible = !s.nadando || k > 0.5; }
-    const q = s.sq + MA.amassa + (parado ? 0.011 * Math.sin(s.tt * 2.6) : 0);
+    const q = s.sq + MA.amassa ;
     if (q >= 0) pivo.scale.set(1 + q * 0.45, 1 - q, 1 + q * 0.45); else pivo.scale.set(1 + q * 0.3, 1 + q * 0.3, 1 - q * 0.9);
     pivo.position.y = PIVO * pivo.scale.y;   // amassa em cima dos pés (os pés não saem do chão)
     // cambalhota: o giro segue o arco. u vai de 0 a 1 e chega a 1 um instante antes do chão (o tempo que falta é refeito a cada quadro, então
@@ -1398,7 +1403,7 @@ export async function carregarSapo(cena, url, manchas) {
       if (s.giroResto) { s.giroResto *= Math.exp(-dt * 13); if (Math.abs(s.giroResto) < 0.02) s.giroResto = 0; giro = s.giroResto; }
     }
     if (s.rolando > 0) s.rolando -= dt;
-    pivo.rotation.x = s.incl - s.boca * 0.12 + giro - s.deitado * 2.02 - s.puxa * 0.2; pivo.rotation.z = s.lado + s.balanco + MA.rola; ORG.olha += (s.olhar - ORG.olha) * (1 - Math.exp(-dt * 2.6)); pivo.rotation.y = ORG.olha * 0.34 + MA.ginga; pivo.position.z = ORG.rec; pivo.position.x = MA.lado;   // abrindo a boca, a cabeça sobe um pouquinho
+    pivo.rotation.x = s.incl - s.boca * 0.12 + giro - s.deitado * 2.02 - s.puxa * 0.2; pivo.rotation.z = s.lado + s.balanco + MA.rola; ORG.olha += (s.olhar - ORG.olha) * (1 - Math.exp(-dt * 2.6)); pivo.rotation.y = ORG.olha * 0.34 + MA.ginga; pivo.position.z = ORG.rec + MA.frente; pivo.position.x = MA.lado;   // abrindo a boca, a cabeça sobe um pouquinho
     s.gesto?.(dt, pivo);
     const ronca = s.dorme > 0.5 ? 0.1 + 0.16 * Math.max(0, Math.sin(s.tt * 2.03)) : 0; uniformes.dorme.value = s.dorme > 0.5 ? 1 : 0;
     s.bocaMalha.scale.y = Math.max(0.0001, s.bocaBase.y * Math.max(s.boca, ronca) * 0.06); s.bocaMalha.visible = Math.max(s.boca, ronca) > 0.01;
@@ -1416,7 +1421,7 @@ export async function carregarSapo(cena, url, manchas) {
       if (sobe > 0) { corpo.position.y += Math.min(sobe, 0.15); corpo.updateMatrixWorld(true); }
     }
     // dedos: soltos no ar (depois que o pé larga o chão) e na água, apoiados no resto. Só desenho, nenhum osso muda
-    { const solto = s.nadando || (s.estado === 'ar' && !MA.on && (s.soltouPe || !s.lancado)) && !s.grudado ? 1 : 0; s.peLivre = relax.w > 0.05 ? 1 : dt > 0 && s.peLivre != null ? THREE.MathUtils.damp(s.peLivre, solto, 16, dt) : solto; }
+    { const solto = s.nadando || (s.estado === 'ar' && !MA.on && (s.soltouPe || !s.lancado)) && !s.grudado ? 1 : 0; s.peLivre = relax.w > 0.05 ? 1 : dt > 0 && s.peLivre != null ? THREE.MathUtils.damp(s.peLivre, solto, solto ? 16 : 45, dt) : solto; }
     pernas?.segurar(s.plana && pl.w > 0.6 ? _cabo : null); s.plana = null; s.pendura = null;   // vale por um quadro: quem guia (serra-gancho.js) avisa de novo
     pernas?.atualizar(corpo, s.peLivre, true, mundoAtual?.col?.sobPata && !s.nadando && s.estado !== 'escala' && s.estado !== 'banho' && !s.grudado ? pisoEm : null, MA.on ? MA.solta : null, s.grudado || s.noTronco);
   }

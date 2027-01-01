@@ -589,7 +589,7 @@ export function materialSapo(nome, manchas = null, pecas = null) {
     uniforms: {
       ...luzDoCeu, ...pecas, tc: uniformes.tc, tp: uniformes.tp, tf: uniformes.tf,
       dorme: uniformes.dorme, fantasia: uniformes.fantasia, pico: uniformes.pico, corteAgua: uniformes.corteAgua, projCam: uniformes.projCam, tempo: uniformes.tempo, aneis: uniformes.aneis, aneisDir: uniformes.aneisDir, aneisCaixa: uniformes.aneisCaixa, luz: uniformes.luz, lim: uniformes.lim, cl: { value: rgb3(l) }, cs: { value: rgb3(s) }, claro: { value: claro },
-      ml: { value: rgb3(nome === 'Perna' ? 9 : 3) }, ms: { value: rgb3(nome === 'Perna' ? 4 : 1) },
+      ml: { value: rgb3(nome === 'Perna' ? 12 : 3) }, ms: { value: rgb3(nome === 'Perna' ? 12 : 1) },
       mc: { value: comManchas ? manchas.manchas.map((m) => new THREE.Vector4(...m)) : [new THREE.Vector4(0, 0, 0, 1)] },
       esc: { value: comManchas ? manchas.escala : 1 },
     },
@@ -680,14 +680,12 @@ export function materialSapo(nome, manchas = null, pecas = null) {
         // o verde da coxa não pode sumir no verde da grama: pontos escuros espalhados, e a faceta que vira de lado para a
         // câmera escurece inteira (contorno)
         if (dot(n, normalize(cameraPosition - vW)) < 0.5 || bayer(p) < 0.24) a = b;
-        // perna de perereca: verde por cima; por dentro e por baixo laranja com listras pretas de tigre
+        // perna de perereca-de-olho-vermelho: lisa, no verde do corpo; a lateral é uma faixa amarela e a parte de dentro é azul
         // as manchas do dorso continuam na coxa e na batata da perna (onde a peça é grossa), presas à peça
         vec2 pm = vec2(atan(vB.x, vB.z) * 1.1, vB.y * 4.2), pi = floor(pm), pf = fract(pm) - 0.5; float ph = hs2(pi + 3.0);
         if (ph > 0.5 && length(vB.xz) > 0.055 && length(pf - 0.16 * vec2(ph - 0.5, 0.5 - ph)) < 0.2 + 0.16 * ph) { a = vec3(0.0, 0.529, 0.318); b = vec3(0.114, 0.169, 0.325); }
-        if (n.y < 0.3) {
-          float f = fract(vB.y * 6.0 + 0.6 * sin(atan(vB.x, vB.z) * 2.0));
-          if (f < 0.28 || (f < 0.34 && xz)) { a = vec3(0.0); b = vec3(0.0); } else { a = ml; b = ms; }
-        }
+        if (n.y < 0.12 || (n.y < 0.2 && xz)) { a = ml; b = ms; if (n.y < -0.6 && bayer(p) < 0.14) { a = vec3(0.114, 0.169, 0.325); b = a; } }
+        else if (n.y < 0.34) { a = vec3(1.0, 0.925, 0.153); b = vec3(1.0, 0.639, 0.0); }
         #endif
         #if TIPO != 4
         if (fantasia > 0.5 && fantasia < 1.5) {
