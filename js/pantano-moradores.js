@@ -187,7 +187,7 @@ export const pim = () => {
     const H = (x, h, z) => mat4(0.02, ey + 0.1, 0.12, 0.4, 1, 1, 1, 0.12, -0.16).multiply(mat4(x, h, z)); b.p('cabeca', new THREE.CylinderGeometry(0.15, 0.165, 0.016, 11, 1, false, 0.3, 5.7), H(0, 0, 0), 'lirio').p('cabeca', new THREE.CylinderGeometry(0.168, 0.15, 0.012, 11, 1, false, 0.3, 5.7), H(0, -0.012, 0), 'capimMeio'); for (let k = 0; k < 5; k++) { const a = 1.2 + k; b.p('cabeca', B(0.008, 0.008, 0.12), H(Math.sin(a) * 0.075, 0.009, Math.cos(a) * 0.075).multiply(mat4(0, 0, 0, a)), 'capimMeio'); } b.p('cabeca', C(0.008, 0.011, 0.07, 4), H(0, 0.04, 0).multiply(mat4(0, 0, 0, 0, 1, 1, 1, 0.3, 0.3)), 'capimMeio');
     // caderninho aberto encostado no peito, com pauta e uma notinha; lápis atrás
     const M = (x, h, z) => mat4(0, 0.085, 0.3, 0, 1, 1, 1, -0.5).multiply(mat4(x, h, z)); b.p('corpo', B(0.25, 0.165, 0.014), M(0, 0, -0.014), 'flVermelha'); for (const s of [-1, 1]) { b.p('corpo', B(0.112, 0.145, 0.014), M(s * 0.058, 0, 0, 0).multiply(mat4(0, 0, 0, s * -0.12)), 'nuvemViva'); for (const k of [0, 1, 2]) b.p('corpo', B(0.08, 0.007, 0.004), M(s * 0.058, 0.04 - k * 0.036, 0.011).multiply(mat4(0, 0, 0, s * -0.12)), 'escuro'); }
-    b.p('corpo', S(0.014, 5, 4), M(0.05, -0.05, 0.016), 'preto').p('corpo', B(0.006, 0.05, 0.005), M(0.062, -0.026, 0.016), 'preto'); vara(b, 'corpo', [0.2, 0.014, 0.19], [0.18, 0.014, 0.37], 0.011, 0.011, 'flAmarela', 5); b.p('corpo', K(0.012, 0.03, 5), mat4(0.178, 0.014, 0.384, -0.1, 1, 1, 1, 1.57), 'rosto');
+    b.p('corpo', S(0.014, 5, 4), M(0.05, -0.05, 0.016), 'preto').p('corpo', B(0.006, 0.05, 0.005), M(0.062, -0.026, 0.016), 'preto'); vara(b, 'chao', [0.2, 0.014, 0.19], [0.18, 0.014, 0.37], 0.011, 0.011, 'flAmarela', 5); b.p('chao', K(0.012, 0.03, 5), mat4(0.178, 0.014, 0.384, -0.1, 1, 1, 1, 1.57), 'rosto');
   });
 };
 
@@ -219,14 +219,15 @@ export const ladislau = () => criarBicho({ corpo: [0, 0.35, 0], bracoE: [-0.33, 
 });
 
 /** Seu Jaca: jacaré gigante, vegetariano e educadíssimo, deitado no lodo; o dorso parece um tronco e já tem planta em cima */
-export const jaca = () => criarBicho({ corpo: [0, 0, 0], asaD: [0.1, 0.3, -0.9], peso: (x, y, z) => (z > 1.5 ? ['cabeca', suave(1.5, 2.4, z)] : z < -0.9 ? ['asaD', suave(-0.9, -2.6, z)] : null), cabeca: [0, 0.6, 1.9], palpebra: [0, 1.02, 2.5], boca: [0, 0.4, 4] }, (b) => {
+const dobraJaca = (x, y, z) => (z > 1.5 ? ['cabeca', suave(1.5, 2.4, z)] : z < -0.9 ? ['asaD', suave(-0.9, -2.6, z)] : null);   // a pele e as placas dobram juntas
+export const jaca = () => criarBicho({ corpo: [0, 0, 0], asaD: [0.1, 0.3, -0.9], peso: dobraJaca, cabeca: [0, 0.6, 1.9], palpebra: [0, 1.02, 2.5], boca: [0, 0.4, 4] }, (b) => {
   const k = 0.82, F = (p) => {
     const u = suave(2.9, 4.5, p.z); if (p.z > 3.1) p.y += p.y > 1.02 ? -(p.z - 3.1) * 0.235 : (p.z - 3.1) * 0.13;   // boca fechada
     if (p.y < 0.5) { p.x *= 1 + (0.5 - p.y) * 0.75; p.y = 0.5 + (p.y - 0.5) * 0.12; } p.y = Math.max(0, p.y - 0.42);   // barriga no chão, patas abertas
     p.x *= 1.35 + 0.75 * u; p.y *= 1.12; if (p.z < -0.8) p.x += Math.sin((p.z + 0.8) * 0.62) * 0.0 + ((p.z + 0.8) ** 2) * 0.075;   // focinho largo e rabo enrolado
     return p.multiplyScalar(k);
   };
-  const l = malha(b, 'jacare', F, (o, n, es, w) => { const cab = o.z > 2.7; if (cab) return o.y < 1.02 ? 'jacaBarriga' : 'jacaPele'; if (o.y < 0.5) return 'jacaPele'; return n.y > 0.45 ? 'jacaDorso' : o.y < 0.7 ? 'jacaBarriga' : 'jacaPele'; });
+  const l = malha(b, 'jacare', F, (o, n, es, w) => { const cab = o.z > 2.7; if (cab) return o.y < 1.02 ? 'jacaBarriga' : 'jacaPele'; if (o.y < 0.5) return 'jacaPele'; return n.y > 0.45 ? 'jacaDorso' : o.y < 0.7 ? 'jacaBarriga' : 'jacaPele'; }, (o, x, v) => dobraJaca(v.x, v.y, v.z));
   // fileiras de placas nas costas e serrilha do rabo
   for (let q = 0; q < 17; q++) { const z = 2.0 - q * 0.33; for (const c of z > -0.9 ? [-0.42, -0.14, 0.14, 0.42] : [0]) { const mx = z < -0.65 ? ((z / k + 0.8) ** 2) * 0.075 * k : 0, f = Math.max(0.35, z > -0.9 ? 1 - Math.abs(z - 0.4) * 0.12 : 1.1 - (-0.9 - z) * 0.2), x = mx + c * f, t = toca(l, x, 4, z, 0, -1, 0); if (t) b.p('corpo', K(0.1 * f + 0.02, 0.13 * f + 0.03, 4), mat4(t[0].x, t[0].y + 0.05 * f, t[0].z, 0.78, 0.8, 1, 1.35, -0.25), (q * 3 + Math.round(c * 9)) % 4 === 0 ? 'musgoJaca' : 'jacaDorso'); } }
   for (const s of [-1, 1]) {

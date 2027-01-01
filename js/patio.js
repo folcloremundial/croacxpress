@@ -11,6 +11,7 @@ import { materialAgua, materialMundo, pintar, R } from './material.js';
 import { peca, juntar, mat4, rng, corte } from './geo.js';
 import { caixote as engradado, emLugar } from './quintal.js';
 import * as BI from './bichos.js';
+import { chefe as chefe3d } from './primeiros.js';
 import { criarPotes } from './pote.js';
 import * as EN from './enfeites.js';
 import { criarColisao } from './colisao.js';
@@ -161,7 +162,7 @@ let h = 0; for (let j = 0; j < 3; j++) h = Math.max(h, 0.7 + sorte() * 0.5); jun
 
   // ── o Chefe do Correio: sapo-boi velhinho, bigode branco, óculos e quepe; senta na varanda e acompanha tudo ──
   const chefe = (() => {
-    const g = new THREE.Group(), bicho = BI.chefe(); g.add(bicho.mesh);
+    const g = new THREE.Group(), bicho = BI.comNiveis((q) => chefe3d(q)); g.add(bicho.mesh);
     const e = EST.chefe, x = PX + e.u, z = PZ + e.v; g.position.set(x, Y(e.u, e.v), z); cena.add(g);
     col.adicionar({ x, z, r: 0.45, base: Y(e.u, e.v), topo: Y(e.u, e.v) + 1.4, tipo: 'poste' });
     return { g, bicho, vida: BI.criarVida(0.4), falando: false, x, z, y: Y(e.u, e.v), olhar: 0, pulo: 0, papo: 0 };
@@ -346,7 +347,7 @@ let h = 0; for (let j = 0; j < 3; j++) h = Math.max(h, 0.7 + sorte() * 0.5); jun
     const V = chefe.vida.passo(dt, { frente: chefe.olhar, x: chefe.x, y: chefe.y + 1.1, z: chefe.z, sapo, falando: chefe.falando, alcance: 30 }), F = V.feliz, S = Math.sin;
     // respira fundo e devagar (enche depressa, solta devagar); os gestos vêm prontos do `vida`; o papo incha com a voz
     const rr = (t * 0.32) % 1, ar = rr < 0.35 ? rr / 0.35 : Math.pow(1 - (rr - 0.35) / 0.65, 1.6); chefe.papo += (V.fala - chefe.papo) * (1 - Math.exp(-dt * (V.fala > chefe.papo ? 16 : 6)));
-    chefe.bicho.posar({ corpo: [V.px, V.yaw * 0.12, V.pz, chefe.pulo > 0 ? Math.abs(S(chefe.pulo * 10)) * 0.25 : 0, 1 + 0.028 * ar + V.py + chefe.papo * 0.015], cabeca: [V.pitch * 0.5 + V.aceno - ar * 0.03, V.yaw * 0.75 + V.cy, V.cz], pisca: V.pisca, boca: V.boca, bracoE: [V.bE - F * 1.7, 0, V.bE * 0.12], bracoD: [V.bD * 0.55 - F * 1.7 - ar * 0.04, 0, 0], asaE: [0, 0, 0, 0.55 + 0.75 * chefe.papo] });
+    chefe.bicho.posar({ corpo: [V.px, V.yaw * 0.12, V.pz, chefe.pulo > 0 ? Math.abs(S(chefe.pulo * 10)) * 0.25 : 0, 1 + 0.028 * ar + V.py + chefe.papo * 0.015], cabeca: [V.pitch * 0.5 + V.aceno - ar * 0.03, V.yaw * 0.75 + V.cy, V.cz], pisca: V.pisca, boca: V.boca, bracoE: [V.bE - F * 1.7, 0, V.bE * 0.12], bracoD: [V.bD * 0.55 - F * 1.7 - ar * 0.04, 0, 0], asaE: [0, 0, 0, 0.55 + 0.75 * chefe.papo], chao: -chefe.olhar });
     if (abrindo > 0) { abrindo = Math.max(0, abrindo - dt); const a = (1 - abrindo / 1.2) * 1.5; T.folhas[0].rotation.y = T.folhas[0].userData.base - a; T.folhas[1].rotation.y = T.folhas[1].userData.base + a; }
   }
   return {

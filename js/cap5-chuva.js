@@ -4,7 +4,8 @@ import * as THREE from 'three';
 import { juntar, mat4, peca } from './geo.js';
 import { R } from './material.js';
 import { fita, helice, malhaDeFitas } from './fitas.js';
-import { criarVida, chefe, luminho, aranha } from './bichos.js';
+import { criarVida } from './bichos.js';
+import { chefe, luminho, aranha } from './primeiros.js';
 import { carregarBases, cururu, rita } from './pantano-moradores.js';
 import { carregarSerra, lala, eco } from './serra-moradores.js';
 import { moradorSolto } from './moradores.js';
@@ -54,7 +55,7 @@ export function criarChuva(X) {
   // ── o palco: um pedacinho de cada lugar e dois moradores que o jogador já conhece ──
   const LUGAR = {
     vale: { chao: 'capimVivo', beira: 'terra', morro: ['copaViva', 'capimMeio'], quem: [['CHEFE DO CORREIO', () => chefe(), -1.1, 0, 1], ['DONA TARTARUGA', 'tartaruga', 1.2, 0, 1]] },
-    bosque: { chao: 'musgo', beira: 'tronco', morro: ['lilas', 'copaViva'], quem: [['DONA ARANHA', () => aranha(4), -1.1, 0, 1.15], ['LUMINHO', () => luminho(4), 1.1, 0.75, 1.3]] },
+    bosque: { chao: 'musgo', beira: 'tronco', morro: ['lilas', 'copaViva'], quem: [['DONA ARANHA', () => aranha(0, 4), -1.1, 0, 1.15], ['LUMINHO', () => luminho(0, 4), 1.1, 0.75, 1.3]] },
     pantano: { chao: 'taboa', beira: 'escuro', morro: ['junco', 'tronco'], quem: [['TIO CURURU', () => cururu(), -1.1, 0, 1.1], ['RITA RÃ', () => rita(), 1.15, 0, 1]] },
     serra: { chao: 'rochedoClaro', beira: 'rochedo', morro: ['rochedo', 'nuvemViva'], quem: [['LALÁ', () => lala(0), -1.1, 0, 1.2], ['ECO', () => eco(0, 0), 1.2, 0, 1.2]] },
   }, ORDEM = MAPAS.map(([id]) => id);

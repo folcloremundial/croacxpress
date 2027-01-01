@@ -191,17 +191,17 @@ const VERT = `
   #include <batching_pars_vertex>
   attribute float aRampa; attribute float aRampaViva; attribute float aRegiao;
   #ifdef OSSOS
-  // GRUPO: vários bichos numa malha só (juntarBichos, em bichos.js); cada um tem os seus 8 ossos, papo e olhos, e aOsso já vem somado
+  // GRUPO: vários bichos numa malha só (juntarBichos, em bichos.js); cada um tem os seus 9 ossos, papo e olhos, e aOsso já vem somado
   #ifdef GRUPO
-  #define DONO (int(aOsso + 0.5) / 8)
-  attribute float aOsso; uniform mat4 osso[8 * GRUPO]; varying vec3 vL;
+  #define DONO (int(aOsso + 0.5) / 9)
+  attribute float aOsso; uniform mat4 osso[9 * GRUPO]; varying vec3 vL;
   uniform vec4 papos[GRUPO]; uniform vec3 olhos[GRUPO];
   #define papo papos[DONO]
   #define pisca olhos[DONO].z
   #define olhar olhos[DONO].xy
-  #define RAIZ osso[DONO * 8]
+  #define RAIZ osso[DONO * 9]
   #else
-  attribute float aOsso; uniform mat4 osso[8]; varying vec3 vL;
+  attribute float aOsso; uniform mat4 osso[9]; varying vec3 vL;
   #define RAIZ osso[0]
   #endif
   #ifdef DOBRA
@@ -337,7 +337,7 @@ const FRAG = `
     if (tipo > 11.5) { float a = q.y * 5.0; return fract(a) < 0.2; }   // 12: anéis do bumbum do vaga-lume
     if (tipo > 10.5) { float d = length(q.xy - vec2(0.0, 1.9)); return fract(d * 1.7) < 0.16 || abs(fract(atan(q.y - 1.9, abs(q.x)) * 2.2) - 0.5) < 0.07; }   // 11: asa com faixas e nervuras
     if (tipo > 9.5) { vec2 g = vec2(abs(n.x) > 0.7 ? q.z : q.x, q.y) * 7.0; return fract(g.y + abs(fract(g.x) - 0.5) * 1.4) < 0.24; }   // 10: ponto de tricô
-    if (tipo > 8.5) { vec2 c = vec2((abs(n.x) > 0.7 ? q.z : q.x) * 9.0, q.y * 3.2 + (abs(n.y) > 0.8 ? q.z * 3.2 : 0.0)); float h = hq(floor(vec2(c.x, c.y + 0.5 * mod(floor(c.x), 2.0)))); return h < 0.24; }   // 9: pelo curto
+    if (tipo > 8.5) { vec2 c = vec2((abs(n.x) > 0.7 ? q.z : q.x) * 17.0, q.y * 7.0 + (abs(n.y) > 0.8 ? q.z * 7.0 : 0.0)); float col = floor(c.x), v = c.y + hq(vec2(col, 3.0)); return hq(vec2(col, floor(v))) < 0.3 && fract(v) < 0.72; }   // 9: pelo curto
     if (tipo > 7.5) return hq(floor(q.xz * 9.0 + q.y * 3.0)) < 0.3;   // 8: musgo felpudo
     if (tipo > 6.5) { vec2 g = vec2(q.x + q.z * 0.8, q.y + (q.x - q.z) * 0.35); vec2 c = floor(g * vec2(3.0, 8.0)); return hq(c) < 0.09 || hq(floor(g * 9.0)) < 0.035; }
     float y = abs(n.y) > 0.7 ? q.x * 3.0 + q.z * 0.3 : q.y * 4.0; return fract(y) < 0.13 || hq(floor(vec2(y, (q.x + q.z) * 2.0))) < 0.05;
@@ -434,9 +434,17 @@ const FRAG = `
     // chão plano: a cor vem pronta do mapa pintado (perto com pintas, longe só as manchas). Na quina do barranco o mapa
     // entra pontilhado por cima da terra, mais quanto mais deitada a face: a borda não corta em linha reta
     // 14 e 15 no mapa: ali o chão é parede (barranco ou rocha do alto), com a textura de camadas dela
-    int marca = int(texture2D(chaoMapa, (vW.xz - chaoArea.xy) * chaoArea.z).r * 255.0 + 0.5); if (r == ${R.chao} && marca == 14) r = ${R.barranco}; else if (r == ${R.chao} && marca == 15) r = ${R.rochaAlta}; else marca = 0;
+    // de perto, cada quadrado do mapa se desfaz em fios: a leitura anda um pouco para o lado, de acordo com a coluna fina onde o
+    // ponto cai. A beira de capim, terra e trilha vira franja, sem costura reta, e o mapa continua do mesmo tamanho
+    vec4 bruto = texture2D(chaoMapa, (vW.xz - chaoArea.xy) * chaoArea.z), m = bruto; int marca = int(bruto.r * 255.0 + 0.5);
+    if (dcam < 13.0 && marca != 14 && marca != 15 && bayer(p + vec2(2.0, 3.0)) > smoothstep(6.0, 13.0, dcam)) {
+      int tom = int((viva ? bruto.g : bruto.r) * 255.0 + 0.5) / 16; float alto = tom == 3 || tom == 11 || tom == 9 ? 0.34 : 0.15;   // no mato os fios são compridos; na terra e na pedra, só a beirada se quebra
+      vec2 pc = vW.xz, f = floor(pc * vec2(28.0, 9.3)); float h1 = hq(vec2(f.x, floor(pc.y * 2.1 + hq(vec2(f.x, 7.0)) * 5.0))), h2 = hq(f);
+      m = texture2D(chaoMapa, (vec2((f.x + 0.5) / 28.0 + (h2 - 0.5) * 0.17, pc.y + (h1 - 0.5) * alto) - chaoArea.xy) * chaoArea.z); if (abs(m.r * 255.0 - 14.5) < 1.0) m = bruto;
+    }
+    if (r == ${R.chao} && marca == 14) r = ${R.barranco}; else if (r == ${R.chao} && marca == 15) r = ${R.rochaAlta}; else marca = 0;
     if (r == ${R.chao} || (marca == 0 && (r == ${R.barranco} || r == ${R.barrancoNoite}) && hq(floor(vec2(vW.x * 9.0 + vW.z * 2.0, vW.z * 3.5 - vW.x * 1.2))) < (abs(n.y) - 0.42) * 2.9)) {
-      vec4 m = texture2D(chaoMapa, (vW.xz - chaoArea.xy) * chaoArea.z); bool longe = bayer(p + vec2(1.0, 2.0)) <= smoothstep(20.0, 34.0, dcam);
+      bool longe = bayer(p + vec2(1.0, 2.0)) <= smoothstep(20.0, 34.0, dcam);
       int par = int((viva ? (longe ? m.a : m.g) : (longe ? m.b : m.r)) * 255.0 + 0.5);
       c = nivel == 0 || (nivel == 1 && !xz) ? pico[par / 16] : pico[par % 16];
     } else {
@@ -499,10 +507,10 @@ export function materialMundo({ brota = false, vento = false, fade = false, long
   m.userData.projeta = !brota && !vento && !longe && !folha && !fade; m.userData.comum = m.userData.projeta && !chao && !taboa ? (clareira ? 'brejo' : 'mundo') : ''; m.userData.folha = !!folha; return m;   // projeta: o que é grande e parado faz sombra (graficos.js)
 }
 
-/** Material de vizinho: uma malha só, com até 8 partes que se mexem (ossos). nomes: rampas usadas, na ordem dos índices da malha. */
+/** Material de vizinho: uma malha só, com até 8 partes que se mexem (ossos) e uma que fica no chão. nomes: rampas usadas, na ordem dos índices da malha. */
 export function materialBicho(nomes, grupo = 1) {
   const N = Math.max(24, nomes.length), t = Array.from({ length: N }, (_, i) => TAB_BICHO[nomes[i]] ?? TAB[nomes[i]] ?? [0, 0]), d = Array.from({ length: N }, (_, i) => DET_BICHO[nomes[i]] ?? DET[nomes[i]] ?? [0, 0, 0]);
-  const u = { ...uniformes, fade: { value: 0 }, osso: { value: Array.from({ length: 8 * grupo }, () => new THREE.Matrix4()) }, tabCor: { value: tabelaCor(t, d, true) } };
+  const u = { ...uniformes, fade: { value: 0 }, osso: { value: Array.from({ length: 9 * grupo }, () => new THREE.Matrix4()) }, tabCor: { value: tabelaCor(t, d, true) } };
   if (grupo > 1) Object.assign(u, { papos: { value: Array.from({ length: grupo }, () => new THREE.Vector4()) }, olhos: { value: Array.from({ length: grupo }, () => new THREE.Vector3()) } });
   return new THREE.ShaderMaterial({ uniforms: u, vertexShader: VERT, fragmentShader: FRAG, defines: grupo > 1 ? { OSSOS: '', DOBRA: '', OLHOS: '', GRUPO: grupo } : { OSSOS: '' }, side: THREE.DoubleSide });
 }
