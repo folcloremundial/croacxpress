@@ -62,12 +62,19 @@ final class Jogo: XCTestCase {
         let folhas = [safari, casa, XCUIApplication(bundleIdentifier: "com.apple.SharingUIService"), XCUIApplication(bundleIdentifier: "com.apple.ActivityViewService")]
         func naFolha(_ nomes: [String], _ segundos: Double) -> XCUIElement? { let fim = Date().addingTimeInterval(segundos); repeat { for a in folhas where a.state == .runningForeground || a.state == .runningBackground { if let e = acha(a, nomes, 0) { return e } } } while Date() < fim; return nil }
         var opcao: XCUIElement? = nil
-        for vez in 0..<2 where opcao == nil {
+        for vez in 0..<3 where opcao == nil {
             if vez > 0 { foto("5-folha-vazia"); toca(safari, 0.5, 0.15); Thread.sleep(forTimeInterval: 3); acha(safari, ["ShareButton", "Share"], 2)?.tap(); if let m = acha(safari, ["MoreMenuButton", "More"], 1) { m.tap(); Thread.sleep(forTimeInterval: 2); acha(safari, ["ShareButton", "Share", "Share…", "Share..."], 3)?.tap() } }
             let cheia = naFolha(["Copy", "Add to Home Screen", "View More", "Edit Actions…"], 90); foto("5-folha-\(vez)"); if cheia == nil { continue }
-            opcao = naFolha(["Add to Home Screen"], 2); for _ in 0..<5 where opcao == nil { if let m = naFolha(["View More", "Show More"], 1) { m.tap() } else { safari.swipeUp() }; opcao = naFolha(["Add to Home Screen"], 3) }
+            opcao = naFolha(["Add to Home Screen"], 2)
+            // três jeitos de abrir a lista inteira, em rodízio: deslizar a tela, o "More" da fila de ações (há outro "More", o dos apps) e puxar a folha pelo topo
+            let mais = safari.cells.matching(NSPredicate(format: "identifier == 'actionGroupCell' AND label == 'More'")).firstMatch
+            for i in 0..<9 where opcao == nil {
+                if let m = naFolha(["View More", "Show More"], 1) { m.tap() } else if i % 3 == 1 && mais.exists && mais.isHittable { mais.tap() }
+                else if i % 3 == 2 { safari.coordinate(withNormalizedOffset: CGVector(dx: 0.7, dy: 0.6)).press(forDuration: 0.2, thenDragTo: safari.coordinate(withNormalizedOffset: CGVector(dx: 0.7, dy: 0.1))) } else { safari.swipeUp() }
+                Thread.sleep(forTimeInterval: 3); opcao = naFolha(["Add to Home Screen"], 4)
+            }
         }
-        anota("Compartilhar: Adicionar à Tela de Início", opcao != nil, opcao == nil ? folhas.map { "\($0.state.rawValue)" }.joined(separator: ",") + String(safari.debugDescription.suffix(5000)) : ""); opcao?.tap(); Thread.sleep(forTimeInterval: 6); foto("6-adicionar")
+        anota("Compartilhar: Adicionar à Tela de Início", opcao != nil, opcao == nil ? folhas.map { "\($0.state.rawValue)" }.joined(separator: ",") + String(safari.debugDescription.suffix(5000)) : ""); guard opcao != nil else { foto("6-adicionar"); return }; opcao?.tap(); Thread.sleep(forTimeInterval: 6); foto("6-adicionar")
         let por = opcao == nil ? nil : naFolha(["Add"], 30); anota("o botão Adicionar", por != nil, por == nil ? botoes(safari) : ""); 
         // o botão nasce cinza, até o iPhone ler o nome e o ícone do jogo: só toca quando ele acende, e espera a janela fechar
         if let b = por { for _ in 0..<60 where !b.isEnabled { Thread.sleep(forTimeInterval: 1) }; anota("o botão Adicionar acende", b.isEnabled); b.tap(); Thread.sleep(forTimeInterval: 10) }
