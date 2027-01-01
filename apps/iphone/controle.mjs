@@ -10,7 +10,7 @@ export async function controle(q, u) {
     case '/__teste/ultimo': return JSON.stringify(ultimo);
     case '/__teste/zera': ultimo = {}; ordem = { n: ordem.n }; await new Promise((r) => setTimeout(r, 300)); ultimo = {}; return 'ok';
     case '/__teste/ordem': ordem = { n: ordem.n + 1, ordem: p.get('o') }; return 'ok';
-    case '/__teste/nota': { const [como, nome, extra = ''] = p.get('t').split('|'); appendFileSync(`${PASTA}/resultado.txt`, `${como.padEnd(6)} ${nome}${como === 'ok' ? '' : ` ${extra.slice(0, 6000)}`}\n`); return 'ok'; }
+    case '/__teste/nota': { const [como, nome, extra = ''] = (await corpo(q)).split('|'); appendFileSync(`${PASTA}/resultado.txt`, `${como.padEnd(6)} ${nome}${como === 'ok' ? '' : ` ${extra.slice(0, 6000)}`}\n`); return 'ok'; }
     case '/__teste/foto': return new Promise((r) => execFile('xcrun', ['simctl', 'io', 'booted', 'screenshot', `${PASTA}/${p.get('n').replace(/[^\w-]/g, '')}.png`], { timeout: 50000 }, (e) => r(e ? `erro ${e.message}` : 'ok')));
   }
 }

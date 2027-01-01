@@ -5,13 +5,16 @@ final class Jogo: XCTestCase {
     let site = "https://croacxpress.com.br"
     let safari = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari"), casa = XCUIApplication(bundleIdentifier: "com.apple.springboard")
 
-    func pede(_ caminho: String) -> String {
-        let pronto = expectation(description: caminho); var texto = ""
-        URLSession.shared.dataTask(with: URL(string: "\(site)/__teste/\(caminho)")!) { d, _, e in texto = d.flatMap { String(data: $0, encoding: .utf8) } ?? "erro: \(String(describing: e))"; pronto.fulfill() }.resume()
+    func pede(_ caminho: String, _ corpo: String? = nil) -> String {
+        let pronto = expectation(description: caminho); var texto = "", q = URLRequest(url: URL(string: "\(site)/__teste/\(caminho)")!)
+        if let c = corpo { q.httpMethod = "POST"; q.httpBody = Data(c.utf8) }
+        URLSession.shared.dataTask(with: q) { d, _, e in texto = d.flatMap { String(data: $0, encoding: .utf8) } ?? "erro: \(String(describing: e))"; pronto.fulfill() }.resume()
         wait(for: [pronto], timeout: 60); return texto
     }
     func foto(_ nome: String) { _ = pede("foto?n=\(nome)") }
-    func anota(_ nome: String, _ certo: Bool, _ extra: String = "") { let t = "\(certo ? "ok" : "FALHOU")|\(nome)|\(extra)".addingPercentEncoding(withAllowedCharacters: .alphanumerics)!; _ = pede("nota?t=\(t)") }
+    func anota(_ nome: String, _ certo: Bool, _ extra: String = "") { _ = pede("nota", "\(certo ? "ok" : "FALHOU")|\(nome)|\(extra)") }
+    /// o que dá para tocar na tela, para entender uma falha pelo registro
+    func botoes(_ app: XCUIApplication) -> String { (app.buttons.allElementsBoundByIndex.prefix(60) + app.cells.allElementsBoundByIndex.prefix(40)).map { "\($0.identifier)/\($0.label.prefix(40))" }.joined(separator: " ; ") }
     func estado() -> [String: Any] { (try? JSONSerialization.jsonObject(with: Data(pede("ultimo").utf8))) as? [String: Any] ?? [:] }
     /// espera a página contar que chegou lá
     @discardableResult func ate(_ nome: String, _ segundos: Double = 120, _ f: ([String: Any]) -> Bool) -> Bool {
@@ -21,7 +24,7 @@ final class Jogo: XCTestCase {
     }
     func toca(_ app: XCUIApplication, _ x: CGFloat, _ y: CGFloat) { app.coordinate(withNormalizedOffset: CGVector(dx: x, dy: y)).tap() }
     func acha(_ app: XCUIApplication, _ nomes: [String], _ segundos: Double = 6) -> XCUIElement? {
-        let p = NSPredicate(format: "label IN %@ OR identifier IN %@", nomes, nomes), fim = Date().addingTimeInterval(segundos)
+        let p = NSCompoundPredicate(orPredicateWithSubpredicates: nomes.map { NSPredicate(format: "label ==[c] %@ OR identifier ==[c] %@", $0, $0) }), fim = Date().addingTimeInterval(segundos)
         repeat { for q in [app.buttons, app.cells, app.links, app.staticTexts] { let e = q.matching(p).firstMatch; if e.exists && e.isHittable { return e } } } while Date() < fim
         return nil
     }
@@ -30,7 +33,7 @@ final class Jogo: XCTestCase {
         XCUIDevice.shared.orientation = .portrait
         XCUIDevice.shared.system.open(URL(string: "\(site)/inicio.html")!); _ = safari.wait(for: .runningForeground, timeout: 60); Thread.sleep(forTimeInterval: 10)
         for n in ["Continue", "Not Now", "Close"] { if let b = acha(safari, [n], 1) { b.tap() } }
-        foto("1-site"); let botao = acha(safari, ["Instalar no iPhone"], 10); anota("site: aparece Instalar no iPhone", botao != nil); anota("site: não aparece o APK", acha(safari, ["Baixar para Android"], 1) == nil)
+        foto("1-site"); let botao = acha(safari, ["Instalar no iPhone"], 10); anota("site: aparece Instalar no iPhone", botao != nil, botao == nil ? botoes(safari) : ""); anota("site: não aparece o APK", acha(safari, ["Baixar para Android"], 1) == nil)
         botao?.tap(); Thread.sleep(forTimeInterval: 2); foto("2-passo-a-passo")
 
         _ = pede("zera"); XCUIDevice.shared.system.open(URL(string: "\(site)/#jogar")!)
@@ -41,11 +44,12 @@ final class Jogo: XCTestCase {
         _ = pede("zera"); XCUIDevice.shared.system.open(URL(string: "\(site)/#jogar")!); ate("Safari: abre de novo", 240) { $0["pronto"] as? Bool == true }
 
         // Compartilhar > Adicionar à Tela de Início
-        if acha(safari, ["ShareButton", "Share"], 4) == nil { acha(safari, ["MoreMenuButton", "More", "PageFormatMenuButton", "TabBarItemTitle"], 4)?.tap() }
-        let partilha = acha(safari, ["ShareButton", "Share"], 8); anota("Safari: botão Compartilhar", partilha != nil, partilha == nil ? safari.debugDescription : ""); partilha?.tap(); Thread.sleep(forTimeInterval: 4); foto("5-compartilhar")
-        var opcao = acha(safari, ["Add to Home Screen"], 3); for _ in 0..<6 where opcao == nil { if let m = acha(safari, ["View More", "More"], 1) { m.tap() } else { safari.swipeUp() }; opcao = acha(safari, ["Add to Home Screen"], 2) }
-        anota("Compartilhar: Adicionar à Tela de Início", opcao != nil, opcao == nil ? safari.debugDescription : ""); opcao?.tap(); Thread.sleep(forTimeInterval: 4); foto("6-adicionar")
-        let por = acha(safari, ["Add"], 8) ?? acha(casa, ["Add"], 4); anota("o botão Adicionar", por != nil); por?.tap(); Thread.sleep(forTimeInterval: 5); XCUIDevice.shared.press(.home); Thread.sleep(forTimeInterval: 2)
+        var partilha = acha(safari, ["ShareButton", "Share"], 3)
+        for n in ["MoreMenuButton", "More", "MoreButton", "PageFormatMenuButton", "Page Menu"] where partilha == nil { if let b = acha(safari, [n], 1) { b.tap(); Thread.sleep(forTimeInterval: 2); partilha = acha(safari, ["ShareButton", "Share", "Share…", "Share..."], 3); if partilha == nil { foto("5-menu-\(n)") } } }
+        anota("Safari: botão Compartilhar", partilha != nil, partilha == nil ? botoes(safari) : ""); partilha?.tap(); Thread.sleep(forTimeInterval: 4); foto("5-compartilhar")
+        var opcao = acha(safari, ["Add to Home Screen"], 3); for _ in 0..<6 where opcao == nil { if let m = acha(safari, ["View More", "More", "Show More"], 1) { m.tap() } else { safari.swipeUp() }; opcao = acha(safari, ["Add to Home Screen"], 2) }
+        anota("Compartilhar: Adicionar à Tela de Início", opcao != nil, opcao == nil ? botoes(safari) : ""); opcao?.tap(); Thread.sleep(forTimeInterval: 4); foto("6-adicionar")
+        let por = acha(safari, ["Add"], 8) ?? acha(casa, ["Add"], 4); anota("o botão Adicionar", por != nil, por == nil ? botoes(safari) : ""); por?.tap(); Thread.sleep(forTimeInterval: 5); XCUIDevice.shared.press(.home); Thread.sleep(forTimeInterval: 2)
         let icone = casa.icons["CroacXpress"].firstMatch; for _ in 0..<3 where !(icone.exists && icone.isHittable) { casa.swipeLeft(); Thread.sleep(forTimeInterval: 1) }
         anota("o ícone está na Tela de Início", icone.exists); foto("7-icone"); guard icone.exists else { return }
 
