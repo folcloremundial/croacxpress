@@ -31,9 +31,11 @@ final class Jogo: XCTestCase {
 
     func testTudo() throws {
         XCUIDevice.shared.orientation = .portrait
-        XCUIDevice.shared.system.open(URL(string: "\(site)/inicio.html")!); _ = safari.wait(for: .runningForeground, timeout: 60); Thread.sleep(forTimeInterval: 10)
-        for n in ["Continue", "Not Now", "Close"] { if let b = acha(safari, [n], 1) { b.tap() } }
-        foto("1-site"); let botao = acha(safari, ["Instalar no iPhone"], 10); anota("site: aparece Instalar no iPhone", botao != nil, botao == nil ? botoes(safari) : ""); anota("site: não aparece o APK", acha(safari, ["Baixar para Android"], 1) == nil)
+        // na primeira vez que abre, o Safari às vezes esquece o endereço e fica na tela inicial dele: pede de novo até a página responder
+        safari.launch(); Thread.sleep(forTimeInterval: 5); for n in ["Continue", "Not Now", "Close"] { if let b = acha(safari, [n], 1) { b.tap() } }
+        var chegou = false; for _ in 0..<4 where !chegou { XCUIDevice.shared.system.open(URL(string: "\(site)/inicio.html")!); for _ in 0..<20 where !chegou { Thread.sleep(forTimeInterval: 1); chegou = pede("ultimo").contains("inicio.html") } }
+        anota("site: a página inicial abre", chegou); Thread.sleep(forTimeInterval: 3)
+        foto("1-site"); let botao = acha(safari, ["Instalar no iPhone"], 10); anota("site: aparece Instalar no iPhone", botao != nil, botao == nil ? botoes(safari) : ""); anota("site: não aparece o APK", chegou && acha(safari, ["Baixar para Android"], 1) == nil)
         botao?.tap(); Thread.sleep(forTimeInterval: 2); foto("2-passo-a-passo")
 
         _ = pede("zera"); XCUIDevice.shared.system.open(URL(string: "\(site)/#jogar")!)

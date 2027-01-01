@@ -44,7 +44,7 @@ https.createServer({ key: readFileSync(chave), cert: readFileSync(cert) }, async
   try {
     const f = u.pathname === '/' ? 'index.html' : u.pathname.slice(1); let b = await readFile(join(raiz, 'dist', f));
     if (digital && f === '.well-known/assetlinks.json') { const a = JSON.parse(b); a[0].target.sha256_cert_fingerprints.push(digital); b = JSON.stringify(a); }
-    if (IPHONE && f === 'index.html') b = String(b).replace('<head>', `<head>${SONDA}`);
+    if (IPHONE && /^(index|inicio)\.html$/.test(f)) b = String(b).replace('<head>', `<head>${SONDA}`);
     s.writeHead(200, { 'content-type': TIPO[extname(f)] ?? 'application/octet-stream', ...cab }); s.end(b);
   } catch { s.writeHead(404, cab); s.end(); }
 }).listen(+porta, '0.0.0.0', () => console.log(`pronto na porta ${porta}`));
