@@ -23,7 +23,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
       - run: npm ci --no-audit --no-fund && npm run build
-        env: { STRIPE_SECRET_KEY: sk_test_de_mentira }
+        env: { STRIPE_SECRET_KEY: sk_test_de_mentira, JOGO_ENDERECO: "https://jogar.croacxpress.com.br" }
       - uses: actions/upload-artifact@v4
         with: { name: site-de-mentira, path: dist, include-hidden-files: true }
 
@@ -49,7 +49,7 @@ jobs:
         run: |
           B=$(ls -d $ANDROID_HOME/build-tools/*/ | sort -V | tail -1); V=$(grep -o "versionName '[^']*'" apps/android/app/build.gradle | cut -d"'" -f2)
           if gh release download "apps-v$V" -p CroacXpress.apk -O teste.apk; then echo "testando o APK publicado (apps-v$V)"
-          elif git fetch -q --depth=1 origin claude/apk-assinado && git show FETCH_HEAD:CroacXpress.apk > teste.apk; then echo "testando o APK já assinado, à espera da publicação"; else
+          elif git fetch -q --depth=1 origin claude/apk-assinado && git show FETCH_HEAD:CroacXpress.apk > teste.apk && ${B}aapt2 dump badging teste.apk | grep -q "versionName='$V'"; then echo "testando o APK já assinado, à espera da publicação"; else
             keytool -genkeypair -keystore t.p12 -storetype PKCS12 -alias t -keyalg RSA -validity 2 -storepass teste123 -dname CN=teste
             ${B}zipalign -p 4 apps/android/app/build/outputs/apk/release/app-release-unsigned.apk a.apk
             ${B}apksigner sign --ks t.p12 --ks-pass pass:teste123 --out teste.apk a.apk
@@ -73,10 +73,13 @@ jobs:
           profile: pixel_6
           cores: 3
           ram-size: 4096M
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -feature -Vulkan
           script: node apps/teste/android.mjs teste.apk fotos
       - if: always()
-        run: tail -60 servidor.txt || true
+        name: O que derrubou o simulador, se ele caiu
+        run: free -m; df -h / | tail -1; sudo dmesg | grep -iE 'oom|killed process|segfault|qemu|trap|general protection' | tail -20 || true
+      - if: always()
+        run: grep -E 'assetlinks|mudanca|br /$' servidor.txt; tail -60 servidor.txt || true
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: teste-android, path: fotos }
@@ -109,7 +112,7 @@ jobs:
           npm ci --no-audit --no-fund
           curl -sLo redis.zip https://github.com/tporadowski/redis/releases/download/v5.0.14.1/Redis-x64-5.0.14.1.zip && mkdir -p redis && /c/Windows/System32/tar.exe -xf redis.zip -C redis
           export PATH="$PWD/redis:$PATH"; node -e "require('fs').writeFileSync('pid.txt', String(require('child_process').spawn(process.execPath, ['apps/teste/servidor.mjs', '8443'], { detached: true, stdio: ['ignore', require('fs').openSync('servidor.txt', 'w'), 'inherit'] }).pid)); process.exit(0)"
-          sleep 6; cat servidor.txt; SERVIDOR=$(cat pid.txt) node apps/teste/windows.mjs CroacXpress-Instalador.exe fotos || { tail -60 servidor.txt; exit 1; }
+          sleep 6; cat servidor.txt; SERVIDOR=$(cat pid.txt) node apps/teste/windows.mjs CroacXpress-Instalador.exe fotos || { grep -E 'assetlinks|mudanca|br /$' servidor.txt; tail -60 servidor.txt; exit 1; }
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: teste-windows, path: fotos }

@@ -23,12 +23,17 @@ async function guardar(fs, antes = []) {
 }
 async function versoesDeAntes() { const L = []; for (const n of await caches.keys()) if (n.startsWith(PREFIXO) && n !== NOME) { const cx = await caches.open(n), l = await cx.match(endereco('__lista')); if (l) L.push({ cx, lista: await l.json() }); } return L; }
 
+// o jogo mudou de endereço: no antigo, este arquivo só limpa o que estava guardado e se desliga, na próxima abertura (nunca no meio de uma partida)
+const MUDOU = __JOGO__ !== '' && location.origin === 'https://croacxpress.com.br';
 self.addEventListener('install', (e) => e.waitUntil((async () => {
+  if (MUDOU) return;
   const antes = await versoesDeAntes(), tinha = new Set(); for (const a of antes) for (const f in a.lista) if (SOB_PEDIDO.test(f) && await a.cx.match(endereco(f))) tinha.add(capitulo(f));   // capítulo que já funcionava sem internet continua funcionando
   await guardar(Object.keys(LISTA).filter((f) => !SOB_PEDIDO.test(f) || tinha.has(capitulo(f))), antes);
   await (await caches.open(NOME)).put(endereco('__lista'), new Response(JSON.stringify(LISTA), { headers: { 'content-type': 'application/json' } }));
 })()));
-self.addEventListener('activate', (e) => e.waitUntil((async () => { for (const n of await caches.keys()) if (n.startsWith(PREFIXO) && n !== NOME) await caches.delete(n); await clients.claim(); })()));
+self.addEventListener('activate', (e) => e.waitUntil((async () => {
+  if (MUDOU) { for (const n of await caches.keys()) if (n.startsWith(PREFIXO)) await caches.delete(n); return void await self.registration.unregister(); }
+  for (const n of await caches.keys()) if (n.startsWith(PREFIXO) && n !== NOME) await caches.delete(n); await clients.claim(); })()));
 
 self.addEventListener('message', (e) => {
   if (e.data?.trocar) self.skipWaiting();
@@ -36,6 +41,7 @@ self.addEventListener('message', (e) => {
 });
 
 self.addEventListener('fetch', (e) => {
+  if (MUDOU) return;
   const q = e.request, u = new URL(q.url); if (q.method !== 'GET' || u.origin !== BASE.origin || !u.pathname.startsWith(BASE.pathname)) return;
   const f = u.pathname.slice(BASE.pathname.length) || 'index.html'; if (!Object.hasOwn(LISTA, f)) return;
   e.respondWith((async () => {

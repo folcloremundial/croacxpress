@@ -21,6 +21,7 @@ Nunca imprima `js/main.js` (300 KB), `js/ingles.js` (396 KB), `js/sapo.js` ou `j
 | Páginas de texto, build, cabeçalhos, anúncios, publicação | `docs/contexto/site.md` |
 | Loja, Passe Completo, Stripe, Mercado Pago, VIP, cupom | `docs/contexto/pagamentos.md` |
 | Progresso salvo no aparelho e na nuvem, código por e-mail | `docs/contexto/save.md` |
+| Site e jogo em endereços separados (jogar.) | `docs/contexto/enderecos.md` |
 | Limites de tentativas, armadilhas, avisos de erro, backup, site fora do ar | `docs/contexto/seguranca.md` |
 | Jogar com amigo | `docs/contexto/co-op.md` |
 | APK, instalador do Windows, jogo sem internet | `docs/contexto/apps.md` |
