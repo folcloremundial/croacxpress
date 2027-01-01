@@ -58,8 +58,6 @@ final class Jogo: XCTestCase {
         _ = pede("zera"); XCUIDevice.shared.system.open(URL(string: "\(site)/#jogar")!); ate("Safari: abre de novo", 240) { $0["pronto"] as? Bool == true }
 
         // Compartilhar > Adicionar à Tela de Início
-        // o jogo para de desenhar por baixo dos menus: sem placa de vídeo, ele deixava o iPhone simulado lento demais para responder ao robô
-        Thread.sleep(forTimeInterval: 4); _ = pede("ordem?o=parar"); Thread.sleep(forTimeInterval: 2)
         var partilha = acha(safari, ["ShareButton", "Share"], 3)
         for n in ["MoreMenuButton", "More", "MoreButton", "PageFormatMenuButton", "Page Menu"] where partilha == nil { if let b = acha(safari, [n], 1) { b.tap(); Thread.sleep(forTimeInterval: 2); partilha = acha(safari, ["ShareButton", "Share", "Share…", "Share..."], 3); if partilha == nil { foto("5-menu-\(n)") } } }
         anota("Safari: botão Compartilhar", partilha != nil, partilha == nil ? botoes(safari) : ""); partilha?.tap(); Thread.sleep(forTimeInterval: 4); foto("5-compartilhar")
@@ -68,7 +66,13 @@ final class Jogo: XCTestCase {
         func naFolha(_ nomes: [String], _ segundos: Double) -> XCUIElement? { let fim = Date().addingTimeInterval(segundos); repeat { for a in folhas where a.state == .runningForeground || a.state == .runningBackground { if let e = acha(a, nomes, 0) { return e } } } while Date() < fim; return nil }
         var opcao: XCUIElement? = nil
         for vez in 0..<3 where opcao == nil {
-            if vez > 0 { foto("5-folha-vazia"); toca(safari, 0.5, 0.15); Thread.sleep(forTimeInterval: 3); acha(safari, ["ShareButton", "Share"], 2)?.tap(); if let m = acha(safari, ["MoreMenuButton", "More"], 1) { m.tap(); Thread.sleep(forTimeInterval: 2); acha(safari, ["ShareButton", "Share", "Share…", "Share..."], 3)?.tap() } }
+            // folha vazia que não se enche: fecha o Safari, abre o jogo de novo e tenta outra vez, como faria uma pessoa
+            if vez > 0 {
+                foto("5-folha-vazia"); safari.terminate(); Thread.sleep(forTimeInterval: 3); _ = pede("zera"); XCUIDevice.shared.system.open(URL(string: "\(site)/#jogar")!)
+                let fim = Date().addingTimeInterval(240); while Date() < fim && estado()["pronto"] as? Bool != true { Thread.sleep(forTimeInterval: 1) }; Thread.sleep(forTimeInterval: 6)
+                if let b = acha(safari, ["ShareButton", "Share"], 3) { b.tap() } else if let m = acha(safari, ["MoreMenuButton", "More"], 3) { m.tap(); Thread.sleep(forTimeInterval: 2); acha(safari, ["ShareButton", "Share", "Share…", "Share..."], 5)?.tap() }
+                Thread.sleep(forTimeInterval: 4)
+            }
             let cheia = naFolha(["Copy", "Add to Home Screen", "View More", "Edit Actions…"], 90); foto("5-folha-\(vez)"); if cheia == nil { continue }
             opcao = naFolha(["Add to Home Screen"], 2)
             // três jeitos de abrir a lista inteira, em rodízio: deslizar a tela, o "More" da fila de ações (há outro "More", o dos apps) e puxar a folha pelo topo

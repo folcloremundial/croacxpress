@@ -4,7 +4,7 @@
   if (AC) { var Novo = function () { ctx = new AC(); return ctx; }; Novo.prototype = AC.prototype; window.AudioContext = window.webkitAudioContext = Novo; }
   addEventListener('error', function (e) { erros.push(String(e.message)); }); addEventListener('unhandledrejection', function (e) { erros.push(String(e.reason && e.reason.message || e.reason)); });
   // o simulador não tem placa de vídeo: com o jogo já aberto, desenha 2 vezes por segundo. Sem isto, fotos e menus do iPhone travam
-  var calmo = false, parado = false, raf = window.requestAnimationFrame.bind(window); window.requestAnimationFrame = function (f) { if (!calmo) return raf(f); var g = function () { if (parado) setTimeout(g, 500); else raf(f); }; return setTimeout(g, 500); };
+  var calmo = false, raf = window.requestAnimationFrame.bind(window); window.requestAnimationFrame = function (f) { return calmo ? setTimeout(function () { raf(f); }, 500) : raf(f); };
   var jaFez = {}, baixada = false;
   setInterval(function () { if (navigator.serviceWorker) navigator.serviceWorker.getRegistration().then(function (r) { baixada = !!(r && r.waiting); }).catch(function () {}); }, 2000);
   function aviso() { var b = document.querySelector('#nova-versao'); if (!b) return null; var r = b.getBoundingClientRect(); return [(r.left + r.width / 2) / innerWidth, (r.top + r.height / 2) / innerHeight]; }
@@ -16,7 +16,6 @@
     fetch('/__teste/estado', { method: 'POST', body: JSON.stringify(d) }).then(function (r) { return r.json(); }).then(function (o) {
       if (!o.ordem || jaFez[o.n]) return; jaFez[o.n] = 1;
       if (o.ordem === 'guardar') localStorage.setItem('prova-do-app', 'fica');
-      if (o.ordem === 'parar') parado = !navigator.standalone;   // só no Safari, por baixo do menu do iPhone
       if (o.ordem === 'procurar') navigator.serviceWorker.getRegistration().then(function (r) { return r.update(); });
       if (o.ordem === 'pagar' && loja) document.querySelector('#pagar').click();
       if (o.ordem === 'comprar') fetch('/api/create-checkout', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ productId: 'passe-completo', moeda: 'BRL', aparelho: 'aparelho-doiphone000000' }) }).then(function (r) { return r.json(); }).then(function (r) { location.assign(r.url); });
