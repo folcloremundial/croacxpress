@@ -17,13 +17,15 @@ const abrir = (args = [], env = {}, exe = APP) => spawn(exe, args, { env: { ...p
 // ligar a porta de teste no app instalado, sem mudar o app. O WebView2 tem quatro portas de entrada, e nem todas valem quando quem abre é administrador (como neste Windows)
 const REG = 'HKLM\\SOFTWARE\\Policies\\Microsoft\\Edge\\WebView2\\AdditionalBrowserArguments', AMB = { WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: TESTE };
 const JEITOS = { ambiente: () => abrir([], AMB), comum: () => abrir(['/trustlevel:0x20000', APP], AMB, 'runas'), linha: () => abrir([`--edge-webview-switches=${TESTE}`]), registro: () => { execFileSync('reg', ['add', REG, '/v', 'croacxpress.exe', '/t', 'REG_SZ', '/d', TESTE, '/f']); abrir(); } }; let jeito = null;
-const abrirTeste = async () => { for (const k of jeito ? [jeito] : Object.keys(JEITOS)) { JEITOS[k](); for (let i = 0; i < 8; i++) { await dorme(2000); if (linhas().includes('--remote-debugging-port=9333')) { jeito = k; console.log('porta de teste ligada por:', k); return pagina(9333); } } console.log('não valeu:', k); await fecha(); } throw new Error('a porta de teste não ligou'); };
+const zerar = () => rmSync(join(process.env.LOCALAPPDATA, 'br.com.croacxpress.jogo'), { recursive: true, force: true, maxRetries: 10, retryDelay: 1000 });
+const abrirTeste = async () => { for (const k of jeito ? [jeito] : Object.keys(JEITOS)) { JEITOS[k](); for (let i = 0; i < 8; i++) { await dorme(2000); if (linhas().includes('--remote-debugging-port=9333')) { jeito = k; console.log('porta de teste ligada por:', k); return pagina(9333); } } console.log('não valeu:', k); await fecha(); zerar();   // sem a porta de teste, ele abriu o site publicado
+  } throw new Error('a porta de teste não ligou'); };
 try {
   execFileSync(exe, ['/S']); await dorme(3000); ok('instala sem pedir administrador, na pasta da pessoa', existsSync(APP), APP); ok('atalho no menu Iniciar', ps("(Get-ChildItem \"$env:APPDATA\\Microsoft\\Windows\\Start Menu\\Programs\" -Recurse -Filter 'CroacXpress*.lnk').Count") !== '0');
   // do jeito que a pessoa abre, no site publicado
   abrir(); await dorme(25000); const L = linhas(); ok('os servidores de anúncio estão bloqueados no app', L.includes('MAP *.googlesyndication.com 127.0.0.1:9'), L.slice(0, 400)); await foto('0-site-publicado'); await fecha();
   // o jogo publicado ficou guardado no app, e ele só aceita o selo da Stripe de verdade: começa do zero para o site de mentira
-  rmSync(join(process.env.LOCALAPPDATA, 'br.com.croacxpress.jogo'), { recursive: true, force: true, maxRetries: 10, retryDelay: 1000 });
+  zerar();
   let P = await abrirTeste(); naFrente(); await conferir(P, ok, foto);
   const tecla = async (key, code, vk, ms = 60) => { await P.manda('Input.dispatchKeyEvent', { type: 'keyDown', key, code, windowsVirtualKeyCode: vk }); await dorme(ms); await P.manda('Input.dispatchKeyEvent', { type: 'keyUp', key, code, windowsVirtualKeyCode: vk }); };
   await P.roda(() => { document.fullscreenElement && document.exitFullscreen(); }); await dorme(1500); naFrente(); await P.manda('Page.bringToFront').catch(() => {}); await dorme(1000); for (let i = 0; i < 3 && !(await P.roda(() => !!document.fullscreenElement)); i++) { await tecla('F11', 'F11', 122); await dorme(2500); } ok('F11 põe em tela cheia', await P.roda(() => !!document.fullscreenElement && innerWidth === screen.width && innerHeight === screen.height), await P.roda(() => [!!document.fullscreenElement, innerWidth, innerHeight, screen.width, screen.height])); await foto('4-tela-cheia');
