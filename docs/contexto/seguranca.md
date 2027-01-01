@@ -25,6 +25,7 @@ Ler antes de mexer em limite, trava, cabeçalho, registro de erros, cópia dos s
 |---|---|---|
 | Pedir código | 4 por minuto, 15 por hora, 40 por dia | 5 por hora, 10 por dia |
 | Errar o código | 10 erros: espera 30 minutos | 30 palpites por dia |
+| Errar o código de uma sala do co-op | 10 códigos diferentes: espera 30 minutos | |
 | Chave do painel | 5 erros: espera 30 minutos | |
 | Salvar na nuvem | 40 por minuto | 60 por hora |
 

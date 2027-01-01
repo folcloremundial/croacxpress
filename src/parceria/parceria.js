@@ -88,7 +88,7 @@ export function criarParceria(K, visita = null) {
     prontaEm = agora(); caiuEm = 0; aviso5 = false; dele = null; P.erro = ''; con.marcarLigou(); entregas = est.stats?.entregas ?? 0; for (const m of fila.splice(0)) manda(m); mudou();
     avisar(`${nomeDele()} ${P.voltou ? 'VOLTOU' : 'ENTROU NA PARTIDA'}!`, 3); P.voltou = true;
   }
-  const ERROS = { ligar: 1, ausente: 1, sala: 1, cheia: 1, codigo: 1, calma: 1, fora: 1, rede: 1, espera: 1 };
+  const ERROS = { ligar: 1, ausente: 1, sala: 1, cheia: 1, codigo: 1, calma: 1, calma_longa: 1, fora: 1, rede: 1, espera: 1 };
   function ouve(tipo, x) {
     if (tipo === 'codigo') { P.codigo = x; if (!P.visita) gravar({ papel: 'dono', codigo: con.codigo, segredo: con.segredo }); }
     else if (tipo === 'procurando') P.procurando = true;
