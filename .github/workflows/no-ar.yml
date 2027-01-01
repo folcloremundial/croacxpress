@@ -1,0 +1,49 @@
+name: Site no ar
+
+# A cada 15 minutos: o site abre, só por HTTPS, e a loja responde? Duas falhas seguidas abrem um aviso em Issues, e o GitHub manda e-mail para quem
+# acompanha o repositório. Voltou: o aviso é fechado sozinho. É grátis (repositório público). O GitHub pode atrasar alguns minutos e desliga
+# agendamentos depois de 60 dias sem nenhuma mudança no repositório.
+
+on:
+  schedule:
+    - cron: '7,22,37,52 * * * *'
+  workflow_dispatch:
+
+permissions:
+  issues: write
+
+concurrency:
+  group: no-ar
+
+jobs:
+  olhar:
+    name: O site responde?
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      R: ${{ github.repository }}
+      SITE: croacxpress.com.br
+      TITULO: '🔴 Site fora do ar'
+    steps:
+      - name: Conferir
+        id: site
+        run: |
+          olhar() {
+            erro=""
+            p=$(curl -sS -m 20 -A "CroacXpress-vigia" -o pagina.html -w '%{http_code}' "https://$SITE/" || true); [ "$p" = 200 ] && grep -q CroacXpress pagina.html || erro="a página inicial respondeu $p"
+            l=$(curl -sS -m 20 -A "CroacXpress-vigia" -o loja.json -w '%{http_code}' "https://$SITE/api/create-checkout" || true); [ "$l" = 200 ] && grep -q '"registro":true' loja.json || erro="$erro; a loja ou o banco de dados respondeu $l"
+            h=$(curl -sS -m 20 -o /dev/null -w '%{http_code} %{redirect_url}' "http://$SITE/" || true); case "$h" in 30[178]\ https://*) ;; *) erro="$erro; o endereço sem HTTPS não foi mandado para o seguro ($h)";; esac
+          }
+          olhar; if [ -n "$erro" ]; then sleep 60; olhar; fi
+          erro="${erro#; }"; echo "${erro:-tudo no ar}"; echo "erro=$erro" >> "$GITHUB_OUTPUT"
+      - name: Avisar ou fechar o aviso
+        env:
+          ERRO: ${{ steps.site.outputs.erro }}
+        run: |
+          n=$(gh api "repos/$R/issues?state=open&creator=github-actions%5Bbot%5D&per_page=100" --jq "[.[] | select(.title == env.TITULO)][0].number // empty")
+          if [ -n "$ERRO" ] && [ -z "$n" ]; then
+            gh api "repos/$R/issues" -f title="$TITULO" -f body="Duas conferências seguidas falharam: $ERRO. Veja https://www.vercel-status.com, https://status.upstash.com e o painel da Vercel. Este aviso fecha sozinho quando o site voltar." --jq .html_url
+          elif [ -z "$ERRO" ] && [ -n "$n" ]; then
+            gh api "repos/$R/issues/$n/comments" -f body="Voltou ao ar." --jq .html_url; gh api -X PATCH "repos/$R/issues/$n" -f state=closed --jq .state
+          fi

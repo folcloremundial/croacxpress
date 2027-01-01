@@ -12,6 +12,6 @@ export const POST = comErros(async (req) => {
   let e; try { e = JSON.parse(cru); } catch { throw new Falha('formato', 400); } if (typeof e?.id !== 'string') throw new Falha('formato', 400); if (await jaTratado('stripe', e.id)) return responder({ ok: true, repetido: true });
   const o = e.data?.object ?? {}; let ids = [];
   if (/^checkout\.session\./.test(e.type)) ids = [o.id]; else if (/^charge\.(refunded|dispute\.)/.test(e.type) && typeof o.payment_intent === 'string') ids = ((await stripe('checkout/sessions', { get: { payment_intent: o.payment_intent, limit: '1' } }))?.data ?? []).map((s) => s.id);
-  for (const id of ids) if (SESSAO.test(id ?? '')) { const r = await porSessao(id); if (r.como) await registrar('stripe', r); }
+  for (const id of ids) if (SESSAO.test(id ?? '')) { const r = await porSessao(id); if (r.como && r.como !== 'aberta') await registrar('stripe', r); }
   await marcarTratado('stripe', e.id); return responder({ ok: true });
 });

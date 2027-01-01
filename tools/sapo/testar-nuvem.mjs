@@ -51,7 +51,7 @@ async function jogo({ tela = { viewport: { width: 844, height: 390 } }, salvo = 
   const bate = async ([x, y]) => { const pt = L > A ? [x / 844 * L, y / 390 * A] : [L - y / 390 * L, x / 844 * A]; if (tela.hasTouch) await p.touchscreen.tap(...pt); else await p.mouse.click(...pt); };
   return { p, c, erros, abre, pronto, tem, toca, bate, foto: async (n) => { if (FOTOS) { await p.waitForTimeout(500); await p.screenshot({ path: `${FOTOS}/${n}.png` }); } }, fim: () => c.close() };
 }
-const NUVEM = [645, 320], PASSE = [620, 278], EM_PE = { NUVEM: [649, 290], PASSE: [600, 257] };   // no celular em pé, de tela mais fina, o menu fica menor
+const NUVEM = [645, 320], PASSE = [560, 278], EM_PE = { NUVEM: [649, 290], PASSE: [550, 257] };   // no celular em pé, de tela mais fina, o menu fica menor
 const esperaCarta = async (n) => { for (let k = 0; k < 60 && COR.cartas.length <= n; k++) await new Promise((r) => setTimeout(r, 100)); };
 async function entrarNaTela(j, email) { const n = COR.cartas.length, c = j.p.locator('[role=dialog] input'), escreve = async (rot, v, vai) => { if (!(await c.isVisible())) await j.toca(rot); await c.fill(v); await j.toca(vai); }; await escreve('Seu e-mail', email, 'RECEBER CÓDIGO'); await esperaCarta(n); await j.tem('CONFIRMAR'); await escreve('Código', ultimo(email), 'CONFIRMAR'); return j.tem('SALVAR NA NUVEM AGORA'); }
 

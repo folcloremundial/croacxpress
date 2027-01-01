@@ -5,7 +5,7 @@
 //   sessao:<chave>          o e-mail de quem confirmou     180 dias; no aparelho fica só o cookie, que a página não lê
 //   sessoes:<e-mail>        as sessões abertas: 3; a quarta derruba a mais antiga
 import { createHash, createHmac, randomBytes, randomInt } from 'node:crypto';
-import { Falha, origem } from './_comum.js';
+import { Falha, barrado, errou, origem } from './_comum.js';
 import { contar, mandar, nome, segredoDoCaderno, temRegistro } from './_registro.js';
 import { emailLimpo } from '../src/nuvem/formato.js';
 export const MINUTOS = 10, TENTATIVAS = 5, SESSOES = 3, DIAS_SESSAO = 180, MESES = 24;
@@ -25,6 +25,10 @@ export const esquecerCodigo = (conta, aparelho) => mandar('DEL', nome(chaveCodig
 /** 1: certo (e gasto). -1: errado. 0: venceu, já foi usado ou acabaram as tentativas */
 export const tentarCodigo = (conta, aparelho, codigo) => lua(TENTA, [chaveCodigo(conta, aparelho)], cifra(conta, aparelho, codigo), TENTATIVAS);
 
+/** o palpite inteiro: 10 erros do mesmo endereço em 30 minutos, 30 palpites por e-mail no dia, 5 por código */
+export async function usarCodigo(req, conta, aparelho, codigo) {
+  await barrado(req, 'codigo'); await teto(`nuvem-tenta:${conta}`, TENTATIVAS * 6, 86400); const r = await tentarCodigo(conta, aparelho, codigo); if (r !== 1) { await errou(req, 'codigo'); throw new Falha(r === 0 ? 'vencido' : 'codigo', 403); }
+}
 // ── a sessão do aparelho ──
 export const ABRE = "--abre\nredis.call('SET',KEYS[1],ARGV[1],'EX',ARGV[2]) redis.call('ZADD',KEYS[2],ARGV[3],ARGV[4]) redis.call('EXPIRE',KEYS[2],ARGV[2]) while redis.call('ZCARD',KEYS[2])>tonumber(ARGV[5]) do local v=redis.call('ZPOPMIN',KEYS[2]) redis.call('DEL',ARGV[6]..v[1]) end return 1";
 export const FECHA = "--fecha\nfor _,s in ipairs(redis.call('ZRANGE',KEYS[1],0,-1)) do redis.call('DEL',ARGV[1]..s) end redis.call('DEL',KEYS[1],KEYS[2]) return 1";
@@ -56,6 +60,6 @@ export async function provarEmail(req, aparelho, texto, codigo) {
   if ((await sessaoDe(req)) === conta || (await caderno('GET', nome(chaveProva(conta, aparelho)))) === '1') return email;
   if (codigo === undefined || codigo === null || codigo === '') throw new Falha('pede_codigo', 401);
   if (typeof codigo !== 'string' || !/^\d{6}$/.test(codigo)) throw new Falha('codigo', 400);
-  await teto(`nuvem-tenta:${conta}`, TENTATIVAS * 6, 86400); const r = await tentarCodigo(conta, aparelho, codigo); if (r !== 1) throw new Falha(r === 0 ? 'vencido' : 'codigo', 403);
+  await usarCodigo(req, conta, aparelho, codigo);
   await caderno('SET', nome(chaveProva(conta, aparelho)), '1', 'EX', MINUTOS * 60); return email;
 }
