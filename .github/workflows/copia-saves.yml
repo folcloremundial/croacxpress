@@ -1,0 +1,54 @@
+name: Cópia dos saves
+
+# Todo dia às 4h40 (Brasília): copia os saves da nuvem e o registro das compras do Upstash para um arquivo trancado com senha e o guarda no GitHub
+# por 90 dias (Actions > Cópia dos saves > Artifacts). Este repositório é público: qualquer pessoa pode baixar o arquivo, mas sem a senha ele não
+# abre. Por isso a senha precisa ser longa e só do dono do jogo. Como voltar um save: docs/contexto/seguranca.md.
+# Precisa de três segredos em Settings > Secrets and variables > Actions: COPIA_URL, COPIA_TOKEN (o de leitura) e COPIA_SENHA.
+
+on:
+  schedule:
+    - cron: '40 7 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: copia-saves
+
+jobs:
+  copiar:
+    name: Copiar e guardar
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      COPIA_URL: ${{ secrets.COPIA_URL }}
+      COPIA_TOKEN: ${{ secrets.COPIA_TOKEN }}
+      COPIA_SENHA: ${{ secrets.COPIA_SENHA }}
+    steps:
+      - name: Os segredos já foram cadastrados?
+        id: segredos
+        run: |
+          if [ -n "$COPIA_URL" ] && [ -n "$COPIA_TOKEN" ] && [ -n "$COPIA_SENHA" ]; then echo "tem=sim" >> "$GITHUB_OUTPUT"
+          else echo "::warning::Cópia dos saves DESLIGADA: faltam os segredos COPIA_URL, COPIA_TOKEN e COPIA_SENHA."; fi
+      - if: steps.segredos.outputs.tem == 'sim'
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+      - if: steps.segredos.outputs.tem == 'sim'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Copiar, trancar e abrir de novo para conferir
+        if: steps.segredos.outputs.tem == 'sim'
+        run: |
+          node tools/sapo/copia-saves.mjs guardar "saves-$(date -u +%F).croac"
+          node tools/sapo/copia-saves.mjs conferir saves-*.croac
+      - if: steps.segredos.outputs.tem == 'sim'
+        uses: actions/upload-artifact@v4
+        with:
+          name: saves-trancados
+          path: saves-*.croac
+          retention-days: 90
+          if-no-files-found: error

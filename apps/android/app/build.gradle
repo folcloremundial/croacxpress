@@ -1,0 +1,11 @@
+// O app do Android é só a janela do jogo: abre https://croacxpress.com.br/#jogar deitado e em tela cheia, dentro do Chrome do aparelho (Trusted
+// Web Activity). Mudou o jogo no site, mudou no app: só precisa de APK novo quando algo DESTA pasta mudar (some 1 no versionCode).
+plugins { id 'com.android.application' }
+android {
+    namespace 'br.com.croacxpress.jogo'
+    compileSdk 36
+    defaultConfig { applicationId 'br.com.croacxpress.jogo'; minSdk 23; targetSdk 35; versionCode 1; versionName '1.0.0' }
+    buildTypes { release { minifyEnabled true; shrinkResources true; proguardFiles getDefaultProguardFile('proguard-android-optimize.txt') } }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
+dependencies { implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.7.2' }

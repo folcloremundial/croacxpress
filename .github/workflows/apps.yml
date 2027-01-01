@@ -1,0 +1,134 @@
+# Os apps oficiais (pasta apps/): monta o APK e o instalador do Windows e testa cada um, num Android simulado e num Windows de verdade. Não publica
+# nada: os arquivos ficam em Artifacts. Como assinar e publicar: apps/LEIA-ME.md. De graça em repositório público.
+name: Apps (Android e Windows)
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths: ['apps/**', 'public/.well-known/**', '.github/workflows/apps.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: apps-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
+
+jobs:
+  site:
+    name: Site de mentira para os testes
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci --no-audit --no-fund && npm run build
+        env: { STRIPE_SECRET_KEY: sk_test_de_mentira }
+      - uses: actions/upload-artifact@v4
+        with: { name: site-de-mentira, path: dist, include-hidden-files: true }
+
+  android:
+    name: APK, com teste no Android simulado
+    needs: site
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.13' }
+      - name: Montar o APK (sem assinatura)
+        run: gradle -p apps/android assembleRelease --no-daemon -q && ls -l apps/android/app/build/outputs/apk/release
+      - uses: actions/upload-artifact@v4
+        with: { name: apk-sem-assinatura, path: apps/android/app/build/outputs/apk/release/*.apk, if-no-files-found: error }
+      - name: APK do teste (o publicado, se for desta versão; senão, este com uma chave de mentira)
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          B=$(ls -d $ANDROID_HOME/build-tools/*/ | sort -V | tail -1); V=$(grep -o "versionName '[^']*'" apps/android/app/build.gradle | cut -d"'" -f2)
+          if gh release download "apps-v$V" -p CroacXpress.apk -O teste.apk; then echo "testando o APK publicado (apps-v$V)"
+          elif git fetch -q --depth=1 origin claude/apk-assinado && git show FETCH_HEAD:CroacXpress.apk > teste.apk; then echo "testando o APK já assinado, à espera da publicação"; else
+            keytool -genkeypair -keystore t.p12 -storetype PKCS12 -alias t -keyalg RSA -validity 2 -storepass teste123 -dname CN=teste
+            ${B}zipalign -p 4 apps/android/app/build/outputs/apk/release/app-release-unsigned.apk a.apk
+            ${B}apksigner sign --ks t.p12 --ks-pass pass:teste123 --out teste.apk a.apk
+            echo "DIGITAL=$(keytool -list -v -keystore t.p12 -storepass teste123 | sed -n 's/.*SHA256: //p' | head -1)" >> $GITHUB_ENV
+          fi
+          ${B}apksigner verify --print-certs teste.apk
+      - uses: actions/download-artifact@v4
+        with: { name: site-de-mentira, path: dist }
+      - name: Ligar o site de mentira
+        run: |
+          npm ci --no-audit --no-fund && sudo apt-get install -y -qq redis-server >/dev/null
+          export AUTORIDADE=$PWD/autoridade.pem; echo "AUTORIDADE=$AUTORIDADE" >> $GITHUB_ENV
+          nohup node apps/teste/servidor.mjs 8443 $DIGITAL > servidor.txt 2>&1 & echo "SERVIDOR=$!" >> $GITHUB_ENV; sleep 6; cat servidor.txt
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules; sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
+      - name: Testar no Android simulado
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          cores: 3
+          ram-size: 4096M
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          script: node apps/teste/android.mjs teste.apk fotos
+      - if: always()
+        run: tail -60 servidor.txt || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: teste-android, path: fotos }
+
+  windows:
+    name: Instalador do Windows, com teste
+    needs: site
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - uses: swatinem/rust-cache@v2
+        with: { workspaces: apps/windows/src-tauri }
+      - name: Montar o instalador
+        working-directory: apps/windows
+        run: |
+          npm install --no-audit --no-fund
+          npm run build
+          Copy-Item (Get-ChildItem src-tauri/target/release/bundle/nsis/*.exe)[0] ../../CroacXpress-Instalador.exe
+          Get-Item ../../CroacXpress-Instalador.exe
+      - uses: actions/upload-artifact@v4
+        with: { name: instalador-windows, path: CroacXpress-Instalador.exe }
+      - uses: actions/download-artifact@v4
+        with: { name: site-de-mentira, path: dist }
+      - name: Ligar o site de mentira e testar
+        shell: bash
+        run: |
+          npm ci --no-audit --no-fund
+          curl -sLo redis.zip https://github.com/tporadowski/redis/releases/download/v5.0.14.1/Redis-x64-5.0.14.1.zip && mkdir -p redis && /c/Windows/System32/tar.exe -xf redis.zip -C redis
+          export PATH="$PWD/redis:$PATH"; node -e "require('fs').writeFileSync('pid.txt', String(require('child_process').spawn(process.execPath, ['apps/teste/servidor.mjs', '8443'], { detached: true, stdio: ['ignore', require('fs').openSync('servidor.txt', 'w'), 'inherit'] }).pid)); process.exit(0)"
+          sleep 6; cat servidor.txt; SERVIDOR=$(cat pid.txt) node apps/teste/windows.mjs CroacXpress-Instalador.exe fotos || { tail -60 servidor.txt; exit 1; }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: teste-windows, path: fotos }
+
+  # as fotos dos testes e os dois arquivos ficam também na branch revisao-imagens (a mesma da revisão automática), numa pasta que sai sozinha depois de 30 rodadas
+  guardar:
+    name: Guardar fotos e arquivos
+    needs: [android, windows]
+    if: ${{ !cancelled() && github.event.pull_request.head.repo.fork != true }}
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: saida }
+      - env: { TOKEN: '${{ github.token }}' }
+        run: |
+          D="run-${GITHUB_RUN_ID}"; git init -q b && cd b && git remote add origin "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git fetch -q --depth=1 origin revisao-imagens && git checkout -q -b revisao-imagens FETCH_HEAD
+          mkdir -p "$D"; for p in teste-android teste-windows apk-sem-assinatura instalador-windows; do cp ../saida/$p/* "$D/" 2>/dev/null || true; done; ls -l "$D"
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A && git commit -q -m "Apps: fotos e arquivos do teste (rodada ${GITHUB_RUN_NUMBER})"
+          for i in 1 2 3; do git push -q origin revisao-imagens && break; git fetch -q origin revisao-imagens && git rebase -q FETCH_HEAD; done

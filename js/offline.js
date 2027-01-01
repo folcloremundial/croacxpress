@@ -19,8 +19,3 @@ export function ligarOffline({ capitulos, pronto }) {
   } catch { /* fica como estava */ } }, 4000);
   return () => { SW.ready.then(pedir, () => {}); };
 }
-// instalar no aparelho: o navegador avisa quando dá (Chrome, Edge e Android). No iPhone é pelo botão Compartilhar do Safari
-let convite = null;
-if (!portal) { addEventListener('beforeinstallprompt', (e) => { convite = e; }); addEventListener('appinstalled', () => { convite = null; }); }
-export const podeInstalar = () => !!convite;
-export async function instalar() { const c = convite; convite = null; try { await c?.prompt(); } catch { /* a pessoa escolhe depois, pelo menu do navegador */ } }

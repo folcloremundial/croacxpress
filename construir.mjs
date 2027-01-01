@@ -11,7 +11,7 @@ import { construirComPartes } from './construir-partes.mjs';
 import { montarSite, rodape, topo } from './site/paginas.mjs';
 // --portal: o pacote dos portais (itch.io e parecidos) sai em dist-portal/, sem AdSense (só vale no domínio aprovado), sem compra, sem nuvem e sem service worker. O site oficial não muda
 const PORTAL = process.argv.includes('--portal'), AQUI = dirname(fileURLToPath(import.meta.url)), de = (...p) => join(AQUI, ...p), para = (...p) => join(AQUI, PORTAL ? 'dist-portal' : 'dist', ...p);
-const comum = { minify: true, sourcemap: false, legalComments: 'none', drop: ['console', 'debugger'], target: 'es2022', charset: 'utf8', logLevel: 'warning', define: { __PRODUCAO__: 'true', __PORTAL__: String(PORTAL), __METRICA__: String(!PORTAL) } };   // __METRICA__: contagem anônima de uso (js/metrica.js), só no site oficial
+const comum = { minify: true, sourcemap: false, legalComments: 'none', drop: ['console', 'debugger'], target: 'es2022', charset: 'utf8', logLevel: 'warning', define: { __VERSAO_JOGO__: JSON.stringify((process.env.VERCEL_GIT_COMMIT_SHA ?? 'local').slice(0, 7)), __PRODUCAO__: 'true', __PORTAL__: String(PORTAL), __METRICA__: String(!PORTAL) } };   // __METRICA__: contagem anônima de uso (js/metrica.js), só no site oficial
 // modos de teste: a declaração sai de main.js e o nome vira "false" no texto todo, senão o compilador deixa o código deles no arquivo
 const CHAVES = ['TESTES', 'depurar', 'testePantano', 'testeSerra'], DO_ARQUIVO = { main: CHAVES, malandros: ['COCOS'] };   // COCOS: o jogo de aposta espera a revisão jurídica
 const semTestes = { name: 'sem-testes', setup(b) { b.onLoad({ filter: /[\\/]js[\\/](main|malandros)\.js$/ }, async ({ path }) => {
@@ -34,17 +34,16 @@ const ADS_TXT = await readFile(de('public/ads.txt'), 'utf8'); if (CLIENTE && !AD
 const APP_TESTE = !PORTAL && process.env.VERCEL_ENV === 'preview' || !PORTAL && process.argv.includes('--app-teste');
 const { metafiles, nomes, pecas } = await construirComPartes({ raiz: AQUI.replace(/[\\/]$/, ''), destino: para('js'), op: { ...comum, plugins: [semTestes], define: { ...comum.define, ...(APP_TESTE ? {} : { 'window.__pontos': 'undefined' }), __ADSENSE__: JSON.stringify(ADSENSE), __VENDEDOR__: JSON.stringify(VENDEDOR), __CHAVE_PASSE__: JSON.stringify(chavePublica()), ...Object.fromEntries([...CHAVES, 'COCOS'].map((c) => [c, 'false'])) }, entryPoints: [de('js/main.js')], outfile: para('js/main.js'), bundle: true, format: 'esm', alias: { three: de('vendor/three/build/three.module.js'), 'three/addons': de('vendor/three/examples/jsm') } } });
 const saidas = metafiles.flatMap((m) => Object.values(m.outputs));
-await build({ ...comum, entryPoints: ['anuncio-pausa', 'anuncio-site', 'avisos', 'quadros', 'idioma', 'ingles', 'papel', 'deitado', 'carregando', 'entrada'].map((n) => de('js', `${n}.js`)), outdir: para('js') });
-await build({ ...comum, entryPoints: ['estilo.css', 'texto.css', 'sem-js.css'].map((f) => de(f)), outdir: para() }); await build({ ...comum, entryPoints: [de('site/site.css')], outfile: para('site.css') }); if (!PORTAL) await writeFile(para('ads.txt'), ADS_TXT);
+await build({ ...comum, entryPoints: ['anuncio-pausa', 'anuncio-site', 'avisos', 'quadros', 'idioma', 'ingles', 'papel', 'deitado', 'carregando', 'entrada', 'em-pe'].map((n) => de('js', `${n}.js`)), outdir: para('js') });
+await build({ ...comum, entryPoints: ['estilo.css', 'texto.css', 'sem-js.css'].map((f) => de(f)), outdir: para() }); await build({ ...comum, entryPoints: [de('site/site.css')], outfile: para('site.css') }); if (!PORTAL) { await writeFile(para('ads.txt'), ADS_TXT); await cp(de('public/.well-known'), para('.well-known'), { recursive: true }); }   // assetlinks.json: o site confia no app do Android (apps/android)
 
 // o mapa de importação só serve aos módulos soltos: no arquivo único não há o que mapear
 // Vercel Web Analytics (visitas, sem cookie): o script vem do próprio site, então a CSP não muda. Fora do pacote dos portais
 const TAG = (PORTAL ? '' : '  <script defer src="/_vercel/insights/script.js"></script>\n') + (CLIENTE ? `  <script src="js/anuncio-pausa.js"></script>\n  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${CLIENTE}" crossorigin="anonymous"></script>\n` : '');
 const html = (await readFile(de('index.html'), 'utf8')).replace('</head>', `${TAG}</head>`).replace(/\s*<script type="importmap">[\s\S]*?<\/script>/, '').replace(/<!--[\s\S]*?-->/g, '');
 if (/<script(?![^>]*\ssrc=)/i.test(html)) throw new Error('index.html tem script embutido: a CSP bloquearia');
-await cp(de('manifest.webmanifest'), para('manifest.webmanifest')); let pagina = html;
+let pagina = html;   // sem manifest: instalar é pelos apps oficiais (apps/), e o navegador não convida para um segundo ícone
 if (APP_TESTE) {
-  const m = JSON.parse(await readFile(de('manifest.webmanifest'), 'utf8')); await writeFile(para('manifest.webmanifest'), JSON.stringify({ ...m, id: './teste', name: 'CroacXpress TESTE', short_name: 'Croac TESTE' }));
   await build({ ...comum, entryPoints: [de('teste/pontos.js')], outfile: para('js/pontos.js') });
   pagina = html.replace(/<script type="module"/, '<script src="js/pontos.js"></script>\n  $&'); if (pagina === html) throw new Error('app de teste: não achei o main.js no index.html');
 }
@@ -54,7 +53,10 @@ globalThis.__VENDEDOR__ = VENDEDOR; globalThis.__ADSENSE__ = ADSENSE; globalThis
 // o CPF de uma pessoa não vai para página que o buscador indexa: fica nos Termos dentro do jogo
 const semCpf = (s, en) => s.replace(/(?:CPF[^\d.]{0,12})?(?<!\d)\d{3}\.?\d{3}\.?\d{3}-?\d{2}(?!\d)/gi, en ? 'CPF (Brazilian tax number): shown in the Terms inside the game' : 'CPF: informado nos Termos dentro do jogo');
 const seguro = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]), LIGA = /(adssettings\.google\.com|policies\.google\.com\/technologies\/partner-sites)/g, corpo = (s, en) => seguro(semCpf(s, en)).replaceAll(CONTATO, `<a href="mailto:${CONTATO}">${CONTATO}</a>`).replace(LIGA, '<a href="https://$1" rel="noopener">$1</a>');
-const partes = (d, en) => d.partes.map(([t, c]) => `      <h2>${seguro(t)}</h2>\n      <p>${corpo(c, en)}</p>`).join('\n'), EN = { ...textosEmIngles({ VENDEDOR: QUEM, CONTATO, ANUNCIO: CLIENTE ? ADSENSE : null }), suporte: SUPORTE(CONTATO).en }, PT = { ...TEXTOS, suporte: SUPORTE(CONTATO).pt };
+// cada parte tem um endereço (suporte.html#compras) e o alto da página, um índice com todas
+const ANCORA = { 'O meu progresso sumiu': 'progresso', 'Comprei e não apareceu': 'compras' }, ancora = (t) => ANCORA[t] ?? t.normalize('NFD').replace(/[^\w ]/g, '').trim().toLowerCase().replace(/ +/g, '-');
+const indice = (d, nome, en) => `    <nav class="indice" aria-label="${nome}"><ul>${d.partes.map(([t]) => `<li><a href="#${en ? 'en-' : ''}${ancora(t)}">${seguro(t)}</a></li>`).join('')}</ul></nav>`;
+const partes = (d, en) => d.partes.map(([t, c]) => `      <h2 id="${en ? 'en-' : ''}${ancora(t)}">${seguro(t)}</h2>\n      <p>${corpo(c, en)}</p>`).join('\n'), EN = { ...textosEmIngles({ VENDEDOR: QUEM, CONTATO, ANUNCIO: CLIENTE ? ADSENSE : null }), suporte: SUPORTE(CONTATO).en }, PT = { ...TEXTOS, suporte: SUPORTE(CONTATO).pt };
 for (const [k, resumo] of [['termos', 'Regras de uso, compras, reembolso e responsável pelo jogo CroacXpress.'], ['privacidade', 'Quais dados o CroacXpress usa, os cookies do Google AdSense e como pedir a exclusão.'], ['suporte', 'Ajuda do CroacXpress: progresso, compras, lentidão e contato.']]) await writeFile(para(`${k}.html`), `<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -72,10 +74,12 @@ for (const [k, resumo] of [['termos', 'Regras de uso, compras, reembolso e respo
   <main id="conteudo" class="miolo legal">
     <h1>${seguro(PT[k].titulo)}</h1>
     <p>Atualizado em ${DATA}. <a href="#en" lang="en">Read in English</a>.</p>
-${partes(PT[k])}
+${indice(PT[k], 'Nesta página')}
+${k === 'suporte' && !PORTAL ? '    <p>Quer reclamar ou dar uma ideia? Vá direto para <a href="reclamacoes.html">Reclamações</a> ou <a href="sugestoes.html">Sugestões</a>.</p>\n' : ''}${partes(PT[k])}
     <section lang="en" id="en">
       <h1>${seguro(EN[k].titulo)}</h1>
       <p>Updated on ${DATA_EN}.</p>
+${indice(EN[k], 'On this page', true)}
 ${partes(EN[k], true)}
     </section>
   </main>
@@ -84,11 +88,11 @@ ${partes(EN[k], true)}
 </html>
 `);
 
-// o site em volta do jogo: Sobre, História, Personagens, Guia, Novidades e Fale conosco, os quadros do jogo, robots.txt e sitemap.xml (site/paginas.mjs). Fora do pacote dos portais
+// o site em volta do jogo: Início, Como jogar, História, Personagens, Wiki, Novidades, Reclamações, Sugestões, Sobre e Fale conosco, os quadros do jogo, robots.txt e sitemap.xml (site/paginas.mjs). Fora do pacote dos portais
 if (!PORTAL) await montarSite({ de, para, contato: CONTATO, anuncio: { client: CLIENTE, slot: CLIENTE ? SLOT_SITE : '', teste: APP_TESTE } });
 
 // só vai o arquivo que o jogo pronto usa
-const usa = [await readFile(para('js/main.js'), 'utf8'), ...await Promise.all(Object.values(nomes).map((f) => readFile(para('js', f), 'utf8'))), await readFile(para('js/papel.js'), 'utf8'), await readFile(para('estilo.css'), 'utf8'), html, await readFile(de('manifest.webmanifest'), 'utf8')].join('\n'), fora = [];
+const usa = [await readFile(para('js/main.js'), 'utf8'), ...await Promise.all(Object.values(nomes).map((f) => readFile(para('js', f), 'utf8'))), await readFile(para('js/papel.js'), 'utf8'), await readFile(para('estilo.css'), 'utf8'), html].join('\n'), fora = [];
 for (const a of await readdir(de('assets'))) if (usa.includes(`assets/${a}`) || usa.includes(`"${a}"`)) await cp(de('assets', a), para('assets', a)); else fora.push(a);
 
 // créditos e licenças exigidos (CC-BY e MIT)
@@ -105,7 +109,7 @@ await writeFile(para('licencas.txt'), `${cred}\n\n--- three.js ---\n${await read
 
 // jogo sem internet: a lista fechada desta versão, com o resumo de cada arquivo (sw.js). ads.txt e licencas.txt ficam só na rede
 if (!PORTAL) {
-  const lista = {}; for (const f of (await readdir(para(), { recursive: true, withFileTypes: true })).filter((f) => f.isFile()).map((f) => join(f.parentPath, f.name).slice(para().length + 1).replaceAll('\\', '/')).sort()) if (!/\.(txt|xml)$/.test(f)) lista[f] = createHash('sha256').update(await readFile(para(f))).digest('hex').slice(0, 16);
+  const lista = {}; for (const f of (await readdir(para(), { recursive: true, withFileTypes: true })).filter((f) => f.isFile()).map((f) => join(f.parentPath, f.name).slice(para().length + 1).replaceAll('\\', '/')).sort()) if (!/\.(txt|xml)$|^\.well-known\//.test(f)) lista[f] = createHash('sha256').update(await readFile(para(f))).digest('hex').slice(0, 16);
   const cab = await readFile(de('vercel.json')), versao = createHash('sha256').update(JSON.stringify(lista)).update(cab).digest('hex').slice(0, 12);   // os cabeçalhos ficam guardados junto com as páginas
   const { code } = await transform(await readFile(de('sw.js'), 'utf8'), { minify: true, charset: 'utf8', target: 'es2022' }); if (code.split('__LISTA__').length !== 2 || code.split('__VERSAO__').length !== 2) throw new Error('sw.js: não achei onde pôr a lista');
   await writeFile(para('sw.js'), code.replace('__LISTA__', JSON.stringify(lista)).replace('__VERSAO__', versao));

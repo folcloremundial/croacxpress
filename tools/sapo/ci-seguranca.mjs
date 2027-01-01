@@ -106,7 +106,7 @@ else {
   const mudou = Object.entries(fixos).filter(([d, v]) => (C[d] ?? []).join(' ') !== v).map(([d, v]) => `${d} deveria ser ${v}, está "${(C[d] ?? ['(sumiu)']).join(' ')}"`);
   ok('csp', 'travas da CSP no lugar (default, object, base, frame-ancestors, form-action)', !mudou.length, mudou.join('; '));
   const OBRIG = { 'X-Frame-Options': 'DENY', 'X-Content-Type-Options': 'nosniff', 'Cross-Origin-Opener-Policy': 'same-origin' };
-  const faltam = [...Object.entries(OBRIG).filter(([k, v]) => agora[k] !== v).map(([k]) => k), ...['Referrer-Policy', 'Permissions-Policy'].filter((k) => !agora[k])];
+  const faltam = [...Object.entries(OBRIG).filter(([k, v]) => agora[k] !== v).map(([k]) => k), ...['Referrer-Policy', 'Permissions-Policy', 'Strict-Transport-Security'].filter((k) => !agora[k])];
   ok('csp', 'cabeçalhos de segurança presentes', !faltam.length, faltam.join(', '));
   const base = git('show', `${BASE}:vercel.json`), antes = base && lerCab(base);
   if (antes) {

@@ -33,7 +33,7 @@ import { criarMoradores } from './moradores.js';
 import { VOZ } from './bichos.js';
 import { criarEventos, SEGREDOS } from './eventos.js';
 import { criarMemoria } from './memoria.js';
-import { trocarVersao, ligarOffline, podeInstalar, instalar, portal } from './offline.js';
+import { trocarVersao, ligarOffline, portal } from './offline.js';
 import { criarValeAlto, carregarAlto, PREMIO } from './vale-alto.js';
 import { FICHA_COPA, FICHA_NEBLINA, progressoDoBosque } from './altos-nomes.js';
 import { adiado, criarLugar, criarDespensa } from './sob-demanda.js';
@@ -488,13 +488,24 @@ const comprou = (r) => { if (r === 'pago' || r?.compra) metrica.marcar('comprou'
 function conferirPasse() {
   passe.pronto.then(() => { if (est.menu && passe.completo()) est.menu = montarMenu(est.menu.nome, est.menu.sel); });
   const q = new URLSearchParams(location.search), id = q.get('session_id'), daLoja = q.get('loja') === '1' && (id || q.has('mp')); if (daLoja) q.delete('loja'); else conferirLoja();
-  if (id) { q.delete('session_id'); history.replaceState(null, '', location.pathname + (q.size ? `?${q}` : '') + location.hash); if (daLoja) mostrarPagar('espera').then((x) => x?.esperar(() => recibos.naVolta(id).then(comprou))); else mostrarPasse('espera').then((x) => x?.esperar(() => passe.porSessao(id).then(comprou))); return; }
+  if (id) { q.delete('session_id'); history.replaceState(null, '', location.pathname + (q.size ? `?${q}` : '') + location.hash); if (daLoja) mostrarPagar('espera').then((x) => x?.esperar(() => recibos.naVolta(id).then(comprou))); else mostrarPasse('espera').then((x) => x?.esperar(() => passe.naVoltaStripe(id).then(comprou))); return; }
   if (q.has('mp')) {   // voltou do Mercado Pago: o que está escrito no endereço não prova nada, só diz qual compra conferir
     const como = q.get('mp'), ordem = /^ORD[A-Z0-9]+$/.test(q.get('order_id') ?? '') ? q.get('order_id') : undefined; for (const k of ['mp', 'order_id', 'collection_id', 'collection_status', 'payment_id', 'status', 'external_reference', 'payment_type', 'merchant_order_id', 'preference_id', 'site_id', 'processing_mode', 'merchant_account_id']) q.delete(k);
     history.replaceState(null, '', location.pathname + (q.size ? `?${q}` : '') + location.hash); if (daLoja) mostrarPagar('espera').then((x) => x?.esperar(() => recibos.naVolta(ordem).then(comprou))); else mostrarPasse('espera').then((x) => x?.esperar(() => passe.naVolta(ordem, como).then(comprou))); return;
   }
-  passe.emSilencio().then((r) => { if (r) { salvar(); if (est.menu) est.menu = montarMenu(est.menu.nome, est.menu.sel); } if (r === 'pago') { comprou(r); mostrarPasse('festa'); capitulosOffline?.(); } });
+  passeCalado();
 }
+/** a conferência calada do passe: a compra que caiu depois, ou a do dia */
+function passeCalado() {
+  return passe.emSilencio().then((r) => { if (r) { salvar(); if (est.menu) est.menu = montarMenu(est.menu.nome, est.menu.sel); } if (r === 'pago') { comprou(r); mostrarPasse('festa'); capitulosOffline?.(); } });
+}
+// compra ainda sem resposta: confere quando a internet volta e quando a pessoa volta para a aba, sem precisar fechar o jogo (no máximo uma vez a cada 30 s)
+let reconferiu = performance.now();
+function reconferir() {
+  if (portal || guarda?.travado || telaDoPasse || document.hidden || performance.now() - reconferiu < 30000) return; if (!passe.pendente() && !recibos.pendente()) return; reconferiu = performance.now();
+  if (recibos.pendente()) conferirLoja(); if (passe.pendente()) passeCalado();
+}
+if (!TESTES) { window.addEventListener('online', reconferir); document.addEventListener('visibilitychange', reconferir); }
 if (comGuarda) guarda = criarGuarda({ est, sapo, conferirSave: conferirSalvo, aoTravar: (tipo) => { som.pausar(true); window.__carregando?.fim(); import('../src/security/telaTrava.js').then((m) => m.mostrarTrava(tipo, { renderer, tela, manchas })); } });
 const vigia = criarVigia({ sapo, pegar: (tipo, quanto) => { if (guarda) guarda.travar(tipo); else if (TESTES) (vigia.casos ??= []).push({ tipo, quanto, zona: est.zona, estado: sapo.estado, de: vigia.de && { ...vigia.de }, x: sapo.x, y: sapo.y, z: sapo.z, vx: sapo.vx, vy: sapo.vy, vz: sapo.vz }); } });   // sem a guarda (bancada) só anota
 if (depurar) window.__vigia = vigia;
@@ -694,7 +705,7 @@ function montarMenu(nome, sel = 0) {
     else if (nome === 'anelPontos') m = { titulo: 'PÂNTANO: COMEÇAR EM...', linhas: ['TROCA A PARTIDA SALVA NESTE APP DE TESTE.'], itens: [...ir('A'), { rot: 'VOLTAR', acao: 'voltar' }] };
     else m = { titulo: 'PULAR PARA', linhas: ['TROCA A PARTIDA SALVA NESTE APP DE TESTE.', 'NA SERRA: PAUSA, VOLTAR À SERRA.'], itens: [{ rot: `PASSE (TESTE): ${passe.emTeste() ? 'LIGADO' : 'DESLIGADO'}`, cor: 14, f: () => { passe.trocarTeste(); est.menu = montarMenu('pontos'); } }, ...(NINHO ? [{ rot: 'LAGO REAL: O FINAL', cor: 10, ir: 'lagoPontos' }, { rot: 'NINHO: VOAR', cor: 12, ir: 'ninhoPontos' }] : []), { rot: 'BOSQUE NOVO', cor: 11, ir: 'bosquePontos' }, { rot: 'PÂNTANO NOVO', cor: 12, ir: 'anelPontos' }, ...ir(''), { rot: 'VOLTAR', acao: 'voltar' }] };
   }
-  else if (nome === 'opcoes') m = { titulo: 'OPÇÕES', itens: [...(window.__pontos ? [{ rot: 'PULAR PARA (TESTE)', ir: 'pontos' }] : []), { rot: 'GRÁFICOS', acao: 'tela:graficos' }, { rot: 'SOM', acao: 'tela:som' }, { rot: 'JOGABILIDADE', acao: 'tela:jogabilidade' }, { rot: 'CÂMERA', acao: 'tela:camera' }, { rot: 'SALVAR / CARREGAR NA NUVEM', acao: 'nuvem', f: () => { mostrarNuvem(); } }, ...(podeInstalar() ? [{ rot: 'INSTALAR O JOGO', f: () => { instalar(); est.menu = montarMenu('opcoes'); } }] : []), itemIdioma(), { rot: 'PARA OS RESPONSÁVEIS', ir: 'responsaveis' }, { rot: 'VOLTAR', acao: 'voltar' }] };
+  else if (nome === 'opcoes') m = { titulo: 'OPÇÕES', itens: [...(window.__pontos ? [{ rot: 'PULAR PARA (TESTE)', ir: 'pontos' }] : []), { rot: 'GRÁFICOS', acao: 'tela:graficos' }, { rot: 'SOM', acao: 'tela:som' }, { rot: 'JOGABILIDADE', acao: 'tela:jogabilidade' }, { rot: 'CÂMERA', acao: 'tela:camera' }, { rot: 'SALVAR / CARREGAR NA NUVEM', acao: 'nuvem', f: () => { mostrarNuvem(); } }, itemIdioma(), { rot: 'PARA OS RESPONSÁVEIS', ir: 'responsaveis' }, { rot: 'VOLTAR', acao: 'voltar' }] };
   else if (portal && nome === 'portal') m = { titulo: 'SITE OFICIAL', linhas: ['OS CAPÍTULOS 3 A 6, A LOJA E O SAVE NA NUVEM FICAM NO SITE', 'CROACXPRESS.COM.BR. PEÇA A UM ADULTO PARA IR COM VOCÊ.'], itens: [{ rot: 'ABRIR O SITE', cor: 10, f: () => { window.open(OFICIAL, '_blank', 'noopener'); } }, { rot: 'VOLTAR', acao: est.pilha.length > 1 ? 'voltar' : 'jogar' }] };
   else if (nome === 'responsaveis') m = { titulo: 'PARA OS RESPONSÁVEIS', linhas: ['LIVRE PARA TODOS OS PÚBLICOS. PARA JOGAR, NENHUM DADO PESSOAL', 'É PEDIDO. A COMPRA E O SAVE NA NUVEM SÃO PARA ADULTOS.'], itens: [{ rot: 'POLÍTICA DE PRIVACIDADE', ir: 'ler:privacidade' }, { rot: 'TERMOS DE USO', ir: 'ler:termos' }, { rot: 'VOLTAR', acao: 'voltar' }] };
   else if (nome.startsWith('ler:')) m = telaLeitura(nome.slice(4));

@@ -24,7 +24,7 @@ async function entregar(id, aparelho) {
   await registrarCompra(loja, id, 'pago'); return diz('pago', { recibo: recibo(loja, id, aparelho, r.produto), ...(r.produto === SEM_ANUNCIOS && { cupom: (await cupomDe(r.conta)) === 'available' }) });
 }
 export const POST = comErros(async (req) => {
-  origem(req); await freio(req, 'loja', 30); const q = soCampos(await corpoDe(req, 32768), 'aparelho', 'compra', 'email', 'codigo', 'recibos'), aparelho = aparelhoDe(q.aparelho); let ids;
+  origem(req); await freio(req, 'loja', 30, { pagou: true }); const q = soCampos(await corpoDe(req, 32768), 'aparelho', 'compra', 'email', 'codigo', 'recibos'), aparelho = aparelhoDe(q.aparelho); let ids;
   if (q.compra !== undefined) ids = [q.compra];
   else if (q.email !== undefined) { await freio(req, 'loja-email', 6); await provarEmail(req, aparelho, q.email, q.codigo); ids = (await comprasDe(contaDe(emailDe(q.email)))).map((c) => c.slice(c.indexOf(':') + 1)); }
   else if (Array.isArray(q.recibos)) { if (!q.recibos.length || q.recibos.length > 12) throw new Falha('falta', 400); ids = q.recibos.map((t) => (typeof t === 'string' && t.startsWith('L1.') ? compraDoSelo(t) : null)); }
