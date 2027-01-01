@@ -4,7 +4,7 @@
 
 | Assunto | Arquivo |
 |---|---|
-| Páginas de texto, topo, rodapé, lista de novidades | `site/paginas.mjs`, `site/wiki.mjs`, `site/site.css`, `site/img/` |
+| Páginas de texto, topo, rodapé, lista de novidades | `site/paginas.mjs`, `site/wiki.mjs`, `site/site.css`, `site/icones.mjs`, `site/img/`, `site/fontes/` |
 | Site em pé e jogo deitado dentro do app | `js/em-pe.js`, `js/deitado.js` |
 | Quem vai para o site e quem cai direto no jogo (`/#jogar`) | `js/entrada.js` |
 | Termos, Privacidade, Suporte (jogo e páginas) | `js/legal.js`, `js/legal-en.js`, `js/suporte.js` |
@@ -21,6 +21,14 @@
 - `npm run portal` gera `dist-portal/` e o ZIP dos portais: sem anúncio, compra, nuvem nem service worker.
 - Só vai para `dist/` o que `construir.mjs` copia. `CLAUDE.md`, `docs/`, `.claude/`, `api/`, `tools/` e `teste/` não saem; `ci-site.mjs` confere.
 - A CSP é rígida: nada de script ou estilo dentro do HTML, nem arquivo de outro site. Precisou liberar algo? Só o endereço exato, com o motivo no PR.
+
+## A cara do site
+
+- É a do jogo: noite do brejo, as 16 cores, moldura preta de pixel, xadrez e madeira. Papel claro só no que é papel (carta, selo, postal, fala). Nada de fundo creme, canto redondo ou sombra borrada: o autor recusou por parecer feito por IA.
+- Letra de pixel (Jersey 10) em título, botão e etiqueta; Nunito no texto. As duas são livres (OFL) e ficam em `site/fontes/`.
+- No celular, o topo tem logo, JOGAR AGORA e o botão do menu, que abre a gaveta com todas as páginas (`GRUPOS`). Botão tem sempre um texto só, para não colar palavras.
+- As páginas falam da experiência de quem joga, **nunca** de como o jogo é feito. `testar-site.mjs` barra nome de ferramenta, motor e formato. `site/creditos.txt` é o crédito público (só o que a licença exige); `CREDITOS.md` é a lista interna.
+- Figuras em WebP sem perda. Os poucos `.png` de `site/img/` são a prévia das redes sociais. Figura nova: salve com `Image.save(..., lossless=True)`.
 
 ## Publicação
 

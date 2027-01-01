@@ -39,7 +39,7 @@ const APP_TESTE = !PORTAL && process.env.VERCEL_ENV === 'preview' || !PORTAL && 
 const { metafiles, nomes, pecas } = await construirComPartes({ raiz: AQUI.replace(/[\\/]$/, ''), destino: para('js'), op: { ...comum, plugins: [semTestes], define: { ...comum.define, ...(APP_TESTE ? {} : { 'window.__pontos': 'undefined' }), __ADSENSE__: JSON.stringify(ADSENSE), __VENDEDOR__: JSON.stringify(VENDEDOR), __CHAVE_PASSE__: JSON.stringify(chavePublica()), ...Object.fromEntries([...CHAVES, 'COCOS'].map((c) => [c, 'false'])) }, entryPoints: [de('js/main.js')], outfile: para('js/main.js'), bundle: true, format: 'esm', alias: { three: de('vendor/three/build/three.module.js'), 'three/addons': de('vendor/three/examples/jsm') } } });
 const saidas = metafiles.flatMap((m) => Object.values(m.outputs));
 await build({ ...comum, entryPoints: ['anuncio-pausa', 'anuncio-site', 'avisos', 'quadros', 'idioma', 'ingles', 'papel', 'deitado', 'carregando', 'entrada', 'em-pe', ...(PORTAL ? [] : ['mudanca'])].map((n) => de('js', `${n}.js`)), outdir: para('js') });
-await build({ ...comum, entryPoints: ['estilo.css', 'texto.css', 'sem-js.css'].map((f) => de(f)), outdir: para() }); await build({ ...comum, entryPoints: [de('site/site.css')], outfile: para('site.css') }); if (!PORTAL) { await writeFile(para('ads.txt'), ADS_TXT); await cp(de('public/.well-known'), para('.well-known'), { recursive: true }); }   // assetlinks.json: o site confia no app do Android (apps/android)
+await build({ ...comum, entryPoints: ['estilo.css', 'texto.css', 'sem-js.css'].map((f) => de(f)), outdir: para() }); await build({ ...comum, entryPoints: [de('site/site.css')], outfile: para('site.css') }); await cp(de('site/fontes'), para('fontes'), { recursive: true }); if (!PORTAL) { await writeFile(para('ads.txt'), ADS_TXT); await cp(de('public/.well-known'), para('.well-known'), { recursive: true }); }   // assetlinks.json: o site confia no app do Android (apps/android)
 
 // o mapa de importação só serve aos módulos soltos: no arquivo único não há o que mapear
 // Vercel Web Analytics (visitas, sem cookie): o script vem do próprio site, então a CSP não muda. Fora do pacote dos portais
@@ -111,8 +111,8 @@ const ninho = saidas.some((o) => Object.entries(o.inputs).some(([f, i]) => /cap5
 if (!ninho) throw new Error('o Ninho das Nuvens, já aberto aos jogadores, ficou fora do build');
 const lago = saidas.some((o) => Object.entries(o.inputs).some(([f, i]) => /cap6\.js$/.test(f) && i.bytesInOutput > 0));
 if (!lago) throw new Error('o Lago Real, o final do jogo, ficou fora do build');
-const cred = await readFile(de('CREDITOS.md'), 'utf8');
-await writeFile(para('licencas.txt'), `${cred}\n\n--- three.js ---\n${await readFile(de('vendor/three/LICENSE'), 'utf8')}`);
+// Só os créditos que a licença de cada um pede: CREDITOS.md, no repositório, guarda a lista inteira, com o que é domínio público e não exige crédito
+await writeFile(para('licencas.txt'), `${(await readFile(de('site/creditos.txt'), 'utf8')).trim()}\n\n--- three.js ---\n${await readFile(de('vendor/three/LICENSE'), 'utf8')}\n--- Letras do site (fontes/OFL.txt) ---\n${await readFile(de('site/fontes/OFL.txt'), 'utf8')}`);
 
 // jogo sem internet: a lista fechada desta versão, com o resumo de cada arquivo (sw.js). ads.txt e licencas.txt ficam só na rede
 if (!PORTAL) {
