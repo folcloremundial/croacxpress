@@ -21,7 +21,8 @@
 | Partículas e efeitos | `js/particulas.js`, `js/efeitos.js` |
 | Qualidade gráfica | `js/graficos.js` (BÁSICO é para celular simples) |
 | Casquinha das telas do menu | `js/menu.js`, `js/cartoes.js`, `js/ui.js` |
-| Modelo do sapo | `assets/sapo-carteiro.glb` (gerado por `tools/sapo/montar_glb.py`) |
+| Modelo do sapo | `assets/sapo-carteiro.glb` e `assets/manchas.json`, gerados por `tools/sapo/esculpir_sapo.py` sobre o modelo de `montar_glb.py` |
+| Patas, pose e andar do sapo | `js/pernas.js`, `js/sapo.js`, `js/marcha.js`; no menu, `js/menu-sapo.js` |
 | Estúdio para ver modelos | `estudio.html`, `js/estudio.js` |
 
 ## Moradores: regras
@@ -29,6 +30,16 @@
 - Todo morador tem três níveis de detalhe: `nivel(...)` de `moldes.js` e `comNiveis(...)` de `bichos.js`.
 - O que fica no chão (banquinho, novelo, lápis) vai no osso `chao`: não gira nem pula com o dono. Quem vira o corpo todo passa `chao: -giro` ao posar.
 - Pele de `malha(...)` só dobra se receber os pesos. Sem eles, o que está preso na cabeça se descola (era o defeito do Seu Jaca).
+
+## Sapo carteiro: regras
+
+- O esqueleto é o antigo: mesmos ossos, nomes e animações. Skins, chapéus e co-op dependem dele; não troque.
+- O corpo é esculpido: `python3 tools/sapo/esculpir_sapo.py <modelo antigo> assets/sapo-carteiro.glb assets/manchas.json`. O modelo antigo sai de `git show f46e9bb:assets/sapo-carteiro.glb`.
+- As patas são desenhadas entre os ossos (`pernas.js`). `encurtarPatas` encolhe coxa, canela e braço uma vez, ao carregar. Mudou o tamanho da pata? Confira a escalada (`PASSADA` e `ALTO_MAO` em `sapo.js`): com braço curto e passo longo a mão escorrega no tronco.
+- Parado, ele senta agachado: coxas em Z, mãos à frente do peito, só o papo respira. Andar é em pulinhos; bem devagar, arrasta. A altura do pulinho é só desenho: a física não muda.
+- Azul só na lateral da barriga e na face de dentro da coxa. Com o joelho fechado, o da coxa some (`abre`, em `material.js`).
+- A alça da bolsa some com qualquer fantasia (`s.alca`), e o papo toma a cor da roupa (`s.corPapo`).
+- Ver o sapo: `folha-sapo.mjs` (6 vistas) e `estudio.html?modo=parado|andar|arrastar|pulinho|alto|nado`.
 
 ## Como trabalhar
 
