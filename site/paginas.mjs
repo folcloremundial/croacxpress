@@ -1,36 +1,38 @@
 // O site do CroacXpress em volta do jogo: Início, Como jogar, História, Personagens, Wiki (wiki.mjs), Novidades, Reclamações, Sugestões, Sobre e
 // Fale conosco, mais o topo, o menu e o rodapé, que o Suporte e as páginas legais também usam (construir.mjs).
-// O menu tem todas as categorias (GRUPOS): no celular ele abre no botão MENU do topo, que fica preso no alto da tela; no computador, fica aberto ao lado. HTML comum, sem script e sem estilo embutido (a CSP do vercel.json bloquearia).
+// O topo fica preso no alto da tela, com o logo, JOGAR AGORA e o botão do menu (um ícone), que abre uma gaveta lateral com todas as páginas (GRUPOS). No computador
+// largo, o menu fica aberto ao lado. HTML comum, sem script e sem estilo embutido (a CSP do vercel.json bloquearia).
 // Tudo o que está aqui vem do jogo: nomes, capítulos, dicas e falas são os mesmos de js/. Fala nova de morador entra lá primeiro.
-// As imagens (site/img/) são quadros do próprio jogo, 320 × 180, mostrados em pixel grande.
-import { cp, mkdir, writeFile } from 'node:fs/promises';
+// O site fala da experiência de quem joga. Nada sobre como o jogo é feito: ferramentas, motor, formatos, bastidores (tools/sapo/testar-site.mjs confere).
+// As imagens (site/img/) são quadros do próprio jogo em WebP sem perda, mostrados em pixel grande. Os .png da mesma pasta são só a prévia nas redes sociais (PREVIA).
+import { cp, mkdir, readdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { WIKI, figura, paginasWiki } from './wiki.mjs';
+import { WIKI, figura, paginasWiki } from './wiki.mjs'; import { icone } from './icones.mjs';
 
 const SITE = 'https://croacxpress.com.br';
 /** o endereço só do jogo (JOGO_ENDERECO, construir.mjs). Vazio: o jogo mora no próprio site */
 let casa = ''; export const casaDoJogo = (u) => { casa = u; };
 export const GRUPOS = [
-  ['O jogo', [['inicio', 'Início'], ['guia', 'Como jogar'], ['historia', 'História'], ['personagens', 'Personagens'], ['wiki', 'Wiki'], ['novidades', 'Novidades']]],
-  ['Ajuda', [['suporte', 'Suporte'], ['reclamacoes', 'Reclamações'], ['sugestoes', 'Sugestões']]],
-  ['Sobre', [['sobre', 'Sobre o jogo'], ['termos', 'Termos de Uso'], ['privacidade', 'Privacidade']]],
+  ['Jogo', [['inicio', 'Início'], ['guia', 'Como jogar'], ['historia', 'História'], ['personagens', 'Personagens'], ['wiki', 'Wiki'], ['novidades', 'Novidades'], ['sobre', 'Sobre o jogo']]],
+  ['Ajuda', [['suporte', 'Suporte'], ['reclamacoes', 'Reclamações'], ['sugestoes', 'Sugestões'], ['contato', 'Fale conosco']]],
+  ['Legal', [['termos', 'Termos de Uso'], ['privacidade', 'Privacidade']]],
 ];
 const LEGAIS = [['suporte', 'Suporte'], ['termos', 'Termos de Uso'], ['privacidade', 'Política de Privacidade']];
 
-// o fundo de toda página: a noite da tela de abertura do jogo (estilo.css, #carregando), com as mesmas imagens. Fica atrás dos painéis, que são opacos
+// a noite da tela de abertura do jogo (estilo.css, #carregando), com as mesmas imagens: o fundo de toda página, atrás dos painéis, que são opacos
 const CENARIO = '<div class="cenario" aria-hidden="true"><div class="cn-lua"><div class="cn-clarao"></div><div class="cn-disco"></div></div><div class="cn-nuvem"></div><div class="cn-nuvem cn-nuvem2"></div><div class="cn-margem"></div><div class="cn-margem cn-direita"></div><div class="cn-lumes"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="cn-anda"><div class="cn-pulo"><div class="cn-janela"><div class="cn-tira"></div></div></div></div></div>';
 /** o topo de toda página do site. atual: o nome do arquivo sem .html. portal: o pacote dos portais só tem o jogo e as páginas legais */
 export function topo(atual, portal = false) {
-  const aqui = atual.startsWith('wiki') ? 'wiki' : atual, nome = GRUPOS.flatMap(([, l]) => l).find(([k]) => k === aqui)?.[1];
-  const itens = (l) => `<ul>${l.map(([k, n]) => `<li><a href="${k}.html"${k === aqui ? ` aria-current="${k === atual ? 'page' : 'true'}"` : ''}>${n}</a></li>`).join('')}</ul>`;
+  const aqui = atual.startsWith('wiki') ? 'wiki' : atual;
+  const itens = (l) => `<ul>${l.map(([k, n]) => `<li><a href="${k}.html"${k === aqui ? ` aria-current="${k === atual ? 'page' : 'true'}"` : ''}>${icone(k)}<span>${n}</span></a></li>`).join('')}</ul>`;
   const lista = portal ? itens(LEGAIS) : GRUPOS.map(([g, l], i) => `<div class="prateleira p${i + 1}"><p>${g}</p>${itens(l)}</div>`).join('');
   return `${portal ? '' : '<script src="js/em-pe.js"></script>\n  '}<a class="pular" href="#conteudo">Pular para o conteúdo</a>
   ${CENARIO}
   <header class="topo">
     <div class="topo-dentro">
       <a class="marca" href="${portal ? 'index.html' : 'inicio.html'}"><img src="assets/abertura-logo.png" width="236" height="84" alt="CroacXpress"></a>
-      <a class="botao botao-jogar" href="${portal ? 'index.html' : `${casa}/#jogar`}">Jogar${portal ? '' : '<span> agora</span>'}</a>
-      <details class="gaveta"><summary class="botao botao-menu"><span class="fechado">Menu</span><span class="aberto">Fechar</span></summary><nav class="menu" aria-label="Páginas do site">${lista}</nav></details>
+      <a class="botao botao-jogar" href="${portal ? 'index.html' : `${casa}/#jogar`}">Jogar agora</a>
+      <details class="gaveta"><summary class="botao botao-menu" aria-label="Menu">${icone('menu', 'fechado')}${icone('fechar', 'aberto')}</summary><nav class="menu" aria-label="Páginas do site">${lista}</nav></details>
     </div>
   </header>
   <nav class="menu lateral" aria-label="Páginas do site">${lista}</nav>`;
@@ -41,13 +43,14 @@ export function rodape(contato, portal = false) {
   const lista = (l) => l.map(([k, nome]) => `<li><a href="${k}.html">${nome}</a></li>`).join('');
   return `<footer class="rodape">
     <div class="rodape-dentro">
-      <div>
+      <div class="assina">
         <h2>CroacXpress</h2>
-        <p>Um jogo de aventura em 3D do sapo carteiro, para jogar no navegador. Um jogo de Caio, feito com muito amor.</p>
+        <p>A aventura do sapo carteiro. Um jogo de Caio, feito com muito amor.</p>
         <p>Contato: <a href="mailto:${contato}">${contato}</a></p>
       </div>
-      ${portal ? '' : `<div><h2>O jogo</h2><ul><li><a href="${casa}/#jogar">Jogar</a></li>${lista(GRUPOS[0][1])}</ul></div>`}
-      <div><h2>Ajuda</h2><ul>${portal ? lista(LEGAIS) : lista([...GRUPOS[1][1], ['contato', 'Fale conosco'], ...GRUPOS[2][1]])}<li><a href="licencas.txt">Créditos e licenças</a></li></ul></div>
+      ${portal ? '' : `<div><h2>Jogo</h2><ul><li><a href="${casa}/#jogar">Jogar</a></li>${lista(GRUPOS[0][1])}</ul></div>`}
+      <div><h2>Ajuda</h2><ul>${portal ? lista(LEGAIS) : lista(GRUPOS[1][1])}</ul></div>
+      <div><h2>Legal</h2><ul>${portal ? '' : lista(GRUPOS[2][1])}<li><a href="licencas.txt">Créditos e licenças</a></li></ul></div>
     </div>
   </footer>`;
 }
@@ -56,7 +59,7 @@ export function rodape(contato, portal = false) {
 export function cabeca({ k, titulo, desc, img = 'menu', anuncio }) {
   return `<meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#000000">
+  <meta name="theme-color" content="#1d2b53">
   <title>${titulo}</title>
   <meta name="description" content="${desc}">
   <link rel="canonical" href="${SITE}/${k}.html">
@@ -69,6 +72,7 @@ export function cabeca({ k, titulo, desc, img = 'menu', anuncio }) {
   <meta property="og:image" content="${SITE}/imagens/${img}.png">
   <link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png">
   <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png">
+  <link rel="preload" href="fontes/jersey10.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="site.css">${anuncio?.client && anuncio.slot ? `
   <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${anuncio.client}" crossorigin="anonymous"></script>` : ''}`;
 }
@@ -80,14 +84,14 @@ const espaco = (a) => a?.client && a.slot ? `<aside class="anuncio" aria-label="
 // onde entram os anúncios: no meio (o marcador ANUNCIO no texto) e no fim de cada página de conteúdo. A ajuda e as páginas legais ficam sem
 const COM_ANUNCIO = ['inicio', 'sobre', 'historia', 'personagens', 'guia', 'novidades', 'wiki', ...WIKI.map(([k]) => k)], MEIO = '<!--ANUNCIO-->';
 
-const quadro = (img, alt, legenda) => `<figure class="quadro"><img src="imagens/${img}.png" width="320" height="180" loading="lazy" decoding="async" alt="${alt}">${legenda ? `<figcaption>${legenda}</figcaption>` : ''}</figure>`;
+const quadro = (img, alt, legenda) => `<figure class="quadro"><img src="imagens/${img}.webp" width="320" height="180" loading="lazy" decoding="async" alt="${alt}">${legenda ? `<figcaption>${legenda}</figcaption>` : ''}</figure>`;
 const fala = (quem, texto) => `<blockquote class="fala"><cite>${quem}</cite>${texto}</blockquote>`;
 // os apps oficiais: os arquivos moram nos Releases do GitHub e os botões apontam direto para eles. Versão nova: muda aqui (apps/LEIA-ME.md)
 const APPS = 'https://github.com/folcloremundial/croacxpress/releases/download/apps-v1.1.0', APK = `${APPS}/CroacXpress.apk`, PC = `${APPS}/CroacXpress-Instalador.exe`;
 const chamada = (titulo = 'Pronto para a primeira entrega?', [aonde, rotulo] = ['guia', 'Ver o guia'], texto = 'O CroacXpress abre direto no navegador, no celular ou no computador. Os capítulos 1 e 2 são de graça.') => `<section class="chamada">
         <h2>${titulo}</h2>
         <p>${texto}</p>
-        <div class="botoes"><a class="botao botao-jogar" href="${casa}/#jogar">Jogar agora</a><a class="botao botao-claro" href="${aonde}.html">${rotulo}</a></div>
+        <div class="botoes"><a class="botao botao-jogar" href="${casa}/#jogar">${icone('jogar')}Jogar agora</a><a class="botao botao-claro" href="${aonde}.html">${rotulo}</a></div>
       </section>`;
 
 // ───────────────────────────── as páginas ─────────────────────────────
@@ -100,44 +104,66 @@ const recado = (c, assunto, linhas, rotulo) => `<div class="correio"><strong>E-m
 const ADULTO = '<p class="aviso"><strong>Para os responsáveis.</strong> Se você é criança ou adolescente, peça a um adulto para escrever. Nunca envie senha nem número de cartão.</p>';
 const CONTEUDO = {
   inicio: {
-    titulo: 'CroacXpress: o jogo do sapo carteiro', desc: 'CroacXpress é um jogo brasileiro de aventura em 3D. Você é um sapo no primeiro dia de trabalho no Correio do Brejo. Jogue grátis no celular ou no computador.',
-    selo: 'Correio do Brejo', h1: 'O primeiro dia do sapo carteiro',
-    corpo: () => `</div>
-      <div class="lado abre">
-        ${quadro('menu', 'Tela inicial do CroacXpress: o sapo carteiro numa vitória-régia ao entardecer')}
-        <div>
-          <p class="lide">Um jogo de aventura em 3D, em pixel grande. Pule, nade, escale, coaxe e entregue cartas de um vale seco até acima das nuvens.</p>
-          <div class="botoes"><a class="botao botao-jogar grande" href="${casa}/#jogar">Jogar agora</a><a class="botao botao-claro" href="guia.html">Como jogar</a></div>
-          <div class="botoes baixar"><a class="botao botao-baixar" href="${APK}">Baixar para Android</a><a class="botao botao-baixar" href="${PC}">Baixar para PC</a></div>
-          <p class="miudo"><a href="#instalar">Como instalar</a></p>
-          <ul class="pontos"><li>Capítulos 1 e 2 de graça</li><li>Celular e computador</li><li>Livre para todos os públicos</li></ul>
+    titulo: 'CroacXpress: o jogo do sapo carteiro', desc: 'CroacXpress é um jogo brasileiro de aventura. Você é um sapo no primeiro dia de trabalho no Correio do Brejo. Jogue grátis no celular ou no computador.',
+    abre: () => `<section class="abre">
+        <picture><source media="(min-width: 46rem)" srcset="imagens/abre-largo.webp" width="1000" height="360"><img src="imagens/abre-celular.webp" width="360" height="315" fetchpriority="high" alt="O sapo carteiro numa vitória-régia, ao pôr do sol, ao lado da caixa de correio"></picture>
+        <div class="carta">
+          <h1>O primeiro dia do sapo carteiro</h1>
+          <p class="lide">A chuva sumiu do vale e a bolsa está cheia de cartas. Alguém precisa entregar.</p>
+          <a class="botao botao-jogar grande" href="${casa}/#jogar">${icone('jogar')}Jogar agora</a>
+          <p class="miudo">Abre na hora, no celular ou no computador. Capítulos 1 e 2 de graça.</p>
         </div>
-      </div>
-      <h2 id="instalar">Como instalar o aplicativo</h2>
-      <div class="grade dois">
-        <article class="cartao cor-verde"><span class="etiqueta">Android</span>
-          <ol><li>Toque em <a href="${APK}">Baixar para Android</a> e abra o arquivo.</li><li>Se o celular avisar que não pode instalar, toque em Configurações e ligue <strong>Permitir desta fonte</strong>.</li><li>Volte e toque em Instalar. O jogo abre deitado, em tela cheia.</li></ol>
-          <p>Precisa do Chrome no aparelho. O progresso é o mesmo de quem já joga no Chrome.</p></article>
-        <article class="cartao cor-azul"><span class="etiqueta">PC com Windows 10 ou 11</span>
-          <ol><li>Clique em <a href="${PC}">Baixar para PC</a> e abra o arquivo.</li><li>Se aparecer "O Windows protegeu o computador", clique em <strong>Mais informações</strong> e em <strong>Executar assim mesmo</strong>.</li><li>Siga até o fim. O jogo abre direto, com teclado e mouse.</li></ol>
-          <p>O aplicativo do PC começa do zero: para continuar, guarde o progresso na Nuvem e carregue lá.</p></article>
-      </div>
-      <div class="texto"><p>Os avisos aparecem porque o jogo não vem de uma loja de aplicativos. Baixe só por esta página, com um adulto por perto. No iPhone, jogue pelo Safari.</p></div>
-      <h2>Escolha um caminho</h2>
-      <div class="grade miudos quatro">
-        <a class="cartao atalho cor-laranja" href="historia.html"><span class="nome">História</span>${figura('retrato-tartaruga', 'A Dona Tartaruga')}<span class="conta">A chuva sumiu, e só o carteiro novo pode trazê-la de volta.</span></a>
-        <a class="cartao atalho cor-rosa" href="personagens.html"><span class="nome">Personagens</span>${figura('retrato-rita', 'A Rita Rã')}<span class="conta">Mais de vinte moradores, cada um com a sua voz.</span></a>
-        <a class="cartao atalho cor-verde" href="wiki.html"><span class="nome">Wiki</span>${figura('roupa-pavao', 'O sapo com a roupa de pavão')}<span class="conta">Roupas, peixes, lugares, pedidos e troféus.</span></a>
-        <a class="cartao atalho cor-azul" href="suporte.html"><span class="nome">Suporte</span>${figura('retrato-ladislau', 'O Ladislau')}<span class="conta">Progresso, compras e problemas para abrir o jogo.</span></a>
-      </div>
-      <h2>Seis capítulos</h2>
-      <ol class="tira">
-        ${[['vale-panorama', 'O Vale do Brejo', 'Grátis'], ['bosque-arvores', 'O Bosque dos Vaga-lumes', 'Grátis'], ['capitulo-3', 'O Pântano dos Sapos Mudos', 'Passe'], ['capitulo-4', 'A Serra dos Ecos', 'Passe'], ['capitulo-5', 'O Ninho das Nuvens', 'Passe'], ['capitulo-6', 'O Lago Real', 'Passe']].map(([img, n, a], i) => `<li><a href="historia.html#capitulo-${i + 1}"><img src="imagens/${img}.png" width="320" height="180" loading="lazy" decoding="async" alt=""><strong>${i + 1}. ${n}</strong><span>${a}</span></a></li>`).join('\n        ')}
-      </ol>
-      <div class="texto">
-        <p>Os capítulos 3 a 6 vêm no Passe Completo, uma compra única e opcional, feita por um adulto.</p>
-        <h2>Fale com o Correio</h2>
-        <p>Algo deu errado? Vá em <a href="reclamacoes.html">Reclamações</a>. Teve uma ideia? Mande em <a href="sugestoes.html">Sugestões</a>. As respostas mais procuradas estão no <a href="suporte.html">Suporte</a>.</p>`,
+      </section>`,
+    corpo: () => `</div>
+      <section class="bloco oque">
+        ${quadro('treino-chefe', 'O Chefe do Correio de quepe, segurando uma prancheta, na porta do correio', 'O Chefe do Correio, no seu primeiro dia.')}
+        <div>
+          <h2>Como é o jogo</h2>
+          <p>Você é o carteiro novo do Correio do Brejo. O vale secou, as caixas de correio ficam em pedra alta, em árvore e até em cima das nuvens, e o Chefe não aceita carta atrasada.</p>
+          <p>Dá para entregar tudo correndo. Ou parar para pescar, cuidar da horta, arrumar a casa e ouvir fofoca de tatu.</p>
+          <p><a href="guia.html">Ver os controles e as dicas</a></p>
+        </div>
+      </section>
+      <section class="bloco mural">
+        <h2>Moradores do Brejo</h2>
+        <p>São mais de vinte. Arraste para o lado.</p>
+        <ul class="carrossel selos" tabindex="0" aria-label="Moradores do Brejo">
+          ${[['coruja', 'Dona Coruja', 'Conhece a lenda da primeira chuva.', 'verde'], ['tartaruga', 'Dona Tartaruga', 'Sem pressa e cheia de histórias.', 'laranja'], ['mariposa', 'Vovó Mariposa', 'Procura os óculos que já está usando.', 'rosa'], ['rita', 'Rita Rã', 'A estrela do pântano.', 'amarelo'], ['ladislau', 'Ladislau', 'Ainda não aprendeu a andar para a frente.', 'azul'], ['eco', 'O Eco', 'Responde antes de você falar.', 'lilas'], ['zum', 'Capitão Zum', 'O correio mais apressado da serra.', 'laranja'], ['cegonha', 'Dona Cegonha', 'Cuida do correio das nuvens.', 'azul'], ['preguica', 'Seu Preguiça', 'Responde todas as cartas. Um dia.', 'verde']].map(([id, n, f, cor]) => `<li class="cor-${cor}"><a href="personagens.html"><span class="picote">${figura(`retrato-${id}`, '')}</span><strong>${n}</strong><span>${f}</span></a></li>`).join('\n          ')}
+        </ul>
+        <p><a class="botao botao-claro" href="personagens.html">Ver todos</a></p>
+      </section>
+      <section class="bloco">
+        <h2>Os seis capítulos</h2>
+        <ol class="carrossel postais" tabindex="0" aria-label="Os seis capítulos">
+          ${[['vale-caixa-de-correio', 'O Vale do Brejo', 'Grátis'], ['bosque-luminho', 'O Bosque dos Vaga-lumes', 'Grátis'], ['capitulo-3', 'O Pântano dos Sapos Mudos', 'Passe'], ['capitulo-4', 'A Serra dos Ecos', 'Passe'], ['capitulo-5', 'O Ninho das Nuvens', 'Passe'], ['capitulo-6', 'O Lago Real', 'Passe']].map(([img, n, a], i) => `<li><a href="historia.html#capitulo-${i + 1}"><img src="imagens/${img}.webp" width="320" height="180" loading="lazy" decoding="async" alt=""><strong>${i + 1}. ${n}</strong><span class="carimbo${a === 'Grátis' ? ' livre' : ''}">${a}</span></a></li>`).join('\n          ')}
+        </ol>
+        <p class="miudo">Os capítulos 3 a 6 vêm no Passe Completo, uma compra única e opcional, feita por um adulto.</p>
+      </section>
+      <section class="bloco" id="instalar">
+        <h2>Baixar o jogo</h2>
+        <p>Não precisa instalar para jogar: ele abre no navegador. O aplicativo põe o sapo na sua tela e abre direto.</p>
+        <div class="grade dois">
+          <article class="pacote cor-verde"><h3>${icone('android')}Android</h3>
+            <a class="botao botao-baixar" href="${APK}">${icone('baixar')}Baixar para Android</a>
+            <details class="passo-a-passo"><summary>Como instalar</summary><ol><li>Toque em Baixar para Android e abra o arquivo.</li><li>Se o celular avisar que não pode instalar, toque em Configurações e ligue <strong>Permitir desta fonte</strong>.</li><li>Volte e toque em Instalar. O jogo abre deitado, em tela cheia.</li></ol>
+            <p>Precisa do Chrome no aparelho. O progresso é o mesmo de quem já joga no Chrome.</p></details></article>
+          <article class="pacote cor-azul"><h3>${icone('pc')}PC com Windows 10 ou 11</h3>
+            <a class="botao botao-baixar" href="${PC}">${icone('baixar')}Baixar para PC</a>
+            <details class="passo-a-passo"><summary>Como instalar</summary><ol><li>Clique em Baixar para PC e abra o arquivo.</li><li>Se aparecer "O Windows protegeu o computador", clique em <strong>Mais informações</strong> e em <strong>Executar assim mesmo</strong>.</li><li>Siga até o fim. O jogo abre direto, com teclado e mouse.</li></ol>
+            <p>O aplicativo do PC começa do zero: para continuar, guarde o progresso na Nuvem e carregue lá.</p></details></article>
+        </div>
+        <p class="miudo">Os avisos aparecem porque o jogo não vem de uma loja de aplicativos. Baixe só por esta página, com um adulto por perto. No iPhone, jogue pelo Safari.</p>
+      </section>
+      <section class="bloco">
+        <h2>Mais do Brejo</h2>
+        <div class="grade dois">
+          <a class="envelope cor-rosa" href="novidades.html">${icone('novidades')}<strong>Novidades</strong><span>O que mudou no Brejo nos últimos tempos.</span></a>
+          <a class="envelope cor-amarelo" href="wiki.html">${icone('wiki')}<strong>Wiki</strong><span>Roupas, peixes, lugares, pedidos e troféus.</span></a>
+          <a class="envelope cor-verde" href="guia.html">${icone('guia')}<strong>Como jogar</strong><span>Controles e dicas para o primeiro dia.</span></a>
+          <a class="envelope cor-azul" href="suporte.html">${icone('suporte')}<strong>Suporte</strong><span>Progresso, compras e problemas para abrir.</span></a>
+        </div>
+      </section>
+      <div class="texto">`,
   },
 
   reclamacoes: {
@@ -172,9 +198,9 @@ const CONTEUDO = {
 
   sobre: {
     titulo: 'Sobre o CroacXpress: o jogo do sapo carteiro',
-    desc: 'Conheça o CroacXpress, um jogo brasileiro de aventura em 3D no navegador: quem faz, como ele é feito, o estilo em pixel e como o jogo se mantém.',
+    desc: 'Conheça o CroacXpress, um jogo brasileiro de aventura em 3D no navegador: quem faz, onde jogar e como o jogo se mantém.',
     selo: 'Sobre o jogo', h1: 'Um sapo, uma bolsa de cartas e um vale inteiro esperando',
-    corpo: (c) => `<p class="lide">CroacXpress é um jogo de aventura em 3D que abre direto no navegador, sem instalar nada. Você é o Carteiro, um sapo no primeiro dia de trabalho no Correio do Brejo, e as cartas precisam chegar, mesmo quando a caixa de correio fica no alto de uma pedra, dentro de um bosque escuro ou acima das nuvens.</p>
+    corpo: (c) => `<p class="lide">CroacXpress é um jogo de aventura que abre direto no navegador, sem instalar nada. Você é o Carteiro, um sapo no primeiro dia de trabalho no Correio do Brejo, e as cartas precisam chegar, mesmo quando a caixa de correio fica no alto de uma pedra, dentro de um bosque escuro ou acima das nuvens.</p>
       </div>
       <div class="lado destaque">
         ${quadro('menu', 'Tela inicial do CroacXpress: o sapo carteiro numa vitória-régia ao entardecer, com a caixa de correio e o logo do jogo', 'A tela inicial do jogo, ao entardecer no brejo.')}
@@ -186,10 +212,9 @@ const CONTEUDO = {
       </div>
       ${MEIO}
       <div class="texto">
-        <h2>Como ele é feito</h2>
-        <p>Tudo roda no navegador, em 3D, com o motor three.js. O visual segue o estilo picoCAD: pixel grande, poucas faces e só as 16 cores da paleta PICO-8, com o xadrez de dois tons que faz as sombras. As imagens deste site são quadros do próprio jogo, sem retoque.</p>
-        <p>O mundo não é só cenário. Quando a chuva volta para uma parte do Vale do Brejo, a água corre de verdade: enche os buracos, desce o riacho e o capim volta a ficar verde. Bolotas, pedrinhas e folhas rolam, boiam e são levadas pela correnteza.</p>
-        <p>O sapo foi feito a partir de um modelo livre de Quaternius (CC0) e ganhou bolsa, chapéus e manchas novas. Alguns moradores partem de modelos livres, refeitos no estilo do jogo. A lista completa de créditos e licenças está em <a href="licencas.txt">Créditos e licenças</a>.</p>
+        <h2>Um vale que reage a você</h2>
+        <p>Quando a chuva volta para uma parte do Vale do Brejo, a água enche os buracos, desce o riacho e o capim fica verde de novo. Bolotas, pedrinhas e folhas rolam, boiam e são levadas pela correnteza.</p>
+        <p>O dia vira noite, os moradores têm rotina e manias, e quase tudo responde ao coaxo do sapo. As imagens deste site são cenas do próprio jogo, sem retoque.</p>
       </div>
       <div class="grade">
         <article class="cartao cor-verde"><span class="etiqueta">Jogo</span><h3>Seis capítulos</h3><p>Do Vale do Brejo ao Lago Real, passando por bosque, pântano, serra e nuvens. Veja a <a href="historia.html">história completa</a>.</p></article>
@@ -297,7 +322,7 @@ const CONTEUDO = {
     selo: 'Como jogar', h1: 'Guia do carteiro',
     corpo: () => `<p class="lide">Tudo o que você precisa para o primeiro dia de trabalho: os controles, o que o sapo sabe fazer e as dicas que o próprio jogo dá.</p>
         <h2>Controles</h2>
-        <table class="controles">
+        <table class="controles teclas">
           <thead><tr><th scope="col">Ação</th><th scope="col">No celular</th><th scope="col">No computador</th></tr></thead>
           <tbody>
             <tr><th scope="row">Andar</th><td>Arraste o dedo no lado esquerdo da tela. Perto do centro o sapo dá pulinhos curtos; mais longe, ele acelera.</td><td><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> ou as setas</td></tr>
@@ -350,9 +375,14 @@ const CONTEUDO = {
     corpo: () => `<p class="lide">O que chegou ao CroacXpress. As próximas novidades do jogo entram aqui.</p>
       </div>
       <ol class="diario">
+        <li class="cartao cor-rosa">
+          <time datetime="2027-01">Janeiro de 2027</time>
+          <h3>O site de cara nova</h3>
+          <p>O menu agora abre pelo botão do topo, os moradores viraram selos e a letra dos textos está maior.</p>
+        </li>
         <li class="cartao cor-amarelo">
           <time datetime="2026-12">Dezembro de 2026</time>
-          <h3>Um site novo para o CroacXpress</h3>
+          <h3>A wiki do Brejo</h3>
           <p>O site ganhou uma <a href="wiki.html">wiki</a> com roupas, peixes, lugares, pedidos e troféus, o retrato de cada <a href="personagens.html">morador</a>, um <a href="suporte.html">Suporte</a> maior e lugar certo para <a href="reclamacoes.html">reclamações</a> e <a href="sugestoes.html">sugestões</a>.</p>
         </li>
         <li class="cartao cor-verde">
@@ -402,17 +432,19 @@ const CONTEUDO = {
   },
 };
 
+// as prévias que as redes sociais mostram: continuam em PNG, que todas aceitam
+const PREVIA = { historia: 'vale-panorama', personagens: 'vale-morador-coruja', guia: 'movimento-pulo-alto-24' };
 const pagina = (k, contato, anuncio) => { const p = CONTEUDO[k], tem = COM_ANUNCIO.includes(k) && espaco(anuncio), corpo = p.corpo(contato).replaceAll(MEIO, tem || ''); return `<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-  ${cabeca({ k, titulo: p.titulo, desc: p.desc, img: { historia: 'vale-panorama', personagens: 'vale-morador-coruja', guia: 'movimento-pulo-alto-24' }[k] ?? p.img, anuncio: tem ? anuncio : null })}
+  ${cabeca({ k, titulo: p.titulo, desc: p.desc, img: PREVIA[k] ?? p.img, anuncio: tem ? anuncio : null })}
 </head>
-<body class="site">
+<body class="site${k === 'inicio' ? ' capa' : ''}">
   ${topo(k)}
   <main id="conteudo" class="miolo">
     <div class="cabeca texto">
-      <p class="selo">${p.selo}</p>
-      <h1>${p.h1}</h1>
+      ${p.abre?.() ?? `<p class="selo">${p.selo}</p>
+      <h1>${p.h1}</h1>`}
       ${corpo}
     </div>
     ${tem || ''}
@@ -424,10 +456,9 @@ const pagina = (k, contato, anuncio) => { const p = CONTEUDO[k], tem = COM_ANUNC
 
 /** escreve as páginas, o CSS, os quadros, o robots.txt e o sitemap.xml em dist/ */
 export async function montarSite({ de, para, contato, anuncio }) {
-  const todas = Object.keys(CONTEUDO); for (const k of todas) await writeFile(para(`${k}.html`), pagina(k, contato, anuncio));
-  await mkdir(para('imagens'), { recursive: true }); await cp(de('site', 'img'), para('imagens'), { recursive: true });
+  const todas = Object.keys(CONTEUDO), previas = new Set(todas.map((k) => `${PREVIA[k] ?? CONTEUDO[k].img ?? 'menu'}.png`)); for (const k of todas) await writeFile(para(`${k}.html`), pagina(k, contato, anuncio));
+  await mkdir(para('imagens'), { recursive: true }); for (const f of await readdir(de('site', 'img'))) if (f.endsWith('.webp') || previas.has(f)) await cp(de('site', 'img', f), para('imagens', f));
   await writeFile(para('robots.txt'), `User-agent: *\nAllow: /\n\nSitemap: ${SITE}/sitemap.xml\n`);
   const urls = ['', ...todas.map((k) => `${k}.html`), ...LEGAIS.map(([k]) => `${k}.html`)];
   await writeFile(para('sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => `  <url><loc>${SITE}/${u}</loc></url>`).join('\n')}\n</urlset>\n`);
 }
-export const pastaImagens = (raiz) => join(raiz, 'site', 'img');

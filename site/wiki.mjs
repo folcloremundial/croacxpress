@@ -4,7 +4,7 @@
 export const WIKI = [
   ['wiki-roupas', 'Roupas'], ['wiki-peixes', 'Peixes e insetos'], ['wiki-lugares', 'Lugares'], ['wiki-pedidos', 'Pedidos dos vizinhos'], ['wiki-trofeus', 'Troféus'],
 ];
-export const figura = (img, alt, px = 144, alto = px) => `<img class="figura" src="imagens/${img}.png" width="${px}" height="${alto}" loading="lazy" decoding="async" alt="${alt}">`;
+export const figura = (img, alt, px = 144, alto = px) => `<img class="figura" src="imagens/${img}.webp" width="${px}" height="${alto}" loading="lazy" decoding="async" alt="${alt}">`;
 const moedas = (n) => `${n.toLocaleString('pt-BR')} moedas`;
 const volta = (atual) => `<nav class="trilha" aria-label="Páginas da wiki"><a href="wiki.html">Wiki</a>${WIKI.map(([k, n]) => (k === atual ? `<span aria-current="page">${n}</span>` : `<a href="${k}.html">${n}</a>`)).join('')}</nav>`;
 
@@ -103,7 +103,7 @@ export const paginasWiki = (MEIO, chamada) => ({
     corpo: () => `${volta('wiki-lugares')}<p class="lide">Seis mundos ligados por cartas. E, só no Vale, dez cantos que não estão no caminho de nenhuma entrega.</p>
       </div>
       <h2>Os seis capítulos</h2>
-      <div class="grade">${[['vale-panorama', 'O Vale do Brejo', 'verde', 'Casinhas, horta, lagoa, riacho e o Correio.', 'Grátis'], ['bosque-arvores', 'O Bosque dos Vaga-lumes', 'azul', 'Árvores gigantes, trilhas de tábuas e casas no alto.', 'Grátis'], ['capitulo-3', 'O Pântano dos Sapos Mudos', 'lilas', 'Neblina, troncos no canal, spa de lama e a concha do coral.', 'Passe Completo'], ['capitulo-4', 'A Serra dos Ecos', 'laranja', 'Escadaria de poças, cachoeira, corrida e 16 lugares para descobrir.', 'Passe Completo'], ['capitulo-5', 'O Ninho das Nuvens', 'rosa', 'Cinco ilhas no céu, varais e redemoinhos para planar.', 'Passe Completo'], ['capitulo-6', 'O Lago Real', 'amarelo', 'Vitórias-régias, ilhas e uma torre. O resto é surpresa.', 'Passe Completo']].map(([img, n, cor, t, a]) => `<article class="cartao cor-${cor}"><figure class="quadro"><img src="imagens/${img}.png" width="320" height="180" loading="lazy" decoding="async" alt="${n}, no jogo"></figure><h3>${n}</h3><p>${t}</p><p><span class="etiqueta">${a}</span></p></article>`).join('')}</div>
+      <div class="grade">${[['vale-panorama', 'O Vale do Brejo', 'verde', 'Casinhas, horta, lagoa, riacho e o Correio.', 'Grátis'], ['bosque-arvores', 'O Bosque dos Vaga-lumes', 'azul', 'Árvores gigantes, trilhas de tábuas e casas no alto.', 'Grátis'], ['capitulo-3', 'O Pântano dos Sapos Mudos', 'lilas', 'Neblina, troncos no canal, spa de lama e a concha do coral.', 'Passe Completo'], ['capitulo-4', 'A Serra dos Ecos', 'laranja', 'Escadaria de poças, cachoeira, corrida e 16 lugares para descobrir.', 'Passe Completo'], ['capitulo-5', 'O Ninho das Nuvens', 'rosa', 'Cinco ilhas no céu, varais e redemoinhos para planar.', 'Passe Completo'], ['capitulo-6', 'O Lago Real', 'amarelo', 'Vitórias-régias, ilhas e uma torre. O resto é surpresa.', 'Passe Completo']].map(([img, n, cor, t, a]) => `<article class="cartao cor-${cor}"><figure class="quadro"><img src="imagens/${img}.webp" width="320" height="180" loading="lazy" decoding="async" alt="${n}, no jogo"></figure><h3>${n}</h3><p>${t}</p><p><span class="etiqueta">${a}</span></p></article>`).join('')}</div>
       ${MEIO}
       <h2>Os dez cantos do Vale</h2>
       <p>Descobrir todos dá o troféu Turista do Vale. As frases são do carteiro ao chegar.</p>
