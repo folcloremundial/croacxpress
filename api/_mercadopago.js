@@ -7,9 +7,9 @@ import { Falha, emProducao } from './_comum.js';
 export const ORDEM = /^ORD[A-Z0-9]{10,60}$/, TESTE = /^ORDTST/, EMAIL = /^[^\s@]{1,64}@[^\s@]+\.[^\s@]{2,}$/;
 function chave() { const k = process.env.MERCADOPAGO_ACCESS_TOKEN?.trim(); if (!k) throw new Falha('mp_desligado', 503); return k; }
 /** post cria (com chave de repetição própria); get consulta. 404 vira null; outro erro vira código curto, sem contar nada de dentro */
-export async function mercadoPago(caminho, { get, post } = {}) {
+export async function mercadoPago(caminho, { get, post, chave: repete } = {}) {
   let r; const url = `https://api.mercadopago.com/v1/${caminho}${get ? `?${new URLSearchParams(get)}` : ''}`;
-  try { r = await fetch(url, { method: post ? 'POST' : 'GET', signal: AbortSignal.timeout(12000), headers: { Authorization: `Bearer ${chave()}`, ...(post && { 'Content-Type': 'application/json', 'X-Idempotency-Key': crypto.randomUUID() }) }, body: post && JSON.stringify(post) }); }
+  try { r = await fetch(url, { method: post ? 'POST' : 'GET', signal: AbortSignal.timeout(12000), headers: { Authorization: `Bearer ${chave()}`, ...(post && { 'Content-Type': 'application/json', 'X-Idempotency-Key': repete ?? crypto.randomUUID() }) }, body: post && JSON.stringify(post) }); }
   catch (e) { if (e instanceof Falha) throw e; throw new Falha('mp_fora'); }
   const d = await r.json().catch(() => null); if (r.ok && d) return d; if (r.status === 404 && !post) return null;
   console.error('mercadopago:', r.status, String(d?.errors?.[0]?.code ?? d?.error ?? '').slice(0, 60)); throw new Falha('mp_recusou');

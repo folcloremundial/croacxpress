@@ -7,7 +7,7 @@
 //   carregar { email }   apagar { email }   sair
 import { Falha, aparelhoDe, comErros, corpoDe, freio, origem, responder } from './_comum.js';
 import { enviarCodigo, temCorreio } from './_correio.js';
-import { TENTATIVAS, abrirSessao, apagarConta, contaDe, criarCodigo, esquecerCodigo, fecharSessao, gravarSave, lerSave, semSessao, sessaoDe, tentarCodigo, teto } from './_nuvem.js';
+import { abrirSessao, apagarConta, contaDe, criarCodigo, esquecerCodigo, fecharSessao, gravarSave, lerSave, semSessao, sessaoDe, teto, usarCodigo } from './_nuvem.js';
 import { LIMITE, defeito, emailLimpo, resumoDe } from '../src/nuvem/formato.js';
 
 const HORA = 3600, DIA = 86400, com = (r, biscoito) => { r.headers.append('set-cookie', biscoito); return r; }, capa = (s) => s && { versao: s.versao, updatedAt: s.updatedAt, resumo: s.resumo };
@@ -17,13 +17,13 @@ async function dono(req, q) { const conta = await sessaoDe(req); if (!conta) thr
 const FAZ = {
   async estado(req) { const conta = await sessaoDe(req); return responder({ entrou: !!conta, correio: temCorreio(), nuvem: conta ? capa(await lerSave(conta)) : null }); },
   async codigo(req, q) {
-    const aparelho = aparelhoDe(q.aparelho), [conta, email] = contaDoCorpo(q), idioma = q.idioma === 'en' ? 'en' : 'pt', motivo = q.para === 'compras' ? 'compras' : 'nuvem'; await freio(req, 'nuvem-codigo', 4); if (!temCorreio()) { await enviarCodigo(email, '', idioma, motivo); }
+    const aparelho = aparelhoDe(q.aparelho), [conta, email] = contaDoCorpo(q), idioma = q.idioma === 'en' ? 'en' : 'pt', motivo = q.para === 'compras' ? 'compras' : 'nuvem'; await freio(req, 'nuvem-codigo', 4); await freio(req, 'nuvem-codigo-hora', 15, { seg: HORA }); await freio(req, 'nuvem-codigo-dia', 40, { seg: DIA }); if (!temCorreio()) { await enviarCodigo(email, '', idioma, motivo); }
     await teto(`nuvem-hora:${conta}`, 5, HORA); await teto(`nuvem-dia:${conta}`, 10, DIA); await teto('nuvem-total', 400, DIA);   // o Gmail aceita 500 envios por dia
     const c = await criarCodigo(conta, aparelho); try { await enviarCodigo(email, c, idioma, motivo); } catch (e) { await esquecerCodigo(conta, aparelho); throw e; } return responder({ enviado: true });
   },
   async entrar(req, q) {
     const aparelho = aparelhoDe(q.aparelho), [conta] = contaDoCorpo(q); await freio(req, 'nuvem-entrar', 10); if (typeof q.codigo !== 'string' || !/^\d{6}$/.test(q.codigo)) throw new Falha('codigo', 400);
-    await teto(`nuvem-tenta:${conta}`, TENTATIVAS * 6, DIA); const r = await tentarCodigo(conta, aparelho, q.codigo); if (r !== 1) throw new Falha(r === 0 ? 'vencido' : 'codigo', 403);
+    await usarCodigo(req, conta, aparelho, q.codigo);
     return com(responder({ entrou: true, correio: true, nuvem: capa(await lerSave(conta)) }), await abrirSessao(req, conta));
   },
   async salvar(req, q) {

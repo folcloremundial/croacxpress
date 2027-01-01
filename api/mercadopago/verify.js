@@ -19,7 +19,7 @@ async function porEmail(texto) {
   } return melhor;
 }
 export const POST = comErros(async (req) => {
-  origem(req); await freio(req, 'mp-conferir', 30); const q = await corpoDe(req), aparelho = aparelhoDe(q.aparelho); let r;
+  origem(req); await freio(req, 'mp-conferir', 30, { pagou: true }); const q = await corpoDe(req), aparelho = aparelhoDe(q.aparelho); let r;
   if (q.order_id) r = await porOrdem(q.order_id); else if (q.email) { await freio(req, 'mp-email', 6); await provarEmail(req, aparelho, q.email, q.codigo); const v = vipDoEmail(q.email); if (v) return decidir('vip', porVip(v), aparelho); r = await porEmail(q.email); }
   else if (q.token) { const id = compraDoSelo(q.token); if (VIP.test(id ?? '')) return decidir('vip', porVip(id), aparelho); if (!ORDEM.test(id ?? '')) return responder({ pago: false, motivo: 'selo' }); r = await porOrdem(id); }
   else throw new Falha('falta', 400);

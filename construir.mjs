@@ -11,7 +11,7 @@ import { construirComPartes } from './construir-partes.mjs';
 import { montarSite, rodape, topo } from './site/paginas.mjs';
 // --portal: o pacote dos portais (itch.io e parecidos) sai em dist-portal/, sem AdSense (só vale no domínio aprovado), sem compra, sem nuvem e sem service worker. O site oficial não muda
 const PORTAL = process.argv.includes('--portal'), AQUI = dirname(fileURLToPath(import.meta.url)), de = (...p) => join(AQUI, ...p), para = (...p) => join(AQUI, PORTAL ? 'dist-portal' : 'dist', ...p);
-const comum = { minify: true, sourcemap: false, legalComments: 'none', drop: ['console', 'debugger'], target: 'es2022', charset: 'utf8', logLevel: 'warning', define: { __PRODUCAO__: 'true', __PORTAL__: String(PORTAL), __METRICA__: String(!PORTAL) } };   // __METRICA__: contagem anônima de uso (js/metrica.js), só no site oficial
+const comum = { minify: true, sourcemap: false, legalComments: 'none', drop: ['console', 'debugger'], target: 'es2022', charset: 'utf8', logLevel: 'warning', define: { __VERSAO_JOGO__: JSON.stringify((process.env.VERCEL_GIT_COMMIT_SHA ?? 'local').slice(0, 7)), __PRODUCAO__: 'true', __PORTAL__: String(PORTAL), __METRICA__: String(!PORTAL) } };   // __METRICA__: contagem anônima de uso (js/metrica.js), só no site oficial
 // modos de teste: a declaração sai de main.js e o nome vira "false" no texto todo, senão o compilador deixa o código deles no arquivo
 const CHAVES = ['TESTES', 'depurar', 'testePantano', 'testeSerra'], DO_ARQUIVO = { main: CHAVES, malandros: ['COCOS'] };   // COCOS: o jogo de aposta espera a revisão jurídica
 const semTestes = { name: 'sem-testes', setup(b) { b.onLoad({ filter: /[\\/]js[\\/](main|malandros)\.js$/ }, async ({ path }) => {
