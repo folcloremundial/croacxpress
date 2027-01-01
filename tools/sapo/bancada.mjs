@@ -77,6 +77,8 @@ export async function abrir(raiz, { virtual = false, contar = false, desenhar = 
   const ctx = await nav.newContext({ viewport: tela, deviceScaleFactor: dpr, locale: idioma, ...(toque ? { hasTouch: true, isMobile: true } : null) });
   const p = await ctx.newPage(), erros = [];
   p.on('pageerror', (e) => erros.push(e.message)); p.on('console', (m) => { if (m.type() === 'error' && !/404|fullscreen/i.test(m.text())) erros.push(m.text()); });
+  // tela de celular sem o toque ligado: para o jogo continua sendo um celular (com joystick e botões). Só as telas grandes são computador
+  if (!toque && tela.width < 1000) await p.addInitScript(() => { const m = window.matchMedia.bind(window); window.matchMedia = (q) => m(q === '(pointer: fine)' ? 'not all' : q); });
   if (antes) await p.addInitScript(antes);
   await p.addInitScript(preparo, { virtual, salvo: { ...SALVO, ...salvo }, desenhar, opcoes });
   await p.goto(srv.url + '?debug=1' + busca);

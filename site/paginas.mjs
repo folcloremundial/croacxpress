@@ -299,10 +299,12 @@ const CONTEUDO = {
           <thead><tr><th scope="col">Ação</th><th scope="col">No celular</th><th scope="col">No computador</th></tr></thead>
           <tbody>
             <tr><th scope="row">Andar</th><td>Arraste o dedo no lado esquerdo da tela. Perto do centro o sapo dá pulinhos curtos; mais longe, ele acelera.</td><td><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> ou as setas</td></tr>
-            <tr><th scope="row">Olhar em volta</th><td>Arraste o dedo no lado direito da tela.</td><td><kbd>Q</kbd> e <kbd>E</kbd></td></tr>
+            <tr><th scope="row">Olhar em volta</th><td>Arraste o dedo no lado direito da tela.</td><td>Arraste o mouse, ou use <kbd>Q</kbd> (esquerda) e <kbd>E</kbd> (direita)</td></tr>
             <tr><th scope="row">Pular</th><td>Toque na seta. Segure e solte para o mega pulo.</td><td><kbd>Espaço</kbd>. Segure para carregar o mega pulo.</td></tr>
             <tr><th scope="row">Comer</th><td>Toque no botão do inseto para usar a língua.</td><td><kbd>F</kbd></td></tr>
             <tr><th scope="row">Coaxar</th><td>Toque na nota musical.</td><td><kbd>C</kbd></td></tr>
+            <tr><th scope="row">Conversar e usar</th><td>Toque na caixa de fala ou no balão do que está perto.</td><td><kbd>Enter</kbd></td></tr>
+            <tr><th scope="row">Pausa e menus</th><td>Toque no botão de pausa e nas opções.</td><td><kbd>Esc</kbd> ou <kbd>P</kbd> pausa; setas e <kbd>Enter</kbd> escolhem</td></tr>
           </tbody>
         </table>
       </div>

@@ -30,7 +30,24 @@ export function criarCartoes(tela, { simbolo, icone, circulo }) {
     return yb + R(12 * L.E);
   }
   const ICO = { opcoes: 'ajuste', creditos: 'coracao', novo: 'carta', pantano: 'lua', jogar: 'jogar', continuar: 'carta', como: 'ajuda', melhorias: 'subir', segredos: 'chave', segredosSerra: 'chave', placarSerra: 'trofeu', rotaMoinho: 'lugar', copaAlta: 'lugar', acimaNeblina: 'lugar', trofeus: 'trofeu', sacos: 'carta', brincadeiras: 'estrela', treino: 'seta', pularTreino: 'avanca', mudo: 'som', inicio: 'casa', voltar: 'volta', apagar: 'fechar', pantanoDeNovo: 'seta', lugares: 'lugar', subirSerra: 'serra', passe: 'estrela', serraVale: 'casa', pontos: 'avanca', 'tela:graficos': 'quadro', 'tela:som': 'som', 'tela:jogabilidade': 'controle', 'tela:camera': 'camera', nuvem: 'carta', idioma: 'globo', responsaveis: 'escudo', 'ler:privacidade': 'escudo', 'ler:termos': 'papel', loja: 'loja' };
+  // teclado: o que está escolhido fica com uma moldura branca. Só aparece para quem usou uma tecla; no toque o menu é o de sempre
+  C.foco = null;
+  const escolhido = (m) => { const F = C.foco; return F && F.nome === m?.nome ? itens.findIndex((r) => r.i === F.i && r.parte === F.parte) : -1; };
   C.menu = (est) => {
+    menu(est); const m = est.menu; if (C.foco && m && C.foco.nome !== m.nome && m.nome !== 'trava' && itens.length) C.andar(m, 0, 0);   // tela nova aberta pelo teclado: a moldura vai junto
+    const r = itens[escolhido(m)]; if (!r) return; const x = R(r.x) - 2, y = R(r.y) - 2, w = R(r.w) + 4, h = R(r.h) + 4;
+    for (const [d, c] of [[1, 0], [0, 7]]) { ret(x - d, y - d, w + d * 2, 1, c); ret(x - d, y + h - 1 + d, w + d * 2, 1, c); ret(x - d, y - d, 1, h + d * 2, c); ret(x + w - 1 + d, y - d, 1, h + d * 2, c); }
+  };
+  /** anda a moldura para o botão mais perto naquela direção (dx, dy: -1, 0 ou 1). A primeira tecla só mostra onde ela está */
+  C.andar = (m, dx, dy) => {
+    if (!itens.length) return; const de = itens[escolhido(m)], poe = (r) => { C.foco = { nome: m.nome, i: r.i, parte: r.parte }; };
+    if (!de) { poe(itens.find((r) => r.i === m.sel) ?? itens[0]); return; }
+    const c = (r) => [r.x + r.w / 2, r.y + r.h / 2], [x0, y0] = c(de); let melhor = null, nota = Infinity;
+    for (const r of itens) { if (r === de) continue; const [x, y] = c(r), f = (x - x0) * dx + (y - y0) * dy, l = Math.abs(dx ? y - y0 : x - x0); if (f < 4 || (dx && l > f)) continue; const n = f + l * (dx ? 3 : 0.4); if (n < nota) { nota = n; melhor = r; } }
+    if (melhor) poe(melhor);
+  };
+  C.escolhido = (m) => { const r = itens[escolhido(m)]; return r ? { i: r.i, parte: r.parte, lado: 0, comLados: r.vx !== undefined } : null; };
+  const menu = (est) => {
     const W = tela.larg, H = tela.alt, m = est.menu ?? { titulo: '', itens: [] }, t = est.tMenu ?? 0, idade = (est.agora ?? 0) - (m.t0 ?? 0), M = tela.margem ?? M0;
     itens = [];
     if (est.inicio && !m.titulo) {
@@ -121,6 +138,14 @@ export function criarCartoes(tela, { simbolo, icone, circulo }) {
   /** o dedo: o analógico, o botão ou o arrasto, num quadradinho */
   function dedo(L, x, y, t) {
     const tipo = L.gesto, cx = x + 11, cy = y + 9;
+    if (C.noPC?.()) {   // teclado: as teclas no lugar do dedo, acendendo na vez de cada uma
+      const cap = (kx, ky, w, s, on) => { ret(kx, ky, w, 9, 0); ret(kx + 1, ky + 1, w - 2, 7, on ? 9 : 6); ret(kx + 1, ky + (on ? 2 : 1), w - 2, 6, on ? 10 : 7); if (s) T(s, kx + ((w - medir(s) + 1) >> 1), ky + (on ? 2 : 1) + 1, 1); };
+      if (['andar', 'forca', 'nadar', 'cogumelo', 'carta'].includes(tipo)) { const v = Math.floor(t * 1.4) % 4; cap(x + 8, y, 9, 'W', v === 0); cap(x, y + 9, 9, 'A', v === 1); cap(x + 8, y + 9, 9, 'S', v === 2); cap(x + 16, y + 9, 9, 'D', v === 3); return; }
+      if (tipo === 'camera') { const k = R(Math.sin(t * 1.2) * 3); for (const s of [-1, 1]) for (let i = 0; i < 3; i++) ret(cx + 1 + s * (12 - i), y + 9 - i, 1, 1 + i * 2, 10); ret(cx + k - 4, y + 1, 11, 16, 0); ret(cx + k - 3, y + 2, 9, 14, 7); ret(cx + k - 3, y + 2, 4, 5, 10); ret(cx + k + 1, y + 2, 1, 5, 13); ret(cx + k - 3, y + 7, 9, 1, 13); return; }
+      const cicl = f1(t * (tipo === 'segurar' ? 0.36 : 0.55)), on = tipo === 'segurar' ? cicl < 0.6 : cicl < 0.22, b = tipo === 'botao' ? L.botao : ['segurar', 'parede', 'cambalhota'].includes(tipo) ? 'pulo' : null;
+      if (b === 'pulo') { const d = on ? 1 : 0; cap(x, y + 5, 25, '', on); ret(x + 7, y + 10 + d, 11, 1, 1); ret(x + 7, y + 8 + d, 1, 2, 1); ret(x + 17, y + 8 + d, 1, 2, 1); return; }
+      if (b === 'lingua' || b === 'canto') return cap(x + 7, y + 5, 11, b === 'lingua' ? 'F' : 'C', on); if (b === 'som') return cap(x + 4, y + 5, 17, 'ESC', on);
+    }
     if (['andar', 'forca', 'nadar', 'cogumelo', 'carta'].includes(tipo)) { const a = tipo === 'forca' ? -0.3 : t * 1.7, r = tipo === 'forca' ? (f1(t * 0.33) < 0.5 ? 2.5 : 7) : 6; circulo(cx, cy, 8, 13); if (tipo === 'forca') circulo(cx, cy, 4, 5); const kx = R(cx + Math.cos(a) * r), ky = R(cy + Math.sin(a) * r * 0.8); ret(kx - 2, ky - 2, 5, 5, 10); mao(kx, ky); }
     else if (tipo === 'camera') { const k = Math.sin(t * 1.2); ret(x + 1, y + 5, 20, 1, 13); for (const s of [-1, 1]) for (let i = 0; i < 3; i++) ret(cx + s * (10 - i), y + 5 - i, 1, 1 + i * 2, 10); mao(cx + k * 7, y + 7); }
     else if (tipo === 'nivel' || tipo === 'diploma') icone(tipo === 'nivel' ? 'estrela' : 'coroa', cx - 3, cy - 3, 10);
@@ -135,7 +160,7 @@ export function criarCartoes(tela, { simbolo, icone, circulo }) {
     const um = (q, dx, feito) => {
       const X = R(x + dx); P.cartao(g, X, y, w, h, q.titulo, { cor: feito === false ? 9 : 11, canto: `${q.n}/${q.total}` });
       recorte(X + 3, y + 13, LW, LH, () => { g.translate(X + 3, y + 13); cena(q, t); });
-      P.risco(g, X + 1, y + 72, w - 2); dedo(q, X + 3, y + 75, t); const ls = P.quebrar((q.gesto === 'botao' ? FEITO[q.botao] : LEGENDA[q.gesto]) ?? '', w - 34); ls.forEach((l, i) => T(l, X + 29, y + 85 - ls.length * 4 + i * 8, 7));
+      P.risco(g, X + 1, y + 72, w - 2); dedo(q, X + 3, y + 75, t); const ls = P.quebrar((q.gesto === 'botao' ? FEITO[q.botao] : LEGENDA[q.gesto]) ?? '', w - (C.noPC?.() ? 37 : 34)); ls.forEach((l, i) => T(l, X + (C.noPC?.() ? 32 : 29), y + 85 - ls.length * 4 + i * 8, 7));
       if (feito !== false) { const k = Math.min(1, feito / 0.12), s = 'FEITO!', tw = medir(s, { e: 2 }) + 12, by = y + 32 + R((1 - k) * -6); P.bloco(g, X + R((w - tw) / 2), by, tw, 21, 11); P.centro(g, s, X + w / 2, by + 3, 1, { e: 2 }); }
     };
     if (lic.velha) { const u = t - lic.sai; if (u > 0.95) lic.velha = null; else { um(lic.velha, u > 0.65 ? -Math.pow((u - 0.65) / 0.3, 2) * (w + 20) : 0, u + 0.001); return; } }
