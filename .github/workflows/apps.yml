@@ -51,7 +51,8 @@ jobs:
         env: { GH_TOKEN: '${{ github.token }}' }
         run: |
           B=$(ls -d $ANDROID_HOME/build-tools/*/ | sort -V | tail -1); V=$(grep -o "versionName '[^']*'" apps/android/app/build.gradle | cut -d"'" -f2)
-          if gh release download "apps-v$V" -p CroacXpress.apk -O teste.apk; then echo "testando o APK publicado (apps-v$V)"; else
+          if gh release download "apps-v$V" -p CroacXpress.apk -O teste.apk; then echo "testando o APK publicado (apps-v$V)"
+          elif git fetch -q --depth=1 origin claude/apk-assinado && git show FETCH_HEAD:CroacXpress.apk > teste.apk; then echo "testando o APK já assinado, à espera da publicação"; else
             keytool -genkeypair -keystore t.p12 -storetype PKCS12 -alias t -keyalg RSA -validity 2 -storepass teste123 -dname CN=teste
             ${B}zipalign -p 4 apps/android/app/build/outputs/apk/release/app-release-unsigned.apk a.apk
             ${B}apksigner sign --ks t.p12 --ks-pass pass:teste123 --out teste.apk a.apk
