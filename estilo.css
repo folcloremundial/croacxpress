@@ -73,3 +73,5 @@ canvas { position: absolute; left: 0; top: 0; display: block; image-rendering: p
 @media screen and (orientation: portrait) and (pointer: coarse) and (max-width: 339px) { #carregando { --u: 1.5px; } }
 @media screen and (orientation: portrait) and (pointer: coarse) and (min-width: 520px) and (min-height: 700px) { #carregando { --u: 3px; } }
 @media (prefers-reduced-motion: reduce) { .ab-pulo, .ab-tira, .ab-luz b, .ab-brilho, .ab-lua, .ab-clarao, .ab-nuvem, #carregando .ab-lumes i { animation: none; } }
+#nova-versao { position: absolute; left: 50%; top: 6px; transform: translateX(-50%); margin: 0; padding: 0; border: 0; background: none; cursor: pointer; z-index: 50; touch-action: manipulation; animation: nova-versao .5s steps(4); } #nova-versao canvas { position: static; image-rendering: pixelated; }
+@keyframes nova-versao { from { translate: 0 -70px; } } @media (prefers-reduced-motion: reduce) { #nova-versao { animation: none; } }

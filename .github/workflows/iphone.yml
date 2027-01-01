@@ -6,7 +6,7 @@ name: iPhone
 on:
   workflow_dispatch:
   pull_request:
-    paths: ['apps/iphone/**', 'apps/teste/servidor.mjs', '.github/workflows/iphone.yml', 'index.html', 'estilo.css', 'js/em-pe.js', 'js/entrada.js', 'js/deitado.js', 'js/tela.js', 'js/som.js']
+    paths: ['apps/iphone/**', 'apps/teste/servidor.mjs', '.github/workflows/iphone.yml', 'index.html', 'estilo.css', 'js/em-pe.js', 'js/entrada.js', 'js/deitado.js', 'js/tela.js', 'js/som.js', 'js/offline.js', 'js/nova-versao.js', 'sw.js', 'construir.mjs']
 
 permissions:
   contents: read
@@ -19,12 +19,15 @@ jobs:
   iphone:
     name: Jogo no iPhone simulado
     runs-on: macos-15
-    timeout-minutes: 50
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
       - run: npm ci --no-audit --no-fund && npm run build
+        env: { STRIPE_SECRET_KEY: sk_test_de_mentira }
+      - name: Montar a versão antiga (a do site em 01/01/2027), para testar a troca
+        run: git fetch -q --depth=1 origin 90b07d6dcfed1519797659e54634fee2fa7e4a61 && git worktree add -q antiga FETCH_HEAD && ln -s ../node_modules antiga/node_modules && cd antiga && npm run build
         env: { STRIPE_SECRET_KEY: sk_test_de_mentira }
       - run: brew install redis xcodegen openssl@3 >/dev/null 2>&1; echo "$(brew --prefix openssl@3)/bin" >> "$GITHUB_PATH"
       - name: Testar no iPhone simulado

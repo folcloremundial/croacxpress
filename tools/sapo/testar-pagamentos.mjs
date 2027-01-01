@@ -1,6 +1,7 @@
 // A Loja do Brejo de ponta a ponta: preços, cupom único, moedas entregues uma vez só, devolução e o jogo pronto (dist) comprando de verdade.
 // Stripe e Mercado Pago são de mentira; o caderno é um Redis de verdade, para as travas serem as de verdade.
 //   STRIPE_SECRET_KEY=sk_test_de_mentira npm run build && node tools/sapo/testar-pagamentos.mjs [partes: api,jogo] [pasta das fotos]
+import { rotaDeVerdade } from './rotas.mjs';
 import http from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { mkdirSync } from 'node:fs';
@@ -39,7 +40,7 @@ globalThis.fetch = async (u, o) => {
 };
 const paga = (id) => (S.has(id) ? Object.assign(S.get(id), { status: 'complete', payment_status: 'paid' }) : Object.assign(O.get(id), { status: 'processed', status_detail: 'accredited', total_paid_amount: O.get(id).total_amount }));
 const devolve = (id) => { if (S.has(id)) S.get(id).payment_intent.latest_charge.refunded = true; else Object.assign(O.get(id), { status: 'refunded', status_detail: 'refunded' }); };
-const API = {}; for (const r of ['create-checkout', 'verify-purchase', 'loja', 'mercadopago/checkout', 'mercadopago/verify', 'mercadopago/webhook', 'save-nuvem']) API[r] = await import(`../../api/${r}.js`);
+const API = {}; for (const r of ['create-checkout', 'verify-purchase', 'loja', 'mercadopago/checkout', 'mercadopago/verify', 'mercadopago/webhook', 'save-nuvem']) API[r] = await rotaDeVerdade(r);
 const { PRODUTOS, valorCerto } = await import('../../api/_catalogo.js'), { contaDe } = await import('../../api/_loja.js'), { chavePublica } = await import('../../api/_selo.js'), C = await import('../../src/config/loja.js'), { SKINS } = await import('../../js/catalogo.js');
 const erroReal = console.error; console.error = () => {};
 const cab = Object.fromEntries(JSON.parse(await readFile(`${raiz}/vercel.json`, 'utf8')).headers[0].headers.map((h) => [h.key, h.value])); cab['Content-Security-Policy'] = cab['Content-Security-Policy'].replace('; upgrade-insecure-requests', '');

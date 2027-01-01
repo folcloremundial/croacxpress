@@ -1,4 +1,4 @@
-// Um erro que quebra o jogo vira um recado simples na tela, e o texto técnico vai para a nossa lista de consertos (api/erro.js), sem dizer de quem.
+// Um erro que quebra o jogo vira um recado simples na tela, e o texto técnico vai para a nossa lista de consertos (api/_rotas/erro.js), sem dizer de quem.
 // Fica em arquivo próprio: a política de segurança do site (CSP em vercel.json) não deixa rodar script escrito dentro da página.
 (function () {
   var publicado = typeof __PRODUCAO__ !== 'undefined', avisa = publicado && !(typeof __PORTAL__ !== 'undefined' && __PORTAL__), contados = {}, quantos = 0, some = 0;

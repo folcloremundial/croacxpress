@@ -12,7 +12,7 @@
 | Cópia extra no aparelho | `js/espelho.js` |
 | O que a nuvem aceita | `src/nuvem/formato.js` (`CAMPOS`, `LIMITE` de 64 KB) |
 | Nuvem no aparelho | `src/nuvem/nuvem.js`, `src/nuvem/telaNuvem.js` |
-| Nuvem no servidor | `api/save-nuvem.js`, `api/_nuvem.js` |
+| Nuvem no servidor | `api/_rotas/save-nuvem.js`, `api/_nuvem.js` |
 | E-mail com o código | `api/_correio.js` |
 | Conversa com o Redis ("o caderno") | `api/_registro.js` (`mandar`, `contar`, `nome`) |
 

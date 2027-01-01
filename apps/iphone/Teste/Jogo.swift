@@ -11,7 +11,12 @@ final class Jogo: XCTestCase {
         URLSession.shared.dataTask(with: q) { d, _, e in texto = d.flatMap { String(data: $0, encoding: .utf8) } ?? "erro: \(String(describing: e))"; pronto.fulfill() }.resume()
         wait(for: [pronto], timeout: 60); return texto
     }
-    func foto(_ nome: String) { _ = pede("foto?n=\(nome)") }
+    /// a foto é só para quem acompanha: se o simulador não responder a tempo, fica anotado e o teste segue. Quem aprova ou reprova são as conferências
+    func foto(_ nome: String) {
+        let pronto = expectation(description: nome); pronto.assertForOverFulfill = false
+        URLSession.shared.dataTask(with: URL(string: "\(site)/__teste/foto?n=\(nome)")!) { _, _, _ in pronto.fulfill() }.resume()
+        if XCTWaiter().wait(for: [pronto], timeout: 90) != .completed { _ = pede("nota", "aviso|a foto \(nome) não saiu|") }
+    }
     func anota(_ nome: String, _ certo: Bool, _ extra: String = "") { _ = pede("nota", "\(certo ? "ok" : "FALHOU")|\(nome)|\(extra)") }
     /// o que dá para tocar na tela, para entender uma falha pelo registro
     func botoes(_ app: XCUIApplication) -> String { (app.buttons.allElementsBoundByIndex.prefix(60) + app.cells.allElementsBoundByIndex.prefix(40)).map { "\($0.identifier)/\($0.label.prefix(40))" }.joined(separator: " ; ") }
@@ -60,17 +65,31 @@ final class Jogo: XCTestCase {
         let folhas = [safari, casa, XCUIApplication(bundleIdentifier: "com.apple.SharingUIService"), XCUIApplication(bundleIdentifier: "com.apple.ActivityViewService")]
         func naFolha(_ nomes: [String], _ segundos: Double) -> XCUIElement? { let fim = Date().addingTimeInterval(segundos); repeat { for a in folhas where a.state == .runningForeground || a.state == .runningBackground { if let e = acha(a, nomes, 0) { return e } } } while Date() < fim; return nil }
         var opcao: XCUIElement? = nil
-        for vez in 0..<2 where opcao == nil {
-            if vez > 0 { foto("5-folha-vazia"); toca(safari, 0.5, 0.15); Thread.sleep(forTimeInterval: 3); acha(safari, ["ShareButton", "Share"], 2)?.tap(); if let m = acha(safari, ["MoreMenuButton", "More"], 1) { m.tap(); Thread.sleep(forTimeInterval: 2); acha(safari, ["ShareButton", "Share", "Share…", "Share..."], 3)?.tap() } }
+        for vez in 0..<3 where opcao == nil {
+            // folha vazia que não se enche: fecha o Safari, abre o jogo de novo e tenta outra vez, como faria uma pessoa
+            if vez > 0 {
+                foto("5-folha-vazia"); safari.terminate(); Thread.sleep(forTimeInterval: 3); _ = pede("zera"); XCUIDevice.shared.system.open(URL(string: "\(site)/#jogar")!)
+                let fim = Date().addingTimeInterval(240); while Date() < fim && estado()["pronto"] as? Bool != true { Thread.sleep(forTimeInterval: 1) }; Thread.sleep(forTimeInterval: 6)
+                if let b = acha(safari, ["ShareButton", "Share"], 3) { b.tap() } else if let m = acha(safari, ["MoreMenuButton", "More"], 3) { m.tap(); Thread.sleep(forTimeInterval: 2); acha(safari, ["ShareButton", "Share", "Share…", "Share..."], 5)?.tap() }
+                Thread.sleep(forTimeInterval: 4)
+            }
             let cheia = naFolha(["Copy", "Add to Home Screen", "View More", "Edit Actions…"], 90); foto("5-folha-\(vez)"); if cheia == nil { continue }
-            opcao = naFolha(["Add to Home Screen"], 2); for _ in 0..<5 where opcao == nil { if let m = naFolha(["View More", "Show More"], 1) { m.tap() } else { safari.swipeUp() }; opcao = naFolha(["Add to Home Screen"], 3) }
+            opcao = naFolha(["Add to Home Screen"], 2)
+            // três jeitos de abrir a lista inteira, em rodízio: deslizar a tela, o "More" da fila de ações (há outro "More", o dos apps) e puxar a folha pelo topo
+            let mais = safari.cells.matching(NSPredicate(format: "identifier == 'actionGroupCell' AND label == 'More'")).firstMatch
+            for i in 0..<9 where opcao == nil {
+                if let m = naFolha(["View More", "Show More"], 1) { m.tap() } else if i % 3 == 1 && mais.exists && mais.isHittable { mais.tap() }
+                else if i % 3 == 2 { safari.coordinate(withNormalizedOffset: CGVector(dx: 0.7, dy: 0.6)).press(forDuration: 0.2, thenDragTo: safari.coordinate(withNormalizedOffset: CGVector(dx: 0.7, dy: 0.1))) } else { safari.swipeUp() }
+                Thread.sleep(forTimeInterval: 3); opcao = naFolha(["Add to Home Screen"], 4)
+            }
         }
-        anota("Compartilhar: Adicionar à Tela de Início", opcao != nil, opcao == nil ? folhas.map { "\($0.state.rawValue)" }.joined(separator: ",") + String(safari.debugDescription.suffix(5000)) : ""); opcao?.tap(); Thread.sleep(forTimeInterval: 6); foto("6-adicionar")
+        anota("Compartilhar: Adicionar à Tela de Início", opcao != nil, opcao == nil ? folhas.map { "\($0.state.rawValue)" }.joined(separator: ",") + String(safari.debugDescription.suffix(5000)) : ""); guard opcao != nil else { foto("6-adicionar"); return }; opcao?.tap(); Thread.sleep(forTimeInterval: 6); foto("6-adicionar")
         let por = opcao == nil ? nil : naFolha(["Add"], 30); anota("o botão Adicionar", por != nil, por == nil ? botoes(safari) : ""); 
         // o botão nasce cinza, até o iPhone ler o nome e o ícone do jogo: só toca quando ele acende, e espera a janela fechar
-        if let b = por { for _ in 0..<60 where !b.isEnabled { Thread.sleep(forTimeInterval: 1) }; anota("o botão Adicionar acende", b.isEnabled); b.tap(); for _ in 0..<20 where b.exists { Thread.sleep(forTimeInterval: 1) } }
-        Thread.sleep(forTimeInterval: 3); XCUIDevice.shared.press(.home); Thread.sleep(forTimeInterval: 2)
-        let icone = casa.icons["CroacXpress"].firstMatch; for _ in 0..<3 where !(icone.exists && icone.isHittable) { casa.swipeLeft(); Thread.sleep(forTimeInterval: 1) }
+        if let b = por { for _ in 0..<60 where !b.isEnabled { Thread.sleep(forTimeInterval: 1) }; anota("o botão Adicionar acende", b.isEnabled); b.tap(); Thread.sleep(forTimeInterval: 10) }
+        // num Mac lento o ícone demora a aparecer: volta para a primeira página de ícones e procura de novo, por até 2 minutos
+        let icone = casa.icons["CroacXpress"].firstMatch, limite = Date().addingTimeInterval(120)
+        repeat { XCUIDevice.shared.press(.home); Thread.sleep(forTimeInterval: 3); for _ in 0..<2 where !(icone.exists && icone.isHittable) { casa.swipeLeft(); Thread.sleep(forTimeInterval: 2) } } while !(icone.exists && icone.isHittable) && Date() < limite
         anota("o ícone está na Tela de Início", icone.exists); foto("7-icone"); guard icone.exists else { return }
 
         // pelo ícone
@@ -87,5 +106,29 @@ final class Jogo: XCTestCase {
         for _ in 0..<4 where !icone.isHittable { casa.swipeLeft(); Thread.sleep(forTimeInterval: 1) }   // fechar o app volta para a primeira página de ícones, e o do jogo está na segunda
         _ = pede("zera"); anota("o ícone continua na Tela de Início", icone.isHittable); if icone.isHittable { icone.tap() }
         ate("fechou e abriu: progresso e Passe continuam", 240) { $0["instalado"] as? Bool == true && $0["pronto"] as? Bool == true && $0["marca"] as? String == "fica" && $0["guardouPasse"] as? Bool == true }; foto("12-abriu-de-novo")
+
+        // troca de versão no app instalado. A "antiga" é a que estava no site em 01/01/2027 (testar.sh); a nova é a desta branch
+        func reabre() { web.terminate(); XCUIDevice.shared.press(.home); Thread.sleep(forTimeInterval: 3); for _ in 0..<4 where !icone.isHittable { casa.swipeLeft(); Thread.sleep(forTimeInterval: 1) }; _ = pede("zera"); icone.tap() }
+        let nova: ([String: Any]) -> Bool = { ($0["principal"] as? String ?? "").hasPrefix("js/main-") }, antiga: ([String: Any]) -> Bool = { $0["principal"] as? String == "js/main.js" }, aberto: ([String: Any]) -> Bool = { $0["pronto"] as? Bool == true && $0["instalado"] as? Bool == true }
+        ate("versão: o app recebe o manifest", 10) { $0["manifesto"] as? Bool == true }
+        // 1) com o jogo aberto, sai outra versão: o aviso aparece e um toque troca
+        Thread.sleep(forTimeInterval: 15); _ = pede("dist?pasta=antiga/dist"); _ = pede("ordem?o=procurar")
+        if ate("versão: o aviso aparece com o jogo aberto", 240, { $0["aviso"] is [Double] }) {
+            foto("13-aviso"); if let p = estado()["aviso"] as? [Double] { _ = pede("zera"); toca(casa, p[0], p[1]) }
+            ate("versão: um toque no aviso troca", 240) { antiga($0) && aberto($0) }
+        }
+        // 2) o aparelho com a versão antiga: a nova é publicada, baixa com o jogo aberto e entra na abertura seguinte, sem ninguém fazer nada
+        reabre(); ate("versão antiga: abre pelo ícone", 240) { antiga($0) && aberto($0) }; foto("14-versao-antiga")
+        _ = pede("dist?pasta=dist"); reabre(); ate("versão antiga: baixa a nova sozinha", 240) { nova($0) || $0["baixada"] as? Bool == true }
+        // fechado à força logo depois de baixar, o iPhone pode ainda não ter gravado a versão nova: aí ele baixa outra vez e a troca fica para a outra abertura.
+        // Então: fica um pouco no jogo, como uma pessoa, e vale a primeira ou a segunda abertura. Qual foi fica anotado, com o que a página contou
+        Thread.sleep(forTimeInterval: 15)
+        for vez in 1...2 {
+            reabre(); let fim = Date().addingTimeInterval(240); var e: [String: Any] = [:]
+            while Date() < fim { e = estado(); if aberto(e) && (nova(e) || e["baixada"] as? Bool == true) { break }; Thread.sleep(forTimeInterval: 1) }
+            if nova(e) { _ = pede("nota", "aviso|versão nova: entrou na abertura \(vez)|"); break }
+            _ = pede("nota", "aviso|versão nova: ainda a antiga na abertura \(vez)|\(e)"); if vez == 1 { Thread.sleep(forTimeInterval: 15) }
+        }
+        ate("versão nova: entra sozinha, com o progresso e o Passe", 60) { nova($0) && aberto($0) && $0["marca"] as? String == "fica" && $0["guardouPasse"] as? Bool == true }; Thread.sleep(forTimeInterval: 3); foto("15-versao-nova")
     }
 }

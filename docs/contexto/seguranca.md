@@ -8,7 +8,7 @@ Ler antes de mexer em limite, trava, cabeçalho, registro de erros, cópia dos s
 | Limite por endereço (`freio`), trava de palpite errado (`barrado`, `errou`), pedido que não se repete (`chaveDoPedido`) | `api/_comum.js` |
 | Código por e-mail: 10 minutos, 5 tentativas por código | `api/_nuvem.js`, `usarCodigo` |
 | Endereços-armadilha (`/wp-admin`, `/.env`...) | `vercel.json` (`rewrites`) e `api/armadilha.js` |
-| Erros do jogo | `js/avisos.js` → `api/erro.js` → `/api/painel`, `errosDoJogo` |
+| Erros do jogo | `js/avisos.js` → `api/_rotas/erro.js` → `/api/painel`, `errosDoJogo` |
 | Compra guardada e conferida de novo | `src/passe/passe.js`, `src/loja/recibos.js` |
 | Cópia diária dos saves | `.github/workflows/copia-saves.yml`, `tools/sapo/copia-saves.mjs` |
 | Site fora do ar | `.github/workflows/no-ar.yml` (abre um aviso em Issues) |

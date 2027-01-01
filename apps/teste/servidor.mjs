@@ -1,6 +1,7 @@
 // O site de mentira dos testes dos apps: o dist desta branch, a api de verdade e uma Stripe de mentira, em https://croacxpress.com.br (o navegador do
 // app é apontado para cá). Só serve para testar: nada daqui vai para o app nem para o site. Precisa do redis-server.
 //   STRIPE_SECRET_KEY=sk_test_de_mentira npm run build && node apps/teste/servidor.mjs [porta] [digital extra do certificado do APK]
+import { rotaDeVerdade } from '../../tools/sapo/rotas.mjs';
 import https from 'node:https';
 import { execFileSync } from 'node:child_process';
 import { copyFileSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
@@ -22,7 +23,7 @@ globalThis.fetch = async (u, o) => {
   }
   const d = S.get(c.split('/')[4]); return d ? J(d) : J({ data: [], has_more: false }, c === '/v1/checkout/sessions' ? 200 : 404);
 };
-const API = {}; for (const r of ['create-checkout', 'verify-purchase', 'loja', 'mercadopago/checkout', 'mercadopago/verify', 'save-nuvem', 'metrica']) API[r] = await import(`../../api/${r}.js`);
+const API = {}; for (const r of ['create-checkout', 'verify-purchase', 'loja', 'mercadopago/checkout', 'mercadopago/verify', 'save-nuvem', 'metrica']) API[r] = await rotaDeVerdade(r);
 let dist = join(raiz, 'dist'); const VERCEL = JSON.parse(await readFile(join(raiz, 'vercel.json'), 'utf8')), JOGAR = 'jogar.croacxpress.com.br', SO_SITE = new RegExp(`^${VERCEL.redirects[0].source.replace(':pagina', '').replace('.html', '\\.html')}$`);
 const cab = Object.fromEntries(JSON.parse(await readFile(join(raiz, 'vercel.json'), 'utf8')).headers[0].headers.map((h) => [h.key, h.value]));
 const TIPO = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.mp3': 'audio/mpeg' };
@@ -37,7 +38,7 @@ if (process.env.AUTORIDADE) copyFileSync(join(tmp, 'ca.pem'), process.env.AUTORI
 const IPHONE = process.env.IPHONE ? (await import('../iphone/controle.mjs')).controle : null, SONDA = '<script src="/__teste/sonda.js"></script>';
 https.createServer({ key: readFileSync(chave), cert: readFileSync(cert) }, async (q, s) => {
   const casa = q.headers.host?.split(':')[0], u = new URL(q.url, `https://${q.headers.host}`), rota = u.pathname.match(/^\/api\/([a-z/-]+)$/)?.[1], html = (t) => { s.writeHead(200, { 'content-type': TIPO['.html'] }); s.end(t); };
-  console.log(q.method, casa, u.pathname);
+  console.log(new Date().toISOString().slice(11, 19), q.method, casa, u.pathname);
   if (IPHONE && u.pathname.startsWith('/__teste/')) { const t = await IPHONE(q, u); if (t !== undefined) { s.writeHead(200, { 'content-type': u.pathname.endsWith('.js') ? TIPO['.js'] : 'text/plain; charset=utf-8' }); return s.end(t); } }
   if (casa === 'checkout.stripe.com') { const d = S.get(u.pathname.split('/')[3]); if (u.searchParams.has('pagar')) { Object.assign(d, { status: 'complete', payment_status: 'paid' }); s.writeHead(303, { location: d.volta }); return s.end(); } return html(`<!doctype html><title>Stripe de mentira</title><meta name="viewport" content="width=device-width"><body style="font:28px sans-serif;padding:2em">Página de pagamento (de mentira)<p><a id="pagar" href="?pagar=1">PAGAR</a>${IPHONE ? SONDA : ''}`); }
   if (u.pathname === '/__teste/codigo') { s.writeHead(200); return s.end(COR.cartas.findLast((c) => c.para === u.searchParams.get('email'))?.texto.match(/\b\d{6}\b/)?.[0] ?? ''); }

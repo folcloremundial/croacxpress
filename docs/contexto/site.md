@@ -12,7 +12,7 @@
 | Cabeçalhos de segurança, CSP, cache | `vercel.json` |
 | Página do jogo | `index.html`, `estilo.css`, `js/carregando.js` |
 | Anúncios | `src/anuncios/adManager.js`, `js/anuncio-pausa.js`, `js/anuncio-site.js`, `public/ads.txt`. **Não mexer** |
-| Contagem anônima de uso | `js/metrica.js`, `api/metrica.js`, `api/_metrica.js`; painel em `api/painel.js` |
+| Contagem anônima de uso | `js/metrica.js`, `api/_rotas/metrica.js`, `api/_metrica.js`; painel em `api/painel.js` |
 | Endereços oficiais aceitos | `src/config/officialLinks.js` |
 
 ## Como funciona

@@ -1,5 +1,6 @@
 // Jogar com amigo: dois navegadores de verdade, ligados um ao outro por WebRTC, com o servidor do encontro e um Redis de verdade na memória.
 // uso: node tools/sapo/testar-parceria.mjs [pasta das fotos]   PARTE=ruim: dois celulares em pé, com a internet lenta e perdendo pacotes
+import { rotaDeVerdade } from './rotas.mjs';
 import http from 'node:http';
 import { mkdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -10,7 +11,7 @@ import { ligarCaderno } from './caderno-de-verdade.mjs';
 const raiz = new URL('../..', import.meta.url).pathname, fotos = process.argv[2] ?? null, PARTE = process.env.PARTE ?? ''; if (fotos) mkdirSync(fotos, { recursive: true });
 let falhas = 0; const ok = (c, s, x = '') => { console.log(`${c ? 'ok    ' : 'FALHOU'} ${s}${c || x === '' ? '' : ` (${typeof x === 'string' ? x : JSON.stringify(x)})`}`); if (!c) falhas++; };
 const caderno = await ligarCaderno(); Object.assign(process.env, { KV_REST_API_URL: 'http://caderno.teste', KV_REST_API_TOKEN: 'teste' }); const fetch0 = globalThis.fetch; globalThis.fetch = (u, o) => (String(u).startsWith('http://caderno.teste') ? caderno.atende(o) : fetch0(u, o));
-const { POST } = await import('../../api/parceria.js'), jogo = await servir(raiz), dentro = new URL(jogo.url); let pedidos = 0, semRede = false;
+const { POST } = await rotaDeVerdade('parceria'), jogo = await servir(raiz), dentro = new URL(jogo.url); let pedidos = 0, semRede = false;
 const srv = http.createServer(async (req, res) => {   // o jogo e a API no mesmo endereço, como na Vercel
   if (req.url === '/api/parceria') { if (semRede) return req.destroy(); pedidos++; const b = []; for await (const c of req) b.push(c); const r = await POST(new Request(`http://${req.headers.host}/api/parceria`, { method: 'POST', headers: { 'content-type': 'application/json', host: req.headers.host, origin: req.headers.origin ?? '' }, body: Buffer.concat(b) })); res.writeHead(r.status, { 'content-type': 'application/json' }); return res.end(await r.text()); }
   http.get({ host: dentro.hostname, port: dentro.port, path: req.url }, (r) => { res.writeHead(r.statusCode, r.headers); r.pipe(res); });

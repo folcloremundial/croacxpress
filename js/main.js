@@ -34,6 +34,7 @@ import { VOZ } from './bichos.js';
 import { criarEventos, SEGREDOS } from './eventos.js';
 import { criarMemoria } from './memoria.js';
 import { trocarVersao, ligarOffline, portal } from './offline.js';
+import { avisarVersao } from './nova-versao.js';
 import { criarValeAlto, carregarAlto, PREMIO } from './vale-alto.js';
 import { FICHA_COPA, FICHA_NEBLINA, progressoDoBosque } from './altos-nomes.js';
 import { adiado, criarLugar, criarDespensa } from './sob-demanda.js';
@@ -2754,4 +2755,4 @@ guarda?.vigiar(suspeita);
 requestAnimationFrame(quadro);
 if (visita || (!portal && salaAberta())) { criarAParceria().retomar(); }   // a página recomeçou no meio de uma partida
 // daqui para a frente o jogo abre sem internet; com o Passe Completo, os capítulos 3 a 6 também (sw.js)
-capitulosOffline = ligarOffline({ capitulos: () => (passe.completo() ? ['pantano', 'serra', 'nuvens', 'lago'] : []), pronto: () => { if (!est.falas.length && !(est.avisoT > 0)) avisar('PRONTO: O JOGO JÁ ABRE SEM INTERNET', 4); } });
+capitulosOffline = ligarOffline({ capitulos: () => (passe.completo() ? ['pantano', 'serra', 'nuvens', 'lago'] : []), pronto: () => { if (!est.falas.length && !(est.avisoT > 0)) avisar('PRONTO: O JOGO JÁ ABRE SEM INTERNET', 4); }, versao: { salvar, avisar: avisarVersao, ocupado: () => !!visita || salaAberta() } });

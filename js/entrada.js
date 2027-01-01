@@ -10,6 +10,8 @@
 // Com o endereço separado ligado (JOGO_ENDERECO em construir.mjs), o jogo mora em jogar.croacxpress.com.br: aqui, no endereço antigo, tudo o que
 // ia abrir o jogo segue para lá, e lá a primeira abertura busca o progresso antigo (js/mudanca.js), uma vez só.
 (function () {
+  // iPhone e iPad leem daqui o nome, o endereço e a versão do ícone (construir.mjs). Só eles: ver lá
+  if (typeof __PRODUCAO__ !== 'undefined' && !(typeof __PORTAL__ !== 'undefined' && __PORTAL__) && (/iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1))) { var m = document.createElement('link'); m.rel = 'manifest'; m.href = 'manifest.webmanifest'; document.head.appendChild(m); }
   var casa = typeof __JOGO__ !== 'undefined' ? __JOGO__ : '', SITE = 'https://croacxpress.com.br';
   function espera(u) { window.__entrada = { espera: new Promise(function () {}) }; document.documentElement.style.visibility = 'hidden'; location.replace(u); }   // o 3D não começa a montar enquanto a página troca
   if (casa && location.origin === casa) {

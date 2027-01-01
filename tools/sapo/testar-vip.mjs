@@ -1,6 +1,7 @@
 // O e-mail VIP libera tudo o que o Passe Completo libera. O servidor é o de verdade (api/), com um Redis e um correio de verdade nesta máquina;
 // os e-mails são inventados e a Stripe e o Mercado Pago ficam desligados. As telas são as da bancada; o selo e o jogo sem internet, os do dist.
 //   PASSE_SEGREDO=segredo-de-mentira npm run build && node tools/sapo/testar-vip.mjs [partes: api,telas,app] [pasta das fotos]
+import { rotaDeVerdade } from './rotas.mjs';
 import http from 'node:http'; import { mkdirSync } from 'node:fs'; import { readFile } from 'node:fs/promises'; import { extname, join } from 'node:path'; import { createRequire } from 'node:module';
 import { abrir } from './bancada.mjs'; import { ligarCaderno, ligarCorreio } from './caderno-de-verdade.mjs';
 const [quais = 'api,telas,app', FOTOS] = process.argv.slice(2), raiz = new URL('../..', import.meta.url).pathname; if (FOTOS) mkdirSync(FOTOS, { recursive: true });
@@ -9,7 +10,7 @@ const CAD = await ligarCaderno(), COR = await ligarCorreio(), rede = globalThis.
 Object.assign(process.env, { PASSE_SEGREDO: 'segredo-de-mentira', STORAGE_KV_REST_API_URL: 'https://caderno.test', STORAGE_KV_REST_API_TOKEN: 'token-de-mentira', VIP_EMAILS: VIP, SMTP_USER: 'brejo', SMTP_PASS: 'x', SMTP_HOST: '127.0.0.1', SMTP_PORT: String(COR.porta), SMTP_FROM: 'correio@brejo.test' });
 for (const k of ['STRIPE_SECRET_KEY', 'MERCADOPAGO_ACCESS_TOKEN', 'RESEND_API_KEY']) delete process.env[k];
 globalThis.fetch = async (u, o) => (String(u) === 'https://caderno.test' ? CAD.atende(o) : rede(u, o)); console.error = () => {};
-const API = {}; for (const r of ['verify-purchase', 'loja', 'mercadopago/verify', 'save-nuvem']) API[r] = (await import(`../../api/${r}.js`)).POST;
+const API = {}; for (const r of ['verify-purchase', 'loja', 'mercadopago/verify', 'save-nuvem']) API[r] = (await rotaDeVerdade(r)).POST;
 const { lacrar, abrirLacre } = await import('../../js/integridade.js');
 const atende = (rota, corpo, h = {}) => API[rota](new Request(`https://croacxpress.com.br/api/${rota}`, { method: 'POST', headers: { 'content-type': 'application/json', host: 'croacxpress.com.br', 'x-forwarded-for': `10.2.${++ip >> 8}.${ip & 255}`, ...h }, body: corpo }));
 const chama = async (rota, corpo) => (await atende(rota, JSON.stringify(corpo))).json(), ap = (n) => `aparelho-${String(n).padStart(16, '0')}`;
