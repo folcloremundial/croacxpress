@@ -1,7 +1,7 @@
 // O que todas as rotas usam: resposta, erros, origem, corpo e freio de insistência.
-import { createHash } from 'node:crypto';
+import { createHmac } from 'node:crypto';
 import { DOMINIOS } from '../src/config/officialLinks.js';
-import { contar } from './_registro.js';
+import { contar, contarIp, mandar, nome, segredoDoCaderno } from './_registro.js';
 
 export const emProducao = () => process.env.VERCEL_ENV === 'production';
 export const responder = (corpo, status = 200, cache = 'no-store') => new Response(JSON.stringify(corpo), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': cache } });
@@ -23,8 +23,19 @@ export async function corpoDe(req, limite = 8192) {
 }
 /** freio por endereço de internet e por rota. Com o registro ligado, vale para todos os servidores; sem ele, para cada um */
 const vezes = new Map();
-export async function freio(req, rota, limite) {
-  const ip = (req.headers.get('x-forwarded-for') ?? '').split(',')[0].trim() || '?', k = `${rota}:${createHash('sha256').update(ip).digest('hex').slice(0, 24)}`, longe = await contar(k, 60); if (longe !== null) { if (longe > limite) throw new Falha('calma', 429); return; }
+/** o endereço de internet embaralhado com um segredo do servidor: serve para contar, não para saber de quem é */
+export const ipDe = (req) => createHmac('sha256', segredoDoCaderno()).update((req.headers.get('x-forwarded-for') ?? '').split(',')[0].trim() || '?').digest('hex').slice(0, 24);
+/** limite: pedidos por minuto (ou por `seg` segundos). pagou: rota que confere compra; ela só respeita o limite, nunca a armadilha, para ninguém
+ *  ficar sem o que pagou porque outra pessoa da mesma rede (celular divide endereço) mexeu onde não devia */
+export async function freio(req, rota, limite, { seg = 60, pagou = false } = {}) {
+  const ip = ipDe(req), k = `${rota}:${ip}`, longe = pagou ? await contar(k, seg) : await contarIp(rota, ip, seg); if (longe !== null) { if (longe < 0 || longe > limite) throw new Falha('calma', 429); return; } if (seg > 60) return;
   const agora = Date.now(), l = (vezes.get(k) ?? []).filter((t) => agora - t < 60000); if (l.length >= limite) throw new Falha('calma', 429); l.push(agora); if (vezes.size > 5000) vezes.clear(); vezes.set(k, l);
 }
+/** palpite errado de código, chave ou sala: passou de `limite` no prazo, o endereço espera. Conferir ANTES de testar o palpite; anotar só quando errar */
+export const MAX_ERROS = 10, PRAZO_ERROS = 1800;
+export async function barrado(req, rota, limite = MAX_ERROS) { const r = await mandar('GET', nome(`freio:erro-${rota}:${ipDe(req)}`)); if (Number(r?.result ?? 0) >= limite) throw new Falha('calma_longa', 429); }
+export const errou = (req, rota, seg = PRAZO_ERROS) => contar(`erro-${rota}:${ipDe(req)}`, seg);
+/** chave do pedido de compra: o jogo manda o mesmo `pedido` se a pessoa tocar duas vezes. Com ela, a Stripe e o Mercado Pago devolvem a MESMA página de pagamento,
+ *  em vez de abrir outra. Entra tudo o que define a compra: mudou o produto, o preço ou o e-mail, é outra compra. Sem `pedido` (jogo antigo): undefined */
+export function chaveDoPedido(pedido, ...partes) { if (pedido === undefined) return undefined; if (typeof pedido !== 'string' || !/^[a-z0-9-]{16,64}$/i.test(pedido)) throw new Falha('pedido', 400); return createHmac('sha256', 'croacxpress|pedido').update(JSON.stringify([pedido, ...partes])).digest('hex').slice(0, 48); }
 export const aparelhoDe = (v) => { if (typeof v !== 'string' || !/^[a-z0-9-]{16,64}$/i.test(v)) throw new Falha('aparelho', 400); return v; };

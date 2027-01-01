@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "CroacXpress",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "identifier": "br.com.croacxpress.jogo",
   "build": { "frontendDist": "../telas" },
   "app": { "windows": [], "security": { "csp": "default-src 'none'" } },

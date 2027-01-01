@@ -5,9 +5,9 @@ import { Falha, emProducao } from './_comum.js';
 
 function chave() { const k = process.env.STRIPE_SECRET_KEY?.trim(); if (!k) throw new Falha('sem_chave', 503); return k; }
 export const modoReal = () => /^(sk|rk)_live_/.test(chave());
-export async function stripe(caminho, { get, post } = {}) {
+export async function stripe(caminho, { get, post, chave: repete } = {}) {
   let r; const url = `https://api.stripe.com/v1/${caminho}${get ? `?${new URLSearchParams(get)}` : ''}`;
-  try { r = await fetch(url, { method: post ? 'POST' : 'GET', signal: AbortSignal.timeout(12000), headers: { authorization: `Bearer ${chave()}`, 'stripe-version': '2024-06-20', ...(post && { 'content-type': 'application/x-www-form-urlencoded', 'idempotency-key': crypto.randomUUID() }) }, body: post && new URLSearchParams(post).toString() }); }
+  try { r = await fetch(url, { method: post ? 'POST' : 'GET', signal: AbortSignal.timeout(12000), headers: { authorization: `Bearer ${chave()}`, 'stripe-version': '2024-06-20', ...(post && { 'content-type': 'application/x-www-form-urlencoded', 'idempotency-key': repete ?? crypto.randomUUID() }) }, body: post && new URLSearchParams(post).toString() }); }
   catch (e) { if (e instanceof Falha) throw e; throw new Falha('stripe_fora'); }
   const d = await r.json().catch(() => null); if (r.ok && d) return d; if (r.status === 404) return null;
   console.error('stripe:', r.status, d?.error?.type ?? '', d?.error?.code ?? '', d?.error?.param ?? ''); throw new Falha('stripe_recusou');
@@ -21,11 +21,11 @@ function pedidoDa(s) {
   const passe = (itens[0].price?.product?.id ?? itens[0].price?.product) === PRODUTOS[PASSE].stripe, produto = passe ? PASSE : m.loja === 'croac1' && Object.hasOwn(PRODUTOS, m.produto ?? '') && m.produto !== PASSE ? m.produto : null;
   return produto && { produto, cupom: m.cupom === '1' && produto !== SEM_ANUNCIOS, conta: m.conta ?? null };
 }
-/** { produto, cupom, conta, como }. como: 'pago', 'processando' (boleto e outros que demoram), 'devolvido', 'valor' (pagou outra quantia) ou null (não é compra daqui) */
+/** { produto, cupom, conta, como }. como: 'pago', 'processando' (boleto e outros que demoram), 'aberta' (ainda dá para pagar), 'devolvido', 'valor' (pagou outra quantia) ou null (não é compra daqui) */
 export async function situacao(s) {
   const p = pedidoDa(s), r = (como) => ({ ...(p ?? {}), como }); if (!p) return r(null);
   if (emProducao() && s.livemode !== true) return r(null);   // cartão de teste não abre o jogo de verdade
-  if (s.payment_status !== 'paid') return r(s.status === 'complete' ? 'processando' : null);
+  if (s.payment_status !== 'paid') return r({ complete: 'processando', open: 'aberta' }[s.status] ?? null);
   const c = s.currency_conversion, ch = s.payment_intent?.latest_charge; if (!valorCerto(p.produto, c?.source_currency ?? s.currency, c?.amount_total ?? s.amount_total, p.cupom)) { console.error('stripe: valor diferente do catálogo'); return r('valor'); }
   if (ch?.refunded) return r('devolvido');
   if (ch?.disputed) { const l = await stripe('disputes', { get: { charge: ch.id, limit: '10' } }); if (l?.data?.some((d) => ['needs_response', 'under_review', 'lost', 'charge_refunded'].includes(d.status))) return r('devolvido'); }
