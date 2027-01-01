@@ -2,8 +2,8 @@
 // Usado pela revisão automática (ci-seguranca.mjs) e pelos testes que fazem de conta que são o servidor.
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { pathToFileURL } from 'node:url';
-const RAIZ = new URL('../..', import.meta.url).pathname;
+import { fileURLToPath, pathToFileURL } from 'node:url';
+const RAIZ = fileURLToPath(new URL('../..', import.meta.url));
 export const MAXIMO = 12;   // plano grátis da Vercel: com 13, a publicação inteira falha
 /** os endereços que o jogo, a Stripe e o Mercado Pago usam, com os métodos de cada um. Sumir ou mudar um deles quebra quem já está com o jogo aberto */
 export const ENDERECOS = { armadilha: 'GET HEAD POST PUT', 'create-checkout': 'GET POST', erro: 'POST', loja: 'POST', 'mercadopago/checkout': 'POST', 'mercadopago/verify': 'POST', 'mercadopago/webhook': 'POST', metrica: 'POST', painel: 'GET', parceria: 'POST', 'save-nuvem': 'POST', 'stripe/webhook': 'POST', 'verify-purchase': 'POST' };
