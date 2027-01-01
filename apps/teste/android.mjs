@@ -5,7 +5,8 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { conferir, dorme, pagina } from './cdp.mjs';
 const [apk, fotos] = process.argv.slice(2), APP = 'br.com.croacxpress.jogo', CHROME = 'com.android.chrome'; mkdirSync(fotos, { recursive: true });
 let falhas = 0; const ok = (n, v, x = '') => { if (!v) falhas++; console.log(v ? 'ok    ' : 'FALHOU', n, v ? '' : JSON.stringify(x)); };
-const adb = (...a) => execFileSync('adb', a, { maxBuffer: 5e7 }), sh = (c) => adb('shell', c).toString(), tamanho = (b) => [b.readUInt32BE(16), b.readUInt32BE(20)];
+// o simulador às vezes some por um instante ("device offline"): espera ele voltar e pede de novo
+const pede = (a) => execFileSync('adb', a, { maxBuffer: 5e7 }), adb = (...a) => { for (let i = 0; ; i++) try { return pede(a); } catch (e) { if (i === 3 || !/offline|closed|not found|no devices/.test(String(e.stderr))) throw e; console.log('simulador fora do ar, esperando:', a[0]); execFileSync('adb', ['reconnect', 'offline'], { stdio: 'ignore' }); execFileSync('adb', ['wait-for-device'], { timeout: 90000 }); execFileSync('sleep', ['5']); } }, sh = (c) => adb('shell', c).toString(), tamanho = (b) => [b.readUInt32BE(16), b.readUInt32BE(20)];
 const foto = (k) => { const b = adb('exec-out', 'screencap', '-p'); writeFileSync(`${fotos}/android-${k}.png`, b); return tamanho(b); }, topo = () => sh('dumpsys activity activities').match(/(?:topResumedActivity|mResumedActivity).*/)?.[0] ?? '';
 /** sem a barra de endereço, a página tem a altura inteira do aparelho (com ela, sobram uns 50 pontos a menos) */
 const inteira = (P) => P.roda(() => [innerHeight, screen.height, innerWidth, screen.width]).then((v) => [v[1] - v[0] < 8, v]);

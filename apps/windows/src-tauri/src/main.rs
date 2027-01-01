@@ -12,7 +12,7 @@ const MOTOR: &str = concat!(
     "--host-resolver-rules=\"MAP *.googlesyndication.com 127.0.0.1:9, MAP googleads.g.doubleclick.net 127.0.0.1:9, MAP *.adtrafficquality.google 127.0.0.1:9, MAP fundingchoicesmessages.google.com 127.0.0.1:9\""
 );
 // F11 põe e tira a tela cheia, como no navegador. O jogo também pede a tela cheia sozinho no primeiro clique (js/deitado.js)
-const F11: &str = "addEventListener('keydown', function (e) { if (e.key !== 'F11') return; e.preventDefault(); e.stopImmediatePropagation(); if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen(); }, true);";
+const F11: &str = "addEventListener('keydown', function (e) { if (e.key !== 'F11') return; e.preventDefault(); e.stopImmediatePropagation(); if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(function () {}); }, true);";
 
 fn main() {
     tauri::Builder::default()
