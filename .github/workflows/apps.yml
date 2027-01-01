@@ -23,7 +23,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
       - run: npm ci --no-audit --no-fund && npm run build
-        env: { STRIPE_SECRET_KEY: sk_test_de_mentira }
+        env: { STRIPE_SECRET_KEY: sk_test_de_mentira, JOGO_ENDERECO: "https://jogar.croacxpress.com.br" }
       - uses: actions/upload-artifact@v4
         with: { name: site-de-mentira, path: dist, include-hidden-files: true }
 
@@ -49,7 +49,7 @@ jobs:
         run: |
           B=$(ls -d $ANDROID_HOME/build-tools/*/ | sort -V | tail -1); V=$(grep -o "versionName '[^']*'" apps/android/app/build.gradle | cut -d"'" -f2)
           if gh release download "apps-v$V" -p CroacXpress.apk -O teste.apk; then echo "testando o APK publicado (apps-v$V)"
-          elif git fetch -q --depth=1 origin claude/apk-assinado && git show FETCH_HEAD:CroacXpress.apk > teste.apk; then echo "testando o APK já assinado, à espera da publicação"; else
+          elif git fetch -q --depth=1 origin claude/apk-assinado && git show FETCH_HEAD:CroacXpress.apk > teste.apk && ${B}aapt2 dump badging teste.apk | grep -q "versionName='$V'"; then echo "testando o APK já assinado, à espera da publicação"; else
             keytool -genkeypair -keystore t.p12 -storetype PKCS12 -alias t -keyalg RSA -validity 2 -storepass teste123 -dname CN=teste
             ${B}zipalign -p 4 apps/android/app/build/outputs/apk/release/app-release-unsigned.apk a.apk
             ${B}apksigner sign --ks t.p12 --ks-pass pass:teste123 --out teste.apk a.apk

@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="noite">#1D2B53</color>
-    <string name="confia">[{ \"relation\": [\"delegate_permission/common.handle_all_urls\"], \"target\": { \"namespace\": \"web\", \"site\": \"https://croacxpress.com.br\" } }]</string>
+    <string name="confia">[{ \"relation\": [\"delegate_permission/common.handle_all_urls\"], \"target\": { \"namespace\": \"web\", \"site\": \"https://jogar.croacxpress.com.br\" } }, { \"relation\": [\"delegate_permission/common.handle_all_urls\"], \"target\": { \"namespace\": \"web\", \"site\": \"https://croacxpress.com.br\" } }]</string>
+    <!-- o endereço antigo só entrega o progresso na primeira abertura (js/mudanca.js): sem isto, a barra de endereço piscaria -->
+    <string-array name="tambem"><item>https://croacxpress.com.br</item></string-array>
 </resources>

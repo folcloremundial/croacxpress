@@ -9,7 +9,8 @@
         <!-- só o ícone abre o app. De propósito não há intent-filter VIEW: tocar num link do croacxpress.com.br continua abrindo o site no navegador -->
         <activity android:name=".Abertura" android:exported="true"
             android:label="CroacXpress">
-            <meta-data android:name="android.support.customtabs.trusted.DEFAULT_URL" android:value="https://croacxpress.com.br/#jogar" />
+            <meta-data android:name="android.support.customtabs.trusted.DEFAULT_URL" android:value="https://jogar.croacxpress.com.br/#jogar" />
+            <meta-data android:name="android.support.customtabs.trusted.ADDITIONAL_TRUSTED_ORIGINS" android:resource="@array/tambem" />
             <meta-data android:name="android.support.customtabs.trusted.DISPLAY_MODE" android:value="immersive" />
             <meta-data android:name="android.support.customtabs.trusted.SCREEN_ORIENTATION" android:value="landscape" />
             <meta-data android:name="android.support.customtabs.trusted.STATUS_BAR_COLOR" android:resource="@color/noite" />
@@ -25,7 +26,7 @@
         </activity>
         <!-- "Configurações do site": o save mora no Chrome, e é lá que se limpa. A biblioteca 2.7.2 fecha o app na abertura se esta tela não estiver declarada -->
         <activity android:name="com.google.androidbrowserhelper.trusted.ManageDataLauncherActivity" android:exported="false">
-            <meta-data android:name="android.support.customtabs.trusted.MANAGE_SPACE_URL" android:value="https://croacxpress.com.br/" />
+            <meta-data android:name="android.support.customtabs.trusted.MANAGE_SPACE_URL" android:value="https://jogar.croacxpress.com.br/" />
         </activity>
         <provider android:name="androidx.core.content.FileProvider" android:authorities="br.com.croacxpress.jogo.arquivos" android:exported="false" android:grantUriPermissions="true">
             <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/arquivos" />

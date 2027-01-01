@@ -35,6 +35,8 @@ export async function freio(req, rota, limite, { seg = 60, pagou = false } = {})
 export const MAX_ERROS = 10, PRAZO_ERROS = 1800;
 export async function barrado(req, rota, limite = MAX_ERROS) { const r = await mandar('GET', nome(`freio:erro-${rota}:${ipDe(req)}`)); if (Number(r?.result ?? 0) >= limite) throw new Falha('calma_longa', 429); }
 export const errou = (req, rota, seg = PRAZO_ERROS) => contar(`erro-${rota}:${ipDe(req)}`, seg);
+/** para quem tenta de novo sozinho: o mesmo palpite errado, repetido, conta uma vez só (repetir não ajuda ninguém a adivinhar) */
+export async function errouEste(req, rota, palpite, seg = PRAZO_ERROS) { if ((await mandar('SET', nome(`palpite:${rota}:${ipDe(req)}:${palpite}`), 1, 'EX', seg, 'NX'))?.result) await errou(req, rota, seg); }
 /** chave do pedido de compra: o jogo manda o mesmo `pedido` se a pessoa tocar duas vezes. Com ela, a Stripe e o Mercado Pago devolvem a MESMA página de pagamento,
  *  em vez de abrir outra. Entra tudo o que define a compra: mudou o produto, o preço ou o e-mail, é outra compra. Sem `pedido` (jogo antigo): undefined */
 export function chaveDoPedido(pedido, ...partes) { if (pedido === undefined) return undefined; if (typeof pedido !== 'string' || !/^[a-z0-9-]{16,64}$/i.test(pedido)) throw new Falha('pedido', 400); return createHmac('sha256', 'croacxpress|pedido').update(JSON.stringify([pedido, ...partes])).digest('hex').slice(0, 48); }

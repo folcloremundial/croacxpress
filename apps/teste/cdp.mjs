@@ -15,7 +15,7 @@ export async function pagina(porta, ms = 90000, alivia = false) {
   const ate = async (f, ms2 = 90000, ...a) => { const fim2 = Date.now() + ms2; for (;;) { try { const v = await roda(f, ...a); if (v) return v; } catch { /* trocando de página */ } if (Date.now() > fim2) return null; await dorme(400); } };
   return { manda, roda, ate, avisos, fechar: () => ws.close() };
 }
-const DENTRO = () => location.hostname === 'croacxpress.com.br' && document.readyState === 'complete' && !document.querySelector('#carregando') && !!document.querySelector('canvas');
+const DENTRO = () => location.hostname === 'jogar.croacxpress.com.br' && document.readyState === 'complete' && !document.querySelector('#carregando') && !!document.querySelector('canvas');
 /** o que tem de funcionar igual nos dois apps: o jogo abre direto, save na nuvem, pagamento que sai e volta, e o Passe */
 export async function conferir(P, ok, foto) {
   ok('abre direto no jogo', await P.ate(DENTRO, 240000), await P.roda(() => location.href).catch(String)); await dorme(2500); await foto('1-jogo');

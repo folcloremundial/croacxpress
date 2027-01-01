@@ -23,10 +23,9 @@ for (const [n, m] of Object.entries(MODELO)) {
   const t = ler(`.claude/agents/${n}.md`), cabeca = t.split('---')[1]; ok(cabeca.includes(`name: ${n}\n`) && cabeca.includes(`model: ${m}\n`), `${n} usa ${m}`);
 }
 const linhas = ler('CLAUDE.md').split('\n').length; ok(linhas <= 151, `CLAUDE.md curto: ${linhas} linhas`);
-// caminhos entre crases, com pasta e extensão. Os que só chegam com um PR aberto ficam de fora até entrarem
-const DEPOIS = /^(api\/parceria\.js|src\/parceria\/)/;
+// caminhos entre crases, com pasta e extensão
 for (const f of ['CLAUDE.md', ...readdirSync(join(raiz, 'docs/contexto')).map((n) => `docs/contexto/${n}`)]) {
-  const faltam = [...ler(f).matchAll(/`(\.?[\w.-]+\/[\w./-]+\.(?:mjs|js|md|json|css|txt|yml|glb|py))`/g)].map((m) => m[1]).filter((p) => !DEPOIS.test(p) && !existsSync(join(raiz, p))); ok(!faltam.length, `${f}: caminhos existem${faltam.length ? ` (faltam ${faltam.join(', ')})` : ''}`);
+  const faltam = [...ler(f).matchAll(/`(\.?[\w.-]+\/[\w./-]+\.(?:mjs|js|md|json|css|txt|yml|glb|py))`/g)].map((m) => m[1]).filter((p) => !existsSync(join(raiz, p))); ok(!faltam.length, `${f}: caminhos existem${faltam.length ? ` (faltam ${faltam.join(', ')})` : ''}`);
 }
 for (const [, p] of ler('CLAUDE.md').matchAll(/`(docs\/contexto\/[\w-]+\.md)`/g)) ok(existsSync(join(raiz, p)), p);
 console.log(ruins ? `${ruins} FALHA(S)` : 'TUDO CERTO'); process.exit(ruins ? 1 : 0);

@@ -8,6 +8,8 @@ import { join } from 'node:path';
 import { WIKI, figura, paginasWiki } from './wiki.mjs';
 
 const SITE = 'https://croacxpress.com.br';
+/** o endereço só do jogo (JOGO_ENDERECO, construir.mjs). Vazio: o jogo mora no próprio site */
+let casa = ''; export const casaDoJogo = (u) => { casa = u; };
 export const GRUPOS = [
   ['O jogo', [['inicio', 'Início'], ['guia', 'Como jogar'], ['historia', 'História'], ['personagens', 'Personagens'], ['wiki', 'Wiki'], ['novidades', 'Novidades']]],
   ['Ajuda', [['suporte', 'Suporte'], ['reclamacoes', 'Reclamações'], ['sugestoes', 'Sugestões']]],
@@ -27,7 +29,7 @@ export function topo(atual, portal = false) {
   <header class="topo">
     <div class="topo-dentro">
       <a class="marca" href="${portal ? 'index.html' : 'inicio.html'}"><img src="assets/abertura-logo.png" width="236" height="84" alt="CroacXpress"></a>
-      <a class="botao botao-jogar" href="${portal ? 'index.html' : '/#jogar'}">Jogar${portal ? '' : '<span> agora</span>'}</a>
+      <a class="botao botao-jogar" href="${portal ? 'index.html' : `${casa}/#jogar`}">Jogar${portal ? '' : '<span> agora</span>'}</a>
       <details class="gaveta"><summary class="botao botao-menu"><span class="fechado">Menu</span><span class="aberto">Fechar</span></summary><nav class="menu" aria-label="Páginas do site">${lista}</nav></details>
     </div>
   </header>
@@ -44,7 +46,7 @@ export function rodape(contato, portal = false) {
         <p>Um jogo de aventura em 3D do sapo carteiro, para jogar no navegador. Um jogo de Caio, feito com muito amor.</p>
         <p>Contato: <a href="mailto:${contato}">${contato}</a></p>
       </div>
-      ${portal ? '' : `<div><h2>O jogo</h2><ul><li><a href="/#jogar">Jogar</a></li>${lista(GRUPOS[0][1])}</ul></div>`}
+      ${portal ? '' : `<div><h2>O jogo</h2><ul><li><a href="${casa}/#jogar">Jogar</a></li>${lista(GRUPOS[0][1])}</ul></div>`}
       <div><h2>Ajuda</h2><ul>${portal ? lista(LEGAIS) : lista([...GRUPOS[1][1], ['contato', 'Fale conosco'], ...GRUPOS[2][1]])}<li><a href="licencas.txt">Créditos e licenças</a></li></ul></div>
     </div>
   </footer>`;
@@ -81,7 +83,7 @@ const COM_ANUNCIO = ['inicio', 'sobre', 'historia', 'personagens', 'guia', 'novi
 const quadro = (img, alt, legenda) => `<figure class="quadro"><img src="imagens/${img}.png" width="320" height="180" loading="lazy" decoding="async" alt="${alt}">${legenda ? `<figcaption>${legenda}</figcaption>` : ''}</figure>`;
 const fala = (quem, texto) => `<blockquote class="fala"><cite>${quem}</cite>${texto}</blockquote>`;
 // os apps oficiais: os arquivos moram nos Releases do GitHub e os botões apontam direto para eles. Versão nova: muda aqui (apps/LEIA-ME.md)
-const APPS = 'https://github.com/folcloremundial/croacxpress/releases/download/apps-v1.0.0', APK = `${APPS}/CroacXpress.apk`, PC = `${APPS}/CroacXpress-Instalador.exe`;
+const APPS = 'https://github.com/folcloremundial/croacxpress/releases/download/apps-v1.1.0', APK = `${APPS}/CroacXpress.apk`, PC = `${APPS}/CroacXpress-Instalador.exe`;
 // os quatro desenhos de "Instalar no iPhone": um celular simples, sempre o mesmo, com o que importa em destaque
 const CELULAR = (oque, dentro) => `<svg viewBox="0 0 120 120" role="img" aria-label="Desenho: ${oque}" shape-rendering="crispEdges"><rect x="26" y="2" width="68" height="116" fill="#000"/><rect x="24" y="6" width="72" height="108" fill="#000"/><rect x="30" y="10" width="60" height="100" fill="#1d2b53"/><rect x="50" y="5" width="20" height="2" fill="#5f574f"/>${dentro}</svg>`;
 const SAPO = (x, y) => `<g transform="translate(${x} ${y})"><path fill="#008751" d="M2 6h20v12H2zM4 18h16v2H4z"/><path fill="#00e436" d="M2 4h6v4H2zM16 4h6v4h-6zM2 8h20v6H2z"/><path fill="#fff1e8" d="M4 4h2v2H4zM18 4h2v2h-2z"/><path fill="#000" d="M5 5h1v2H5zM18 5h1v2h-1zM7 14h10v1H7z"/><path fill="#29adff" d="M6 0h12v3H6z"/><path fill="#ffec27" d="M11 1h2v2h-2z"/></g>`;
@@ -93,7 +95,7 @@ const ICONE = `<path fill="#5f574f" d="M36 18h12v12H36zM54 18h12v12H54zM72 18h12
 const chamada = (titulo = 'Pronto para a primeira entrega?', [aonde, rotulo] = ['guia', 'Ver o guia'], texto = 'O CroacXpress abre direto no navegador, no celular ou no computador. Os capítulos 1 e 2 são de graça.') => `<section class="chamada">
         <h2>${titulo}</h2>
         <p>${texto}</p>
-        <div class="botoes"><a class="botao botao-jogar" href="/#jogar">Jogar agora</a><a class="botao botao-claro" href="${aonde}.html">${rotulo}</a></div>
+        <div class="botoes"><a class="botao botao-jogar" href="${casa}/#jogar">Jogar agora</a><a class="botao botao-claro" href="${aonde}.html">${rotulo}</a></div>
       </section>`;
 
 // ───────────────────────────── as páginas ─────────────────────────────
@@ -113,7 +115,7 @@ const CONTEUDO = {
         ${quadro('menu', 'Tela inicial do CroacXpress: o sapo carteiro numa vitória-régia ao entardecer')}
         <div>
           <p class="lide">Um jogo de aventura em 3D, em pixel grande. Pule, nade, escale, coaxe e entregue cartas de um vale seco até acima das nuvens.</p>
-          <div class="botoes"><a class="botao botao-jogar grande" href="/#jogar">Jogar agora</a><a class="botao botao-claro" href="guia.html">Como jogar</a></div>
+          <div class="botoes"><a class="botao botao-jogar grande" href="${casa}/#jogar">Jogar agora</a><a class="botao botao-claro" href="guia.html">Como jogar</a></div>
           <div class="botoes baixar"><a class="botao botao-baixar so-iphone" href="#instalar-iphone">Instalar no iPhone</a><a class="botao botao-baixar fora-iphone" href="${APK}">Baixar para Android</a><a class="botao botao-baixar fora-iphone" href="${PC}">Baixar para PC</a></div>
           <p class="miudo fora-iphone"><a href="#instalar">Como instalar</a></p>
           <ul class="pontos"><li>Capítulos 1 e 2 de graça</li><li>Celular e computador</li><li>Livre para todos os públicos</li></ul>
@@ -122,7 +124,7 @@ const CONTEUDO = {
       <section id="instalar-iphone" class="instalar-iphone">
         <h2>Como instalar no iPhone e no iPad</h2>
         <ol class="ilustrados">
-          <li>${CELULAR('o jogo aberto no Safari', JOGO_ABERTO)}<div><h3>Abra o jogo no Safari</h3><p>Toque em <a href="/#jogar">Abrir o jogo</a> e espere a tela inicial aparecer.</p></div></li>
+          <li>${CELULAR('o jogo aberto no Safari', JOGO_ABERTO)}<div><h3>Abra o jogo no Safari</h3><p>Toque em <a href="${casa}/#jogar">Abrir o jogo</a> e espere a tela inicial aparecer.</p></div></li>
           <li>${CELULAR('o botão Compartilhar, um quadrado com uma seta para cima', COMPARTILHAR)}<div><h3>Toque em Compartilhar</h3><p>É o quadrado com uma seta para cima. Se ele não aparecer, toque antes nos três pontinhos ao lado do endereço.</p></div></li>
           <li>${CELULAR('a opção Adicionar à Tela de Início no menu', ADICIONAR)}<div><h3>Escolha Adicionar à Tela de Início</h3><p>Role o menu para baixo até achar. Se aparecer "Abrir como App da Web", deixe ligado.</p></div></li>
           <li>${CELULAR('o ícone do CroacXpress na tela do iPhone', ICONE)}<div><h3>Toque em Adicionar</h3><p>O ícone do sapo aparece na tela do aparelho e abre o jogo direto, em tela cheia.</p></div></li>
