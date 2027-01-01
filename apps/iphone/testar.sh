@@ -7,7 +7,12 @@ AUTORIDADE="$SAIDA/../autoridade.pem" IPHONE="$SAIDA" node apps/teste/servidor.m
 for _ in $(seq 30); do grep -q pronto servidor.log && break; sleep 1; done; grep -q pronto servidor.log || { cat servidor.log; exit 1; }
 ID=$(xcrun simctl list devices available -j | node -e 'const d=JSON.parse(require("fs").readFileSync(0)).devices,v=Object.keys(d).filter(k=>/iOS/.test(k)).sort((a,b)=>a.localeCompare(b,"en",{numeric:true})).reverse();for(const k of v){const i=d[k].find(x=>/^iPhone 1[67]$/.test(x.name))??d[k].find(x=>/^iPhone/.test(x.name));if(i){console.error(k,i.name);console.log(i.udid);break}}')
 xcrun simctl boot "$ID"; xcrun simctl bootstatus "$ID" -b >/dev/null; xcrun simctl keychain "$ID" add-root-cert autoridade.pem
-( cd apps/iphone && xcodegen generate -q && xcodebuild test -project TesteIphone.xcodeproj -scheme Teste -destination "id=$ID" -derivedDataPath /tmp/iphone > /tmp/xcode.log 2>&1 ) || { grep -v SO_CONNECTION_IDLE /tmp/xcode.log > /tmp/limpo.log; grep -E "error|failed|Assertion" /tmp/limpo.log | tail -20; tail -15 /tmp/limpo.log; echo 'FALHOU o robô parou' >> "$SAIDA/resultado.txt"; }
+# num Mac recém-ligado a primeira abertura do Safari pode passar do tempo do robô: abre uma vez antes, sem pressa
+( xcrun simctl launch "$ID" com.apple.mobilesafari & P=$!; for _ in $(seq 180); do kill -0 $P 2>/dev/null || break; sleep 1; done; kill $P 2>/dev/null ) || true; sleep 20; xcrun simctl terminate "$ID" com.apple.mobilesafari || true
+( cd apps/iphone && xcodegen generate -q )
+robo() { ( cd apps/iphone && xcodebuild test -project TesteIphone.xcodeproj -scheme Teste -destination "id=$ID" -derivedDataPath /tmp/iphone > /tmp/xcode.log 2>&1 ) && return 0; grep -v SO_CONNECTION_IDLE /tmp/xcode.log > /tmp/limpo.log; grep -E "error|failed|Assertion" /tmp/limpo.log | tail -20; tail -15 /tmp/limpo.log; return 1; }
+# parou antes da primeira conferência: foi o simulador que não abriu, e o robô parte de novo uma vez. Com qualquer conferência feita, não repete
+robo || { [ ! -s "$SAIDA/resultado.txt" ] && echo 'nada foi conferido: o robô parte de novo' && robo; } || echo 'FALHOU o robô parou' >> "$SAIDA/resultado.txt"
 cut -c1-5000 "$SAIDA/resultado.txt"
 # as fotos também vão para o registro, pequenas, para quem acompanha sem poder baixar os arquivos da rodada
 for f in "$SAIDA"/*.png; do n=$(basename "$f" .png); sips -Z 1000 -s format jpeg -s formatOptions 60 "$f" --out "/tmp/$n.jpg" >/dev/null 2>&1 && base64 -i "/tmp/$n.jpg" | fold -w 4000 | sed "s/^/FOTO $n /"; done
