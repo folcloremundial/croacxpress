@@ -1,6 +1,7 @@
 // JÁ COMPREI com o código do e-mail, na tela de verdade: a loja e o passe pedem o código, ele chega por e-mail (correio de mentira na
 // máquina) e só com ele as compras voltam. O servidor é o de verdade (api/), com um Redis de verdade; o jogo é o da bancada.
 //   node tools/sapo/testar-codigo-compras.mjs [pasta das fotos]
+import { rotaDeVerdade } from './rotas.mjs';
 import { mkdirSync } from 'node:fs';
 import { abrir } from './bancada.mjs';
 import { ligarCaderno, ligarCorreio } from './caderno-de-verdade.mjs';
@@ -11,7 +12,7 @@ Object.assign(process.env, { PASSE_SEGREDO: 'segredo-de-mentira', STORAGE_KV_RES
   SMTP_USER: 'brejo', SMTP_PASS: 'x', SMTP_HOST: '127.0.0.1', SMTP_PORT: String(COR.porta), SMTP_FROM: 'correio@brejo.test' });
 for (const k of ['STRIPE_SECRET_KEY', 'MERCADOPAGO_ACCESS_TOKEN', 'RESEND_API_KEY']) delete process.env[k];
 globalThis.fetch = async (u, o) => (String(u) === 'https://caderno.test' ? CAD.atende(o) : rede(u, o));
-const API = {}; for (const r of ['verify-purchase', 'loja', 'mercadopago/verify', 'save-nuvem']) API[r] = (await import(`../../api/${r}.js`)).POST;
+const API = {}; for (const r of ['verify-purchase', 'loja', 'mercadopago/verify', 'save-nuvem']) API[r] = (await rotaDeVerdade(r)).POST;
 const carta = (e) => [...COR.cartas].reverse().find((c) => c.para === e), codigo = (e) => carta(e)?.texto.match(/\b\d{6}\b/)?.[0];
 const chamadas = [];
 

@@ -2,13 +2,14 @@
 //   node tools/sapo/ci-seguranca.mjs [--base=origin/main] [--relatorio=arquivo.md]
 // Precisa do dist/ pronto (npm run build) para conferir o que vai para o navegador.
 // Confere: chave ou segredo no código e no jogo publicado; avisos da Stripe e do Mercado Pago recusados sem assinatura
-// certa; /api/painel fechado sem a chave; CSP e cabeçalhos de segurança do vercel.json não afrouxados em relação à base;
+// certa; /api/painel fechado sem a chave; no máximo 12 funções em api/ (o limite da Vercel grátis) e todo endereço público atendido; CSP e cabeçalhos de segurança do vercel.json não afrouxados em relação à base;
 // dependências com falha conhecida (npm audit); e lista os arquivos sensíveis que o PR mexeu.
 import { execFileSync } from 'node:child_process';
 import { createHmac } from 'node:crypto';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { ENDERECOS, MAXIMO, arquivoDe, funcoes, rotaDeVerdade } from './rotas.mjs';
 
 const arg = (k, d) => process.argv.find((a) => a.startsWith(`--${k}=`))?.slice(k.length + 3) ?? d;
 const BASE = arg('base', 'origin/main'), RELATORIO = arg('relatorio'), RAIZ = new URL('../..', import.meta.url).pathname;
@@ -89,6 +90,21 @@ try {
   r = await ler(await get(`?chave=${chave}`)); ok('painel', 'chave certa passa da porta', r.status !== 401, JSON.stringify(r));
   delete process.env.PAINEL_SEGREDO;
 } catch (e) { ok('painel', 'rota do painel carrega', false, e.message); }
+// o plano grátis da Vercel recusa a publicação inteira com mais de 12 funções; só se descobria ao publicar
+{
+  const L = funcoes(), sem = [], METODOS = ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'];
+  ok('funções', `no máximo ${MAXIMO} funções em api/ (são ${L.length})`, L.length <= MAXIMO, `são ${L.length}: ${L.join(', ')}. Junte rotas numa área, como api/area-jogo.js`);
+  for (const [r, m] of Object.entries(ENDERECOS)) { try { const M = await rotaDeVerdade(r), tem = METODOS.filter((k) => typeof M[k] === 'function').join(' '); if (tem !== m) sem.push(`/api/${r} atende "${tem}", deveria ser "${m}"`); } catch (e) { sem.push(e.message); } }
+  ok('funções', 'todo endereço público de api/ continua atendido, com os mesmos métodos', !sem.length, sem.join('; '));
+  // pela URL de fora e pela que vercel.json escreve, a rota certa responde: cada uma reclama do próprio jeito de um pedido vazio
+  const errada = [], V = JSON.parse(readFileSync(join(RAIZ, 'vercel.json'), 'utf8')).rewrites.filter((x) => x.source.startsWith('/api/'));
+  for (const x of V) { const r = x.source.slice(5); if (!arquivoDe(r)) { errada.push(`${x.source}: sem destino`); continue; }
+    const M = await rotaDeVerdade(r); for (const u of [x.source, x.destination]) if (M.rotaDe?.(`https://croacxpress.com.br${u}`) !== r) errada.push(`${u} não cai em ${r}`);
+    const D = await import(join(RAIZ, `api/_rotas/${r}.js`)), diz = async (f, u) => { const q = await f(pede(u, { cab: { host: 'croacxpress.com.br' } })); return `${q.status} ${await q.text()}`; };
+    const certo = await diz(D.POST, x.source); for (const u of [x.source, x.destination]) { const veio = await diz(M.POST, u); if (veio !== certo) errada.push(`${u}: ${veio}, deveria ser ${certo}`); } }
+  ok('funções', 'o roteador entrega cada endereço à rota dele', !errada.length, errada.join('; '));
+  if (existsSync(join(RAIZ, 'api/area-jogo.js'))) { const A = await rotaDeVerdade('area-jogo'), ruins = []; for (const u of ['/api/area-jogo', '/api/area-jogo?rota=painel', '/api/area-jogo?rota=constructor', '/api/area-jogo?rota=../_vip', '/api/nada', '/api/nada?rota=erro']) { const q = await A.POST(pede(u)); if (q.status !== 404) ruins.push(`${u}: ${q.status}`); } ok('funções', 'endereço fora da lista do roteador: 404', !ruins.length, ruins.join('; ')); }
+}
 globalThis.fetch = redeReal;
 const fora = pediuRede.filter((u) => !/^https:\/\/(api\.stripe\.com|api\.mercadopago\.com)\//.test(u));
 ok('pagamentos', 'as rotas não chamaram nenhum site estranho', !fora.length, fora.slice(0, 4).join(', '));
@@ -136,7 +152,7 @@ const sens = mexidos.filter((f) => SENSIVEL.test(f));
 const falhas = res.filter((x) => !x.ok && x.grave), avisos = res.filter((x) => !x.ok && !x.grave);
 console.log(falhas.length ? `${falhas.length} FALHA(S)` : 'TUDO CERTO', avisos.length ? `(${avisos.length} aviso(s))` : '');
 if (RELATORIO) {
-  const grupos = [...new Set(res.map((x) => x.grupo))], NOME = { segredos: 'Chaves e senhas', pagamentos: 'Avisos de pagamento (Stripe e Mercado Pago)', painel: 'Painel de números', csp: 'CSP e cabeçalhos', 'dependências': 'Dependências' };
+  const grupos = [...new Set(res.map((x) => x.grupo))], NOME = { segredos: 'Chaves e senhas', pagamentos: 'Avisos de pagamento (Stripe e Mercado Pago)', painel: 'Painel de números', 'funções': 'Funções da Vercel (limite do plano grátis)', csp: 'CSP e cabeçalhos', 'dependências': 'Dependências' };
   const linhas = [`### Revisor de segurança: ${falhas.length ? `❌ ${falhas.length} problema(s)` : '✅ nada grave'}${avisos.length ? `, ${avisos.length} aviso(s)` : ''}`, ''];
   for (const g of grupos) { const l = res.filter((x) => x.grupo === g), ruins = l.filter((x) => !x.ok); linhas.push(`- ${ruins.length ? (ruins.some((x) => x.grave) ? '❌' : '⚠️') : '✅'} **${NOME[g] ?? g}:** ${ruins.length ? ruins.map((x) => `${x.nome}. ${x.d.replace(/\n/g, ' ').slice(0, 300)}`).join(' / ') : `${l.length} conferência(s) ok`}`); }
   linhas.push('', sens.length ? `Arquivos sensíveis mexidos neste PR (vale um olhar com calma): ${sens.map((f) => `\`${f}\``).join(', ')}` : 'Este PR não mexe em arquivo sensível (pagamento, servidor, CSP, save, trava).', '');

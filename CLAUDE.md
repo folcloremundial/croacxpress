@@ -34,7 +34,7 @@ Nunca imprima `js/main.js` (300 KB), `js/ingles.js` (396 KB), `js/sapo.js` ou `j
 |---|---|
 | `js/` | O jogo. `main.js` liga tudo; um arquivo ou família por mapa, morador ou sistema |
 | `src/` | Partes separadas do jogo: `passe`, `loja`, `nuvem`, `security`, `anuncios`, `config` |
-| `api/` | Rotas do servidor. Arquivo com `_` na frente é peça interna, não é rota |
+| `api/` | Rotas do servidor. Arquivo ou pasta com `_` na frente é peça interna, não é rota. No máximo 12 funções (plano grátis da Vercel; hoje são 10): rota nova do jogo, só com POST, entra em `api/_rotas/`, `api/area-jogo.js` e `vercel.json`. Endereço novo vai para a lista de `tools/sapo/rotas.mjs` |
 | `site/` | Páginas do site (`paginas.mjs`, `wiki.mjs`) |
 | `apps/` | App Android, instalador do Windows e os testes deles |
 | `public/`, `assets/`, `vendor/` | `ads.txt`, arquivos do jogo e three.js |

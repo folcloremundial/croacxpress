@@ -1,4 +1,4 @@
-// O save na nuvem, do lado do aparelho. Quem decide é o servidor (sapo/api/save-nuvem.js): aqui só se pede. A sessão mora num cookie que a página não lê.
+// O save na nuvem, do lado do aparelho. Quem decide é o servidor (api/_rotas/save-nuvem.js): aqui só se pede. A sessão mora num cookie que a página não lê.
 // O automático continua no aparelho; a nuvem só muda quando a pessoa toca em SALVAR.
 import { CAMPOS, defeito, resumoDe } from './formato.js';
 const LUGAR = 'croacxpress-nuvem';   // { a: código deste aparelho, e: último e-mail confirmado, v: versão da nuvem que este aparelho gravou ou trouxe }

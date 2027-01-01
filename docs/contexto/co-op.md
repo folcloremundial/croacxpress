@@ -6,7 +6,7 @@
 
 | Assunto | Arquivos |
 |---|---|
-| Encontro dos dois aparelhos (sala de 6 letras) | `api/parceria.js` |
+| Encontro dos dois aparelhos (sala de 6 letras) | `api/_rotas/parceria.js` |
 | Ligação direta entre os aparelhos (WebRTC) | `src/parceria/conexao.js` |
 | O que é da história e o que é de cada sapo | `src/parceria/mundo.js` (funções puras, testáveis no Node) |
 | Quem manda o quê e quando | `src/parceria/parceria.js` |

@@ -1,6 +1,6 @@
 // Contagem anônima de uso, só no site oficial (no pacote dos portais e na bancada nada disto liga). Serve para saber quantos abrem o jogo, quanto tempo jogam
 // e até onde chegam. Não vai nome, e-mail, save, código do aparelho nem nada que identifique alguém: só o nome da etapa e um número sorteado que vive
-// nesta aba (sessionStorage) e some quando ela fecha. O servidor (api/metrica.js) guarda só somas por dia.
+// nesta aba (sessionStorage) e some quando ela fecha. O servidor (api/_rotas/metrica.js) guarda só somas por dia.
 //   abriu, comecou_jogo, fim_treino, fim_cap1, fim_cap2, viu_passe, clicou_comprar, comprou: uma vez por aba. minuto: a cada 60 s de jogo de verdade
 export const ETAPAS = ['abriu', 'comecou_jogo', 'fim_treino', 'fim_cap1', 'fim_cap2', 'viu_passe', 'clicou_comprar', 'comprou'];
 const LIGADO = typeof __METRICA__ !== 'undefined' && __METRICA__ === true && typeof window !== 'undefined';

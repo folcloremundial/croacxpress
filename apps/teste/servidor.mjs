@@ -1,6 +1,7 @@
 // O site de mentira dos testes dos apps: o dist desta branch, a api de verdade e uma Stripe de mentira, em https://croacxpress.com.br (o navegador do
 // app é apontado para cá). Só serve para testar: nada daqui vai para o app nem para o site. Precisa do redis-server.
 //   STRIPE_SECRET_KEY=sk_test_de_mentira npm run build && node apps/teste/servidor.mjs [porta] [digital extra do certificado do APK]
+import { rotaDeVerdade } from '../../tools/sapo/rotas.mjs';
 import https from 'node:https';
 import { execFileSync } from 'node:child_process';
 import { copyFileSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
@@ -22,7 +23,7 @@ globalThis.fetch = async (u, o) => {
   }
   const d = S.get(c.split('/')[4]); return d ? J(d) : J({ data: [], has_more: false }, c === '/v1/checkout/sessions' ? 200 : 404);
 };
-const API = {}; for (const r of ['create-checkout', 'verify-purchase', 'loja', 'mercadopago/checkout', 'mercadopago/verify', 'save-nuvem', 'metrica']) API[r] = await import(`../../api/${r}.js`);
+const API = {}; for (const r of ['create-checkout', 'verify-purchase', 'loja', 'mercadopago/checkout', 'mercadopago/verify', 'save-nuvem', 'metrica']) API[r] = await rotaDeVerdade(r);
 let dist = join(raiz, 'dist'); const VERCEL = JSON.parse(await readFile(join(raiz, 'vercel.json'), 'utf8')), JOGAR = 'jogar.croacxpress.com.br', SO_SITE = new RegExp(`^${VERCEL.redirects[0].source.replace(':pagina', '').replace('.html', '\\.html')}$`);
 const cab = Object.fromEntries(JSON.parse(await readFile(join(raiz, 'vercel.json'), 'utf8')).headers[0].headers.map((h) => [h.key, h.value]));
 const TIPO = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.mp3': 'audio/mpeg' };

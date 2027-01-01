@@ -1,5 +1,6 @@
-// O save na nuvem: a rota de verdade (sapo/api/save-nuvem.js) num Redis de verdade, com e-mail falso, e o jogo pronto (sapo/dist) usando tudo.
+// O save na nuvem: a rota de verdade (api/_rotas/save-nuvem.js) num Redis de verdade, com e-mail falso, e o jogo pronto (sapo/dist) usando tudo.
 //   STRIPE_SECRET_KEY=sk_test_de_mentira npm --prefix sapo run build && node tools/sapo/testar-nuvem.mjs [partes: api,formato,jogo,espelho,links] [pasta das fotos]
+import { rotaDeVerdade } from './rotas.mjs';
 import http from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { mkdirSync } from 'node:fs';
@@ -16,7 +17,7 @@ process.env.STRIPE_SECRET_KEY = 'sk_test_de_mentira'; process.env.STORAGE_KV_RES
 const CAD = await ligarCaderno(), COR = await ligarCorreio(), rede = globalThis.fetch, resend = [];
 globalThis.fetch = async (u, o) => { u = String(u); if (u === 'https://caderno.test') return CAD.atende(o); if (u === 'https://api.resend.com/emails') { resend.push(JSON.parse(o.body)); return new Response('{}'); } if (u.startsWith('https://')) throw new Error('fora'); return rede(u, o); };
 const ligaCorreio = () => Object.assign(process.env, { SMTP_USER: 'brejo', SMTP_PASS: 'x', SMTP_HOST: '127.0.0.1', SMTP_PORT: String(COR.porta), SMTP_FROM: 'correio@brejo.test' });
-const { POST, GET } = await import('../../sapo/api/save-nuvem.js'), PRECO = await import('../../sapo/api/create-checkout.js'), { CAMPOS, defeito, emailLimpo, resumoDe } = await import('../../sapo/src/nuvem/formato.js');
+const { POST, GET } = await rotaDeVerdade('save-nuvem'), PRECO = await import('../../sapo/api/create-checkout.js'), { CAMPOS, defeito, emailLimpo, resumoDe } = await import('../../sapo/src/nuvem/formato.js');
 console.error = () => {};   // os avisos do servidor são esperados aqui
 
 const cab = Object.fromEntries(JSON.parse(await readFile(`${raiz}/vercel.json`, 'utf8')).headers[0].headers.map((h) => [h.key, h.value])); cab['Content-Security-Policy'] = cab['Content-Security-Policy'].replace('; upgrade-insecure-requests', '');

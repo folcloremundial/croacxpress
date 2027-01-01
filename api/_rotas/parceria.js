@@ -2,8 +2,8 @@
 // aqui e o anfitrião deixa a resposta. Dali em diante a partida corre direto de um aparelho para o outro (src/parceria/conexao.js) e nada do jogo
 // passa pelo servidor. O convite tem o endereço de internet do aparelho: por isso fica guardado só por 1 minuto, e a sala some sozinha.
 import { createHash, randomBytes, randomInt } from 'node:crypto';
-import { Falha, barrado, comErros, corpoDe, errouEste, freio, origem, responder } from './_comum.js';
-import { mandar, nome, temRegistro } from './_registro.js';
+import { Falha, barrado, comErros, corpoDe, errouEste, freio, origem, responder } from '../_comum.js';
+import { mandar, nome, temRegistro } from '../_registro.js';
 
 const LETRAS = 'ABCDEFGHJKLMNPQRSTUVWXYZ', SALA = 3 * 3600, CONVITE = 60;   // sem I nem O, que se confundem com 1 e 0
 const resumo = (t) => createHash('sha256').update(t).digest('hex').slice(0, 40), chave = (c) => nome(`sala:${c}`), noCaderno = async (...c) => { const r = await mandar(...c); if (!r) throw new Falha('fora', 503); return r.result; };

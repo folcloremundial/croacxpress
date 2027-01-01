@@ -1,6 +1,7 @@
 // As proteções do servidor, com as rotas de verdade num Redis de verdade (local e vazio): limites por endereço e por e-mail, trava de palpites,
 // armadilha, compra que não se repete, registro de erros sem dados pessoais, tamanho máximo, cópia de segurança com a volta de um save e teste de carga.
 //   node tools/sapo/testar-protecao.mjs
+import { rotaDeVerdade } from './rotas.mjs';
 import { createHmac } from 'node:crypto';
 import { execFile } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
@@ -16,7 +17,7 @@ for (const k of ['RESEND_API_KEY', 'MERCADOPAGO_ACCESS_TOKEN']) delete process.e
 globalThis.fetch = async (u, o) => { u = String(u); if (u === 'https://caderno.test') { comandos++; return CAD.atende(o); }
   if (u.startsWith('https://api.stripe.com/')) { if (o.method === 'POST') { const c = o.headers['idempotency-key'] ?? o.headers['Idempotency-Key']; pedidos.push(c); if (!sessoes.has(c)) sessoes.set(c, `cs_live_${String(sessoes.size).padStart(20, 'a')}`); const id = sessoes.get(c); return Response.json({ id, url: `https://checkout.stripe.com/c/${id}` }); } return avisoDaStripe ? Response.json(avisoDaStripe) : Response.json({ error: {} }, { status: 404 }); }
   if (u.startsWith('https://')) throw new Error('fora'); return rede(u, o); };
-const R = {}; for (const r of ['save-nuvem', 'painel', 'armadilha', 'erro', 'create-checkout', 'verify-purchase', 'loja', 'stripe/webhook', 'metrica', 'parceria']) R[r] = await import(`../../api/${r}.js`);
+const R = {}; for (const r of ['save-nuvem', 'painel', 'armadilha', 'erro', 'create-checkout', 'verify-purchase', 'loja', 'stripe/webhook', 'metrica', 'parceria']) R[r] = await rotaDeVerdade(r);
 const calado = console.error; console.error = () => {};
 const pede = async (rota, corpo, { ip = '9.9.9.9', metodo = 'POST', cab = {}, cru, q = '' } = {}) => { const r = await R[rota][metodo](new Request(`https://croacxpress.com.br/api/${rota}${q}`, { method: metodo, headers: { 'content-type': 'application/json', origin: 'https://croacxpress.com.br', host: 'croacxpress.com.br', 'x-forwarded-for': ip, ...cab }, body: metodo === 'GET' ? undefined : cru ?? JSON.stringify(corpo) })), t = await r.text(); let j = {}; try { j = JSON.parse(t); } catch {} return { s: r.status, j, cookie: r.headers.get('set-cookie')?.split(';')[0] }; };
 const limpa = () => CAD.comando('FLUSHALL'), ap = (n) => `aparelho-${n}`.padEnd(24, '0'), codigo = (e) => [...COR.cartas].reverse().find((c) => c.para === e)?.texto.match(/\b\d{6}\b/)?.[0], outro = (c) => String((Number(c) + 1) % 1e6).padStart(6, '0');

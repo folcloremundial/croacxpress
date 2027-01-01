@@ -5,10 +5,10 @@
 //   entrar   { aparelho, email, codigo } abre a sessão neste aparelho
 //   salvar   { email, vista, dados }    vista = versão da nuvem que a pessoa viu; mudou no meio: 409 com a nova
 //   carregar { email }   apagar { email }   sair
-import { Falha, aparelhoDe, comErros, corpoDe, freio, origem, responder } from './_comum.js';
-import { enviarCodigo, temCorreio } from './_correio.js';
-import { abrirSessao, apagarConta, contaDe, criarCodigo, esquecerCodigo, fecharSessao, gravarSave, lerSave, semSessao, sessaoDe, teto, usarCodigo } from './_nuvem.js';
-import { LIMITE, defeito, emailLimpo, resumoDe } from '../src/nuvem/formato.js';
+import { Falha, aparelhoDe, comErros, corpoDe, freio, origem, responder } from '../_comum.js';
+import { enviarCodigo, temCorreio } from '../_correio.js';
+import { abrirSessao, apagarConta, contaDe, criarCodigo, esquecerCodigo, fecharSessao, gravarSave, lerSave, semSessao, sessaoDe, teto, usarCodigo } from '../_nuvem.js';
+import { LIMITE, defeito, emailLimpo, resumoDe } from '../../src/nuvem/formato.js';
 
 const HORA = 3600, DIA = 86400, com = (r, biscoito) => { r.headers.append('set-cookie', biscoito); return r; }, capa = (s) => s && { versao: s.versao, updatedAt: s.updatedAt, resumo: s.resumo };
 const contaDoCorpo = (q) => { const e = emailLimpo(q.email); if (!e) throw new Falha('email', 400); return [contaDe(e), e]; };

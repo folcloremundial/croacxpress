@@ -1,4 +1,4 @@
-// A ligação direta entre os dois aparelhos (WebRTC, canal de dados cifrado). O servidor (api/parceria.js) só entrega o convite e a resposta; depois
+// A ligação direta entre os dois aparelhos (WebRTC, canal de dados cifrado). O servidor (api/_rotas/parceria.js) só entrega o convite e a resposta; depois
 // disso ele não participa. Dois canais: 'agora' (posição do sapo: vai 15 vezes por segundo, e o que se perde não volta) e 'certo' (o que não pode se
 // perder: mundo, entregas, moedas e gestos, em ordem). Caiu: os dois voltam a se procurar pela mesma sala, com o mesmo código.
 const ESTUN = [{ urls: ['stun:stun.cloudflare.com:3478', 'stun:stun.l.google.com:19302'] }];   // grátis: só dizem ao aparelho qual é o endereço dele
