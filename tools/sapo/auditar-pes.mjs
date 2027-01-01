@@ -38,8 +38,8 @@ const partes = await Promise.all(Object.entries(AREAS).flatMap(([area, tipos]) =
     juntaAlvos();
     const medir = (out) => {
       const g = sapo.corpo.parent.getObjectByName('pernasSapo'); if (!g) return;
-      if (!sol.length) for (const pe of pes) { pe.getWorldPosition(V); let m = null; for (const c of g.children) { const e = c.matrix.elements; if (Math.hypot(e[12] - V.x, e[14] - V.z) < 0.03 && Math.abs(e[13] - V.y) < 0.03 && c.geometry.attributes.position.count > 200) m = c; } sol.push(m); }
-      sol.forEach((m, i) => { if (!m) return; for (const zl of i < 2 ? [0, 0.1] : [0, 0.12, 0.22]) { V.set(0, -0.011, zl).applyMatrix4(m.matrix); const x = V.x, y = V.y, z = V.z, c = chaoVisto(x, y, z); out.push(c === null ? 0.5 : y - c); } });
+      if (!sol.length) for (const pe of pes) { pe.getWorldPosition(V); let m = null; for (const c of g.getObjectByName('pernasDedos')?.skeleton.bones ?? []) { const e = c.matrixWorld.elements; if (Math.hypot(e[12] - V.x, e[14] - V.z) < 0.03 && Math.abs(e[13] - V.y) < 0.03) m = c; } sol.push(m); }
+      sol.forEach((m, i) => { if (!m) return; for (const zl of i < 2 ? [0, 0.1] : [0, 0.12, 0.22]) { V.set(0, -0.011, zl).applyMatrix4(m.matrixWorld); const x = V.x, y = V.y, z = V.z, c = chaoVisto(x, y, z); out.push(c === null ? 0.5 : y - c); } });
     };
     const parado = [], andando = [], pontos = [];
     for (const q of pts) {

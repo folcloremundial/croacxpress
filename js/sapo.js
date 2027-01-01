@@ -19,7 +19,7 @@ import { FISICA, tempoNoAr } from '../src/config/fisica.js';
 import { autorizarTeleporte, autorizarImpulso } from '../src/security/fisica.js';
 
 export const ESCALA = 0.3;
-const PAPO_ANCORA = [0, 0.258, 0.3];   // debaixo da mandíbula (medido na malha em descanso: fundo da cabeça em y≈0,25 para z 0,28–0,36)          // a malha mede ~3,4 de comprimento → ~1 m de jogo
+const PAPO_ANCORA = [0, 0.268, 0.3];   // debaixo da mandíbula (medido na malha em descanso: fundo da cabeça em y≈0,25 para z 0,28–0,36)          // a malha mede ~3,4 de comprimento → ~1 m de jogo
 // a física (gravidade, pulos, andar, nado) mora em src/config/fisica.js, selada
 const { G, G_QUEDA, PULO_ALTO, MEGA, QUIQUE, PULINHO, SALTINHO, ANDAR, VEL_ANDAR, PAREDE, GUIADO, NADO_IMP, NADO_MAX } = FISICA;
 // postura sentada: tronco (linha Back→Shoulders, que já tem 21° no modelo) a ~37° de nariz para cima, quadril a
@@ -81,11 +81,11 @@ export async function carregarSapo(cena, url, manchas) {
     const g = new THREE.Group(), fora = new THREE.Mesh(new THREE.SphereGeometry(1, 8, 4), new THREE.MeshBasicMaterial({ color: 0x7e2553 }));
     const dentro = new THREE.Mesh(new THREE.SphereGeometry(0.7, 8, 4), new THREE.MeshBasicMaterial({ color: 0xff77a8 }));
     fora.scale.set(0.11, 1, 0.05); dentro.scale.set(0.075, 0.7, 0.04); dentro.position.z = 0.012; g.add(fora, dentro);
-    g.position.set(0, 0.255 - PIVO, 0.43); g.scale.y = 0.0001; pivo.add(g); s.bocaMalha = g;
+    g.position.set(0, 0.277 - PIVO, 0.425); g.scale.y = 0.0001; pivo.add(g); s.bocaMalha = g;
   }
   // papo: a bolsa de som debaixo do queixo; respira devagar parado e enche duas vezes no coaxo ("ri-bbit")
   {
-    const papo = new THREE.Mesh(new THREE.SphereGeometry(1, 10, 6), new THREE.MeshBasicMaterial({ color: 0xffccaa }));
+    const papo = new THREE.Mesh(new THREE.SphereGeometry(1, 10, 6), new THREE.MeshBasicMaterial({ color: new THREE.Color().setHex(0xffccaa, THREE.LinearSRGBColorSpace) }));
     const brilho = new THREE.Mesh(new THREE.SphereGeometry(0.45, 6, 4), new THREE.MeshBasicMaterial({ color: 0xfff1e8 }));
     brilho.position.set(0.25, 0.35, 0.55); papo.add(brilho);
     // a origem da malha é a face de cima (encosta na mandíbula): inflando, cresce só para baixo e para a frente
@@ -1401,7 +1401,7 @@ export async function carregarSapo(cena, url, manchas) {
     pivo.rotation.x = s.incl - s.boca * 0.12 + giro - s.deitado * 2.02 - s.puxa * 0.2; pivo.rotation.z = s.lado + s.balanco + MA.rola; ORG.olha += (s.olhar - ORG.olha) * (1 - Math.exp(-dt * 2.6)); pivo.rotation.y = ORG.olha * 0.34 + MA.ginga; pivo.position.z = ORG.rec; pivo.position.x = MA.lado;   // abrindo a boca, a cabeça sobe um pouquinho
     s.gesto?.(dt, pivo);
     const ronca = s.dorme > 0.5 ? 0.1 + 0.16 * Math.max(0, Math.sin(s.tt * 2.03)) : 0; uniformes.dorme.value = s.dorme > 0.5 ? 1 : 0;
-    s.bocaMalha.scale.y = Math.max(0.0001, s.bocaBase.y * Math.max(s.boca, ronca) * 0.06);
+    s.bocaMalha.scale.y = Math.max(0.0001, s.bocaBase.y * Math.max(s.boca, ronca) * 0.06); s.bocaMalha.visible = Math.max(s.boca, ronca) > 0.01;
     // nadando: só a cabeça (e a bolha da bolsa) fora d'água; o corpo afunda devagar e balança na marola
     s.afunda = (s.afunda ?? 0) + ((s.nadando ? NADO_AFUNDA + 0.01 * Math.sin(s.tt * 2.4) + (s.mergulho ?? 0) : 0) - (s.afunda ?? 0)) * (1 - Math.exp(-dt * 6));
     assentar(dt);
@@ -1437,47 +1437,49 @@ export async function carregarSapo(cena, url, manchas) {
 
 // ── mochila de carteiro: caixas fechadas (sem placa fina, nunca fica vazada), maior e por cima das costas,
 // presa ao osso do tronco (acompanha o pulo) e com um balanço de mola próprio ──
-const BOLSA_VELHA = ['Bolsa', 'Tampa', 'Costura', 'Correia', 'Fivela', 'Bolso', 'Argola', 'Carta', 'Lacre', 'Selo'];
 function montarMochila(raiz, corpo, partes) {
-  for (const n of BOLSA_VELHA) for (const m of partes[n] ?? []) m.visible = false;
   const mats = {}, mat = (n) => (mats[n] ??= materialSapo(n));
   const g = new THREE.Group(), mola = new THREE.Group(); g.add(mola);
-  const caixa = (n, w, h, d, x, y, z, rx = 0, rz = 0) => { const m = new THREE.Mesh(h === 0.035 || Math.min(w, h, d) > 0.1 ? alisar(caixaMacia(w, h, d, 0.22)) : new THREE.BoxGeometry(w, h, d), mat(n)); m.position.set(x, y, z); m.rotation.set(rx, 0, rz); m.frustumCulled = false; mola.add(m); return m; };
-  // corpo da bolsa (couro), um pouco mais largo embaixo: duas caixas
-  caixa('Bolsa', 0.31, 0.15, 0.2, 0, 0.075, 0);
-  caixa('Bolsa', 0.33, 0.05, 0.22, 0, 0.02, 0);
-  // costuras claras nas quinas de trás
-  for (const sx of [-1, 1]) caixa('Costura', 0.012, 0.15, 0.012, sx * 0.152, 0.08, 0.1);
-  // tampa por cima, caindo na frente (lado de trás do sapo, que é o que a câmera vê)
-  caixa('Tampa', 0.335, 0.035, 0.23, 0, 0.16, 0.005);
-  caixa('Tampa', 0.335, 0.085, 0.03, 0, 0.12, 0.118);
-  caixa('Costura', 0.3, 0.01, 0.01, 0, 0.082, 0.134);
-  // correia e fivela dourada fechando a tampa
-  caixa('Correia', 0.045, 0.13, 0.012, 0, 0.09, 0.136);
-  caixa('Fivela', 0.07, 0.045, 0.016, 0, 0.065, 0.14);
-  caixa('Correia', 0.03, 0.025, 0.02, 0, 0.065, 0.145);
-  // bolsos dos lados com argola
-  for (const sx of [-1, 1]) { caixa('Bolso', 0.04, 0.09, 0.13, sx * 0.175, 0.06, 0.01); caixa('Argola', 0.012, 0.03, 0.03, sx * 0.198, 0.1, 0.01); }
-  // cartas espiando por baixo da tampa, com lacre vermelho e um selo
-  caixa('Carta', 0.12, 0.08, 0.012, -0.06, 0.205, -0.02, 0, 0.18);
-  caixa('Carta', 0.11, 0.07, 0.012, 0.05, 0.195, -0.05, 0, -0.22);
-  caixa('Lacre', 0.025, 0.025, 0.016, -0.065, 0.2, -0.012, 0, 0.18);
-  caixa('Selo', 0.025, 0.03, 0.014, 0.075, 0.205, -0.042, 0, -0.22);
-  // alça de mão em cima
-  caixa('Correia', 0.12, 0.015, 0.02, 0, 0.19, 0.06); for (const sx of [-1, 1]) caixa('Correia', 0.015, 0.03, 0.02, sx * 0.055, 0.175, 0.06);
+  const poe = (n, geo, x = 0, y = 0, z = 0, rx = 0, rz = 0) => { const m = new THREE.Mesh(geo, mat(n)); m.position.set(x, y, z); m.rotation.set(rx, 0, rz); m.frustumCulled = false; mola.add(m); return m; };
+  const caixa = (n, w, h, d, x, y, z, rx = 0, rz = 0) => poe(n, Math.min(w, h, d) > 0.03 ? alisar(caixaMacia(w, h, d, 0.28)) : new THREE.BoxGeometry(w, h, d), x, y, z, rx, rz);
+  /** couro costurado: o contorno de lado [z, y] puxado pela largura w, com as duas pontas arredondadas */
+  const couro = (n, P, w, b = 0.022) => {
+    const V = [], cz = P.reduce((s, q) => s + q[0], 0) / P.length, cy = P.reduce((s, q) => s + q[1], 0) / P.length, K = P.length, enc = (q, f) => { const l = Math.hypot(q[0] - cz, q[1] - cy) || 1; return [q[0] - (q[0] - cz) / l * f, q[1] - (q[1] - cy) / l * f]; };
+    const A = [[-w / 2, b], [-w / 2 + b * 0.35, b * 0.3], [-w / 2 + b, 0], [w / 2 - b, 0], [w / 2 - b * 0.35, b * 0.3], [w / 2, b]].map(([x, f]) => P.map((q) => { const [z, y] = enc(q, f); return [x, y, z]; }));
+    for (let i = 0; i + 1 < A.length; i++) for (let k = 0; k < K; k++) { const l = (k + 1) % K; V.push(...A[i][k], ...A[i][l], ...A[i + 1][l], ...A[i][k], ...A[i + 1][l], ...A[i + 1][k]); }
+    for (const [a, s] of [[A[0], 1], [A[A.length - 1], 0]]) for (let k = 1; k + 1 < K; k++) V.push(...a[0], ...a[s ? k + 1 : k], ...a[s ? k : k + 1]);
+    return poe(n, alisar(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(V, 3))));
+  };
+  // bojo: fundo que abraça o lombo, barriga cheia atrás e boca mais estreita em cima. z cresce para trás do sapo
+  couro('Bolsa', [[-0.088, 0.02], [-0.05, 0.004], [0.04, 0.004], [0.086, 0.02], [0.104, 0.065], [0.094, 0.125], [0.07, 0.15], [-0.062, 0.15], [-0.088, 0.11]], 0.29);
+  // tampa: uma folha só de couro que nasce na frente, passa por cima e cai atrás, com a ponta arredondada, e o debrum claro na beirada
+  couro('Tampa', [[-0.092, 0.118], [-0.072, 0.157], [-0.02, 0.172], [0.05, 0.17], [0.092, 0.148], [0.113, 0.1], [0.116, 0.07], [0.102, 0.07], [0.098, 0.105], [0.078, 0.138], [-0.06, 0.14]], 0.306, 0.012);
+  couro('Tampa', [[0.1, 0.075], [0.116, 0.075], [0.117, 0.056], [0.112, 0.046], [0.102, 0.046]], 0.24, 0.02);
+  caixa('Costura', 0.226, 0.007, 0.006, 0, 0.054, 0.1165); for (const sx of [-1, 1]) caixa('Costura', 0.007, 0.058, 0.006, sx * 0.14, 0.1, 0.1185, -0.12);
+  // correia, fivela de latão vazada e a ponta da correia passando por ela
+  caixa('Correia', 0.042, 0.085, 0.01, 0, 0.098, 0.1185, -0.12); caixa('Correia', 0.036, 0.04, 0.01, 0, 0.024, 0.108, 0.3);
+  for (const sx of [-1, 1]) caixa('Fivela', 0.011, 0.046, 0.013, sx * 0.027, 0.056, 0.121); for (const sy of [-1, 1]) caixa('Fivela', 0.065, 0.011, 0.013, 0, 0.056 + sy * 0.02, 0.121); caixa('Fivela', 0.01, 0.034, 0.008, 0, 0.056, 0.127);
+  // bolsos dos lados, com aba e botão; no direito, um rolo de mapa amarrado
+  for (const sx of [-1, 1]) { caixa('Bolso', 0.046, 0.085, 0.12, sx * 0.158, 0.052, 0.008); caixa('Tampa', 0.05, 0.03, 0.126, sx * 0.159, 0.087, 0.008); caixa('Argola', 0.01, 0.018, 0.018, sx * 0.187, 0.078, 0.01); }
+  poe('Carta', alisar(new THREE.CylinderGeometry(0.019, 0.019, 0.17, 6)), -0.155, 0.125, 0.0, 0.16, 0.1); poe('Lacre', new THREE.CylinderGeometry(0.021, 0.021, 0.014, 6), -0.152, 0.14, 0.003, 0.16, 0.1);
+  // cartas espiando pela boca da bolsa: envelopes em leque, com a dobra, o lacre e o selo virados para trás
+  const carta = (x, y, z, rx, rz, w, h, selo) => { const e = new THREE.Group(); e.position.set(x, y, z); e.rotation.set(rx, 0, rz); e.updateMatrix(); const q = (n, a, b, c, dx, dy, dz, r = 0) => { const m = caixa(n, a, b, c, dx, dy, dz, 0, r); m.updateMatrix(); m.matrix.premultiply(e.matrix).decompose(m.position, m.quaternion, m.scale); };
+    q('Carta', w, h, 0.01, 0, 0, 0); if (selo) { q('Selo', 0.026, 0.03, 0.005, w * 0.3, h * 0.2, 0.0065); q('Costura', w * 0.4, 0.005, 0.004, -w * 0.14, h * 0.22, 0.006); q('Costura', w * 0.28, 0.005, 0.004, -w * 0.2, h * 0.08, 0.006); }
+    else if (selo === false) { const a = Math.atan2(h * 0.42, w / 2); for (const s of [-1, 1]) q('Costura', Math.hypot(w / 2, h * 0.42), 0.005, 0.004, s * w / 4, h * 0.29, 0.006, s * a); q('Lacre', 0.024, 0.024, 0.008, 0, h * 0.08, 0.0075, 0.785); } };
+  carta(-0.07, 0.192, -0.03, -0.1, 0.2, 0.125, 0.088, false); carta(0.062, 0.196, -0.045, -0.06, -0.17, 0.12, 0.09, true); carta(0, 0.2, -0.066, 0.02, 0.03, 0.13, 0.1);
   // nada disso se mexe em separado: uma malha por cor em vez de uma por pedaço (menos desenhos na placa, a mesma bolsa)
   { const por = new Map(); for (const m of [...mola.children]) (por.get(m.material) ?? por.set(m.material, []).get(m.material)).push(m);
     for (const [material, L] of por) { if (L.length < 2) continue; const V = [], N = [], v = new THREE.Vector3(), n3 = new THREE.Matrix3();
       for (const m of L) { m.updateMatrix(); n3.getNormalMatrix(m.matrix); const g2 = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry, p = g2.attributes.position, q = g2.attributes.normal; for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(m.matrix); V.push(v.x, v.y, v.z); v.fromBufferAttribute(q, i).applyMatrix3(n3).normalize(); N.push(v.x, v.y, v.z); } mola.remove(m); }
       const g2 = new THREE.BufferGeometry(); g2.setAttribute('position', new THREE.Float32BufferAttribute(V, 3)); g2.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); const m = new THREE.Mesh(g2, material); m.frustumCulled = false; mola.add(m); } }
   // põe nas costas (coordenadas do corpo na pose de descanso) e prende ao osso do tronco sem mudar onde está
-  corpo.add(g); g.position.set(0, 0.41, -0.1); g.rotation.set(-0.15, Math.PI, 0, 'YXZ'); g.scale.setScalar(0.9);
+  corpo.add(g); g.position.set(0, 0.352, -0.092); g.rotation.set(-0.42, Math.PI, 0, 'YXZ'); g.scale.setScalar(0.92);
   corpo.updateMatrixWorld(true);
   let torso = null; raiz.traverse((o) => { if (o.isBone && o.name === 'Torso') torso = o; });
   if (torso) torso.attach(g);
   // bolha de sabão em volta da bolsa quando o sapo nada: as cartas dos moradores não molham (desenho em materialBolha)
   const bolha = new THREE.Mesh(new THREE.SphereGeometry(0.215, 18, 12), materialBolha());
-  bolha.renderOrder = 5; bolha.frustumCulled = false; bolha.position.set(0, 0.09, 0.01); bolha.scale.setScalar(0.0001); mola.add(bolha);
+  bolha.renderOrder = 5; bolha.frustumCulled = false; bolha.position.set(0, 0.09, 0.01); bolha.scale.setScalar(0.0001); bolha.visible = false; mola.add(bolha);
   const m = { g, mola, a: 0, v: 0, bolha, b: 0, casa: null };
   /** tira das costas (a bolsa passa a ser da cena, no mesmo lugar) e põe de volta */
   m.tirar = (cena) => { if (m.casa) return; m.casa = { pai: g.parent, p: g.position.clone(), q: g.quaternion.clone(), e: g.scale.clone() }; cena.attach(g); };

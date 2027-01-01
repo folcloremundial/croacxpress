@@ -28,8 +28,8 @@ export async function criarSapoMenu(cena, pai, manchas) {
   // boca e papo, presos na cabeça
   const cor = (h) => new THREE.MeshBasicMaterial({ color: new THREE.Color().setHex(h, THREE.LinearSRGBColorSpace) }), boca = new THREE.Group(), papo = new THREE.Mesh(new THREE.SphereGeometry(1, 10, 6), cor(0xffccaa));
   { const f = new THREE.Mesh(new THREE.SphereGeometry(1, 8, 4), cor(0x7e2553)), i = new THREE.Mesh(new THREE.SphereGeometry(0.7, 8, 4), cor(0xff77a8)), l = new THREE.Mesh(new THREE.SphereGeometry(0.42, 6, 4), cor(0xfff1e8));
-    f.scale.set(0.11, 0.05, 0.05); i.scale.set(0.075, 0.034, 0.04); i.position.z = 0.012; boca.add(f, i); boca.position.set(0, 0.255 - MEIO, 0.43);
-    papo.geometry.translate(0, -1, 0.4); l.position.set(0.25, -0.65, 0.95); papo.add(l); papo.position.set(0, 0.258 - MEIO, 0.3); pivo.add(boca, papo); corpo.updateMatrixWorld(true); osso.Head.attach(boca); osso.Head.attach(papo); }
+    f.scale.set(0.11, 0.05, 0.05); i.scale.set(0.075, 0.034, 0.04); i.position.z = 0.012; boca.add(f, i); boca.position.set(0, 0.277 - MEIO, 0.43);
+    papo.geometry.translate(0, -1, 0.4); l.position.set(0.25, -0.65, 0.95); papo.add(l); papo.position.set(0, 0.268 - MEIO, 0.3); pivo.add(boca, papo); corpo.updateMatrixWorld(true); osso.Head.attach(boca); osso.Head.attach(papo); }
   const bocaB = boca.scale.clone(), papoB = papo.scale.clone();
   // língua: um cordão que vai da boca até a ponta
   const lingua = new THREE.Group(), fita = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.03, 1, 6, 1).translate(0, 0.5, 0), cor(0xff77a8)), ponta = new THREE.Mesh(new THREE.IcosahedronGeometry(0.05, 1), cor(0xff004d)); lingua.add(fita, ponta); lingua.visible = false; cena.add(lingua);

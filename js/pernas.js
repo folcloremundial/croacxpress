@@ -15,11 +15,11 @@ const SOME = /^(Front(UpLeg|LowLeg|Foot)|Back(Leg|UpLeg|LowLeg|Foot))[LR]$/;
 // tarso comprido até o alvo BackFoot. Dianteira: braço e antebraço cheios que afinam no punho, até FrontFoot. Terminar no
 // osso do pé (e não no _end da canela) fecha a folga de até 2–3 cm que aparecia no chute e no pouso.
 const PERFIL = {
-  coxa: [[0, 0.086], [0.14, 0.1], [0.34, 0.102], [0.58, 0.082], [0.82, 0.06], [1, 0.05]],
-  canela: [[0, 0.05], [0.12, 0.062], [0.3, 0.069], [0.52, 0.054], [0.78, 0.036], [1, 0.032]],
-  tarso: [[0, 0.034], [0.2, 0.037], [0.55, 0.03], [0.85, 0.031], [1, 0.034]],
-  braco: [[0, 0.044], [0.3, 0.052], [0.7, 0.042], [1, 0.037]],
-  antebraco: [[0, 0.038], [0.28, 0.051], [0.6, 0.042], [1, 0.028]],
+  coxa: [[0, 0.092], [0.14, 0.112], [0.34, 0.118], [0.58, 0.096], [0.82, 0.067], [1, 0.054]],
+  canela: [[0, 0.054], [0.12, 0.068], [0.3, 0.077], [0.52, 0.06], [0.78, 0.039], [1, 0.034]],
+  tarso: [[0, 0.036], [0.2, 0.04], [0.55, 0.032], [0.85, 0.033], [1, 0.036]],
+  braco: [[0, 0.056], [0.3, 0.063], [0.7, 0.048], [1, 0.041]],
+  antebraco: [[0, 0.042], [0.28, 0.06], [0.6, 0.049], [1, 0.03]],
 };
 //   osso de partida, osso de chegada, perfil, lados
 const SEGS = (l) => [

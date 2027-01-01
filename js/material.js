@@ -535,9 +535,9 @@ export function cor(geo, seca, viva = seca) { geo = geo.index ? geo.toNonIndexed
 
 // ── sapo: malha com pele (skinning na GPU), 2 tons por face, rampas pelos nomes dos materiais do glb ──
 export const RAMPAS_SAPO = {
-  Green: [11, 3, 0], Yellow: [7, 15, 0.35], Red: [9, 4, 0], Black: [0, 0, 9], Dobra: [3, 1, 0], Grao: [3, 1, 0.35],
+  Green: [11, 3, 0], Yellow: [7, 15, 0.35], Red: [9, 4, 0.3], Black: [0, 0, 9], Brilho: [7, 7, 9], Linha: [1, 0, 0], Dobra: [3, 1, 0], Grao: [3, 1, 0.35],
   Flanco: [12, 1, 0], Perna: [11, 3, 0], Barra: [15, 9, 0.35], Dedos: [9, 4, 0.35], Teia: [4, 2, 0.1], Labio: [7, 15, 0.35], Pinta: [7, 15, 0.35],
-  Alca: [4, 2, 0], Bolsa: [4, 2, 0], Tampa: [4, 2, 0], Costura: [15, 4, 0.35], Correia: [2, 0, 0], Fivela: [10, 9, 0],
+  Alca: [4, 2, 0], Bolsa: [4, 2, 0], Tampa: [9, 4, 0], Costura: [15, 4, 0.35], Correia: [2, 0, 0], Fivela: [10, 9, 0],
   Bolso: [4, 2, 0], Argola: [10, 9, 0], Carta: [7, 6, 0], Lacre: [8, 2, 0], Selo: [12, 1, 0],
   Pedra: [6, 5, 0], OlhoPedra: [5, 0, 0], OlhoAceso: [10, 9, 0.35],
   FolhaV: [11, 3, 0.35], BordaV: [3, 1, 0], AvessoV: [8, 2, 0], PetalaV: [14, 8, 0.35], AsaV: [7, 12, 0.35], CorpoV: [12, 1, 0],
@@ -583,9 +583,9 @@ export function materialSapo(nome, manchas = null, pecas = null) {
   const [l, s, claro] = RAMPAS_SAPO[nome] ?? [11, 3, 0];
   const comManchas = nome === 'Green' && manchas;
   const nM = comManchas ? manchas.manchas.length : 1;
-  const tipo = { Green: 1, Perna: 2, Dobra: 2, Flanco: 2, Grao: 1, Pinta: 1, Dedos: 3, Teia: 3, Barra: 3, Black: 4, Red: 4, Boina: 4, Caule: 4, Lacre: 4, Crista: 4, Bico: 4, BicoS: 4, PenaG: 4, PenaS: 4, Lencol: 4, Furo: 4, Aro: 4, Metal: 4, Pedra: 4, OlhoPedra: 4, OlhoAceso: 4 }[nome] ?? 0;   // o que cada malha vira na fantasia: 1 pele, 2 calça, 3 luva, 4 fica como é
+  const tipo = { Green: 1, Perna: 2, Dobra: 2, Flanco: 2, Grao: 1, Pinta: 1, Dedos: 3, Teia: 3, Barra: 3, Black: 4, Red: 4, Brilho: 4, Linha: 4, Boina: 4, Caule: 4, Lacre: 4, Crista: 4, Bico: 4, BicoS: 4, PenaG: 4, PenaS: 4, Lencol: 4, Furo: 4, Aro: 4, Metal: 4, Pedra: 4, OlhoPedra: 4, OlhoAceso: 4 }[nome] ?? 0;   // o que cada malha vira na fantasia: 1 pele, 2 calça, 3 luva, 4 fica como é
   return new THREE.ShaderMaterial({
-    defines: { TIPO: tipo, ...(pecas ? { PECAS: '' } : nome === 'Green' ? { PELE: '' } : nome === 'Yellow' ? { BARRIGA: '' } : {}), ...(nome === 'Red' ? { OLHO: '' } : nome === 'Black' ? { PUPILA: '' } : {}), ...(comManchas ? { MANCHAS: '', NM: nM } : nome === 'Perna' ? { PERNA: '', NM: 1 } : ['Dedos', 'Teia', 'Barra'].includes(nome) ? { PE: '', NM: 1 } : { NM: 1 }) },
+    defines: { TIPO: tipo, ...(pecas ? { PECAS: '' } : nome === 'Green' ? { PELE: '' } : nome === 'Yellow' ? { BARRIGA: '' } : {}), ...(nome === 'Red' ? { OLHO: '' } : nome === 'Black' || nome === 'Brilho' ? { PUPILA: '' } : {}), ...(comManchas ? { MANCHAS: '', NM: nM } : nome === 'Perna' ? { PERNA: '', NM: 1 } : ['Dedos', 'Teia', 'Barra'].includes(nome) ? { PE: '', NM: 1 } : { NM: 1 }) },
     uniforms: {
       ...luzDoCeu, ...pecas, tc: uniformes.tc, tp: uniformes.tp, tf: uniformes.tf,
       dorme: uniformes.dorme, fantasia: uniformes.fantasia, pico: uniformes.pico, corteAgua: uniformes.corteAgua, projCam: uniformes.projCam, tempo: uniformes.tempo, aneis: uniformes.aneis, aneisDir: uniformes.aneisDir, aneisCaixa: uniformes.aneisCaixa, luz: uniformes.luz, lim: uniformes.lim, cl: { value: rgb3(l) }, cs: { value: rgb3(s) }, claro: { value: claro },
@@ -681,6 +681,9 @@ export function materialSapo(nome, manchas = null, pecas = null) {
         // câmera escurece inteira (contorno)
         if (dot(n, normalize(cameraPosition - vW)) < 0.5 || bayer(p) < 0.24) a = b;
         // perna de perereca: verde por cima; por dentro e por baixo laranja com listras pretas de tigre
+        // as manchas do dorso continuam na coxa e na batata da perna (onde a peça é grossa), presas à peça
+        vec2 pm = vec2(atan(vB.x, vB.z) * 1.1, vB.y * 4.2), pi = floor(pm), pf = fract(pm) - 0.5; float ph = hs2(pi + 3.0);
+        if (ph > 0.5 && length(vB.xz) > 0.055 && length(pf - 0.16 * vec2(ph - 0.5, 0.5 - ph)) < 0.2 + 0.16 * ph) { a = vec3(0.0, 0.529, 0.318); b = vec3(0.114, 0.169, 0.325); }
         if (n.y < 0.3) {
           float f = fract(vB.y * 6.0 + 0.6 * sin(atan(vB.x, vB.z) * 2.0));
           if (f < 0.28 || (f < 0.34 && xz)) { a = vec3(0.0); b = vec3(0.0); } else { a = ml; b = ms; }
