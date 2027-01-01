@@ -1,13 +1,17 @@
-// O site do CroacXpress em volta do jogo: Sobre, História, Personagens, Guia, Novidades e Fale conosco, mais o topo e o rodapé
-// que as páginas legais também usam (construir.mjs). HTML comum, sem script e sem estilo embutido (a CSP do vercel.json bloquearia).
+// O site do CroacXpress em volta do jogo: Início, Como jogar, História, Personagens, Wiki (wiki.mjs), Novidades, Reclamações, Sugestões, Sobre e
+// Fale conosco, mais o topo, o menu e o rodapé, que o Suporte e as páginas legais também usam (construir.mjs).
+// O menu tem todas as categorias (GRUPOS): no celular ele abre no botão MENU do topo, que fica preso no alto da tela; no computador, fica aberto ao lado. HTML comum, sem script e sem estilo embutido (a CSP do vercel.json bloquearia).
 // Tudo o que está aqui vem do jogo: nomes, capítulos, dicas e falas são os mesmos de js/. Fala nova de morador entra lá primeiro.
 // As imagens (site/img/) são quadros do próprio jogo, 320 × 180, mostrados em pixel grande.
 import { cp, mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { WIKI, figura, paginasWiki } from './wiki.mjs';
 
 const SITE = 'https://croacxpress.com.br';
-export const PAGINAS = [
-  ['sobre', 'Sobre'], ['historia', 'História'], ['personagens', 'Personagens'], ['guia', 'Guia'], ['novidades', 'Novidades'], ['contato', 'Fale conosco'],
+export const GRUPOS = [
+  ['O jogo', [['inicio', 'Início'], ['guia', 'Como jogar'], ['historia', 'História'], ['personagens', 'Personagens'], ['wiki', 'Wiki'], ['novidades', 'Novidades']]],
+  ['Ajuda', [['suporte', 'Suporte'], ['reclamacoes', 'Reclamações'], ['sugestoes', 'Sugestões']]],
+  ['Sobre', [['sobre', 'Sobre o jogo'], ['termos', 'Termos de Uso'], ['privacidade', 'Privacidade']]],
 ];
 const LEGAIS = [['suporte', 'Suporte'], ['termos', 'Termos de Uso'], ['privacidade', 'Política de Privacidade']];
 
@@ -15,17 +19,19 @@ const LEGAIS = [['suporte', 'Suporte'], ['termos', 'Termos de Uso'], ['privacida
 const CENARIO = '<div class="cenario" aria-hidden="true"><div class="cn-lua"><div class="cn-clarao"></div><div class="cn-disco"></div></div><div class="cn-nuvem"></div><div class="cn-nuvem cn-nuvem2"></div><div class="cn-margem"></div><div class="cn-margem cn-direita"></div><div class="cn-lumes"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="cn-anda"><div class="cn-pulo"><div class="cn-janela"><div class="cn-tira"></div></div></div></div></div>';
 /** o topo de toda página do site. atual: o nome do arquivo sem .html. portal: o pacote dos portais só tem o jogo e as páginas legais */
 export function topo(atual, portal = false) {
-  const lista = portal ? LEGAIS : PAGINAS;
-  const itens = lista.map(([k, nome]) => `<li><a href="${k}.html"${k === atual ? ' aria-current="page"' : ''}>${nome}</a></li>`).join('');
-  return `<a class="pular" href="#conteudo">Pular para o conteúdo</a>
+  const aqui = atual.startsWith('wiki') ? 'wiki' : atual, nome = GRUPOS.flatMap(([, l]) => l).find(([k]) => k === aqui)?.[1];
+  const itens = (l) => `<ul>${l.map(([k, n]) => `<li><a href="${k}.html"${k === aqui ? ` aria-current="${k === atual ? 'page' : 'true'}"` : ''}>${n}</a></li>`).join('')}</ul>`;
+  const lista = portal ? itens(LEGAIS) : GRUPOS.map(([g, l], i) => `<div class="prateleira p${i + 1}"><p>${g}</p>${itens(l)}</div>`).join('');
+  return `${portal ? '' : '<script src="js/em-pe.js"></script>\n  '}<a class="pular" href="#conteudo">Pular para o conteúdo</a>
   ${CENARIO}
   <header class="topo">
     <div class="topo-dentro">
-      <a class="marca" href="${portal ? 'index.html' : 'sobre.html'}"><img src="assets/abertura-logo.png" width="236" height="84" alt="CroacXpress"></a>
-      <a class="botao botao-jogar" href="${portal ? 'index.html' : '/#jogar'}">Jogar agora</a>
-      <nav class="menu" aria-label="Páginas do site"><ul>${itens}</ul></nav>
+      <a class="marca" href="${portal ? 'index.html' : 'inicio.html'}"><img src="assets/abertura-logo.png" width="236" height="84" alt="CroacXpress"></a>
+      <a class="botao botao-jogar" href="${portal ? 'index.html' : '/#jogar'}">Jogar${portal ? '' : '<span> agora</span>'}</a>
+      <details class="gaveta"><summary class="botao botao-menu"><span class="fechado">Menu</span><span class="aberto">Fechar</span></summary><nav class="menu" aria-label="Páginas do site">${lista}</nav></details>
     </div>
-  </header>`;
+  </header>
+  <nav class="menu lateral" aria-label="Páginas do site">${lista}</nav>`;
 }
 
 /** o rodapé de toda página. contato: o e-mail público do suporte (js/legal.js) */
@@ -38,8 +44,8 @@ export function rodape(contato, portal = false) {
         <p>Um jogo de aventura em 3D do sapo carteiro, para jogar no navegador. Um jogo de Caio, feito com muito amor.</p>
         <p>Contato: <a href="mailto:${contato}">${contato}</a></p>
       </div>
-      ${portal ? '' : `<div><h2>O jogo</h2><ul><li><a href="/#jogar">Jogar</a></li>${lista(PAGINAS.slice(0, 5))}</ul></div>`}
-      <div><h2>Ajuda</h2><ul>${portal ? '' : lista(PAGINAS.slice(5))}${lista(LEGAIS)}<li><a href="licencas.txt">Créditos e licenças</a></li></ul></div>
+      ${portal ? '' : `<div><h2>O jogo</h2><ul><li><a href="/#jogar">Jogar</a></li>${lista(GRUPOS[0][1])}</ul></div>`}
+      <div><h2>Ajuda</h2><ul>${portal ? lista(LEGAIS) : lista([...GRUPOS[1][1], ['contato', 'Fale conosco'], ...GRUPOS[2][1]])}<li><a href="licencas.txt">Créditos e licenças</a></li></ul></div>
     </div>
   </footer>`;
 }
@@ -69,8 +75,8 @@ export function cabeca({ k, titulo, desc, img = 'menu', anuncio }) {
     Sem bloco (slot), nada; na prévia da Vercel, uma caixa de teste no lugar, para ver onde ele fica */
 const espaco = (a) => a?.client && a.slot ? `<aside class="anuncio" aria-label="Anúncios"><p class="anuncio-rotulo">Anúncios</p><ins class="adsbygoogle" data-ad-client="${a.client}" data-ad-slot="${a.slot}" data-ad-format="auto" data-full-width-responsive="true" data-tag-for-child-directed-treatment="1"></ins></aside>`
   : a?.teste ? '<aside class="anuncio" aria-label="Anúncios"><p class="anuncio-rotulo">Anúncios</p><div class="anuncio-teste">Espaço de anúncio (só na prévia)</div></aside>' : '';
-// onde entram os anúncios: no meio (o marcador ANUNCIO no texto) e no fim de cada página de conteúdo. Fale conosco e as páginas legais ficam sem
-const COM_ANUNCIO = ['sobre', 'historia', 'personagens', 'guia', 'novidades'], MEIO = '<!--ANUNCIO-->';
+// onde entram os anúncios: no meio (o marcador ANUNCIO no texto) e no fim de cada página de conteúdo. A ajuda e as páginas legais ficam sem
+const COM_ANUNCIO = ['inicio', 'sobre', 'historia', 'personagens', 'guia', 'novidades', 'wiki', ...WIKI.map(([k]) => k)], MEIO = '<!--ANUNCIO-->';
 
 const quadro = (img, alt, legenda) => `<figure class="quadro"><img src="imagens/${img}.png" width="320" height="180" loading="lazy" decoding="async" alt="${alt}">${legenda ? `<figcaption>${legenda}</figcaption>` : ''}</figure>`;
 const fala = (quem, texto) => `<blockquote class="fala"><cite>${quem}</cite>${texto}</blockquote>`;
@@ -81,7 +87,73 @@ const chamada = (titulo = 'Pronto para a primeira entrega?', [aonde, rotulo] = [
       </section>`;
 
 // ───────────────────────────── as páginas ─────────────────────────────
+// o recado pronto: abre o e-mail do aparelho já com o assunto e as perguntas. Quem não tem e-mail no aparelho copia o modelo da página
+const recado = (c, assunto, linhas, rotulo) => `<div class="correio"><strong>E-mail oficial</strong><a class="endereco" href="mailto:${c}?subject=${encodeURIComponent(assunto)}&amp;body=${encodeURIComponent(linhas.map((l) => `${l}:`).join('\r\n\r\n'))}">${c}</a>
+          <a class="botao botao-claro" href="mailto:${c}?subject=${encodeURIComponent(assunto)}&amp;body=${encodeURIComponent(linhas.map((l) => `${l}:`).join('\r\n\r\n'))}">${rotulo}</a></div>
+        <h2>O que escrever</h2>
+        <p>O botão já abre o e-mail com estas perguntas. Se ele não abrir no seu aparelho, copie o endereço e responda a elas.</p>
+        <ol class="passos">${linhas.map((l) => `<li>${l}</li>`).join('')}</ol>`;
+const ADULTO = '<p class="aviso"><strong>Para os responsáveis.</strong> Se você é criança ou adolescente, peça a um adulto para escrever. Nunca envie senha nem número de cartão.</p>';
 const CONTEUDO = {
+  inicio: {
+    titulo: 'CroacXpress: o jogo do sapo carteiro', desc: 'CroacXpress é um jogo brasileiro de aventura em 3D. Você é um sapo no primeiro dia de trabalho no Correio do Brejo. Jogue grátis no celular ou no computador.',
+    selo: 'Correio do Brejo', h1: 'O primeiro dia do sapo carteiro',
+    corpo: () => `</div>
+      <div class="lado abre">
+        ${quadro('menu', 'Tela inicial do CroacXpress: o sapo carteiro numa vitória-régia ao entardecer')}
+        <div>
+          <p class="lide">Um jogo de aventura em 3D, em pixel grande. Pule, nade, escale, coaxe e entregue cartas de um vale seco até acima das nuvens.</p>
+          <div class="botoes"><a class="botao botao-jogar grande" href="/#jogar">Jogar agora</a><a class="botao botao-claro" href="guia.html">Como jogar</a></div>
+          <ul class="pontos"><li>Capítulos 1 e 2 de graça</li><li>Celular e computador</li><li>Livre para todos os públicos</li></ul>
+        </div>
+      </div>
+      <h2>Escolha um caminho</h2>
+      <div class="grade miudos">
+        <a class="cartao atalho cor-laranja" href="historia.html"><span class="nome">História</span>${figura('retrato-tartaruga', 'A Dona Tartaruga')}<span class="conta">A chuva sumiu, e só o carteiro novo pode trazê-la de volta.</span></a>
+        <a class="cartao atalho cor-rosa" href="personagens.html"><span class="nome">Personagens</span>${figura('retrato-rita', 'A Rita Rã')}<span class="conta">Mais de vinte moradores, cada um com a sua voz.</span></a>
+        <a class="cartao atalho cor-verde" href="wiki.html"><span class="nome">Wiki</span>${figura('roupa-pavao', 'O sapo com a roupa de pavão')}<span class="conta">Roupas, peixes, lugares, pedidos e troféus.</span></a>
+        <a class="cartao atalho cor-azul" href="suporte.html"><span class="nome">Suporte</span>${figura('retrato-ladislau', 'O Ladislau')}<span class="conta">Progresso, compras e problemas para abrir o jogo.</span></a>
+      </div>
+      <h2>Seis capítulos</h2>
+      <ol class="tira">
+        ${[['vale-panorama', 'O Vale do Brejo', 'Grátis'], ['bosque-arvores', 'O Bosque dos Vaga-lumes', 'Grátis'], ['capitulo-3', 'O Pântano dos Sapos Mudos', 'Passe'], ['capitulo-4', 'A Serra dos Ecos', 'Passe'], ['capitulo-5', 'O Ninho das Nuvens', 'Passe'], ['capitulo-6', 'O Lago Real', 'Passe']].map(([img, n, a], i) => `<li><a href="historia.html#capitulo-${i + 1}"><img src="imagens/${img}.png" width="320" height="180" loading="lazy" decoding="async" alt=""><strong>${i + 1}. ${n}</strong><span>${a}</span></a></li>`).join('\n        ')}
+      </ol>
+      <div class="texto">
+        <p>Os capítulos 3 a 6 vêm no Passe Completo, uma compra única e opcional, feita por um adulto.</p>
+        <h2>Fale com o Correio</h2>
+        <p>Algo deu errado? Vá em <a href="reclamacoes.html">Reclamações</a>. Teve uma ideia? Mande em <a href="sugestoes.html">Sugestões</a>. As respostas mais procuradas estão no <a href="suporte.html">Suporte</a>.</p>`,
+  },
+
+  reclamacoes: {
+    titulo: 'Reclamações | CroacXpress', desc: 'Algo deu errado no CroacXpress? Reclame aqui: problema no jogo, compra, reembolso ou dados. Veja o que escrever para a resposta sair mais rápido.',
+    selo: 'Ajuda', h1: 'Reclamações',
+    corpo: (c) => `<p class="lide">Se algo deu errado, queremos saber. Escreva para o e-mail oficial do jogo.</p>
+        ${recado(c, 'Reclamação: CroacXpress', ['O que aconteceu', 'Em que parte do jogo ou do site', 'Qual é o aparelho e o navegador', 'Quando foi', 'Se foi uma compra: a data e o e-mail usado no pagamento'], 'Escrever reclamação')}
+        <h2>Resolve mais rápido por aqui</h2>
+        <ul>
+          <li><strong>Comprei e não apareceu:</strong> toque em Já comprei, na tela de pagamento, e digite o e-mail da compra. Mais em <a href="suporte.html#compras">Suporte, compras</a>.</li>
+          <li><strong>Quero o dinheiro de volta:</strong> são 7 dias corridos a partir da compra, sem precisar explicar o motivo. Escreva do e-mail usado na compra.</li>
+          <li><strong>O progresso sumiu:</strong> ele fica no navegador em que você jogou. Veja como <a href="suporte.html#progresso">trazer da nuvem</a>.</li>
+          <li><strong>Reclamação sobre dados pessoais:</strong> a <a href="privacidade.html">Política de Privacidade</a> lista os seus direitos.</li>
+        </ul>
+        ${ADULTO}`,
+  },
+
+  sugestoes: {
+    titulo: 'Sugestões | CroacXpress', desc: 'Tem uma ideia para o CroacXpress? Um morador, uma roupa, um lugar ou uma melhoria: mande para o Correio do Brejo.',
+    selo: 'Ajuda', h1: 'Sugestões',
+    corpo: (c) => `<p class="lide">Um morador novo, uma roupa, um lugar, um botão que atrapalha. Toda ideia cabe na caixa de correio.</p>
+        ${recado(c, 'Sugestão: CroacXpress', ['A minha ideia', 'Em que parte do jogo ela entra', 'Por que ela deixaria o jogo melhor'], 'Escrever sugestão')}
+        <h2>Bom saber</h2>
+        <ul>
+          <li>Lemos todas, mas nem toda ideia entra no jogo.</li>
+          <li>Conte a ideia com as suas palavras. Não precisa mandar desenho nem arquivo.</li>
+          <li>Achou erro de escrita no jogo, no site ou na <a href="wiki.html">wiki</a>? Também serve.</li>
+          <li>O que chegou de novo fica nas <a href="novidades.html">Novidades</a>.</li>
+        </ul>
+        ${ADULTO}`,
+  },
+
   sobre: {
     titulo: 'Sobre o CroacXpress: o jogo do sapo carteiro',
     desc: 'Conheça o CroacXpress, um jogo brasileiro de aventura em 3D no navegador: quem faz, como ele é feito, o estilo em pixel e como o jogo se mantém.',
@@ -136,12 +208,12 @@ const CONTEUDO = {
         <p>Cada capítulo abre com um cartão, um subtítulo e uma dica, como uma carta. Estes são os de verdade, do jeito que aparecem no jogo.</p>
       </div>
       <ol class="grade diario">
-        <li class="cartao cor-verde">${quadro('vale-correio', 'Trilha do Vale do Brejo com capim alto, pedras e árvores')}<h3><span class="numero">1</span>O Vale do Brejo</h3><p>O primeiro dia de trabalho. Casinhas, horta, lagoa e as primeiras caixas de correio. É aqui que a seca começa e onde a chuva volta primeiro.</p>${fala('Dica do capítulo', 'SIGA A LUZ AMARELA ATÉ CADA CAIXA DE CORREIO')}<p><span class="etiqueta">Grátis</span></p></li>
-        <li class="cartao cor-azul">${quadro('bosque-arvores', 'O Bosque dos Vaga-lumes à noite, com cogumelos, troncos e uma trilha de tábuas')}<h3><span class="numero">2</span>O Bosque dos Vaga-lumes</h3><p>Árvores gigantes, trilhas de tábuas e moradores que vivem lá no alto. O sapo aprende a subir com as ventosas.</p>${fala('Dica do capítulo', 'SUBA NAS ÁRVORES GIGANTES COM AS VENTOSAS')}<p><span class="etiqueta">Grátis</span></p></li>
-        <li class="cartao cor-lilas"><h3><span class="numero">3</span>O Pântano dos Sapos Mudos</h3><p>Uma neblina cobriu o pântano e os sapos de lá perderam a voz. O coaxo do carteiro abre caminho, e os troncos descem o canal com quem tiver coragem.</p>${fala('Dica do capítulo', 'TOQUE NA NOTA: O COAXO ABRE A NEBLINA')}<p><span class="etiqueta">Passe Completo</span></p></li>
-        <li class="cartao cor-laranja"><h3><span class="numero">4</span>A Serra dos Ecos</h3><p>Subidas, cachoeiras, corridas e entregas frágeis, urgentes e aéreas. Na nascente mora o Eco, que tem o costume de responder antes da hora.</p>${fala('A cachoeira que respondia antes', 'ESCUTAR TAMBÉM É RESPONDER')}<p><span class="etiqueta">Passe Completo</span></p></li>
-        <li class="cartao cor-rosa"><h3><span class="numero">5</span>O Ninho das Nuvens</h3><p>Um correio acima das nuvens, varais, redemoinhos e uma folha de embaúba para planar. A pergunta do capítulo é simples: quem recebe lá em cima?</p>${fala('Quem recebe lá em cima?', 'O QUE O VENTO LEVA, ALGUÉM RECEBE')}<p><span class="etiqueta">Passe Completo</span></p></li>
-        <li class="cartao cor-amarelo"><h3><span class="numero">6</span>O Lago Real</h3><p>As cartas reais, o portão, a torre e o fim da lenda. O último capítulo fica guardado para quem chega até ele.</p>${fala('Dica do capítulo', 'QUEM ENTREGA TAMBÉM CHEGA')}<p><span class="etiqueta">Passe Completo</span></p></li>
+        <li id="capitulo-1" class="cartao cor-verde">${quadro('vale-correio', 'Trilha do Vale do Brejo com capim alto, pedras e árvores')}<h3><span class="numero">1</span>O Vale do Brejo</h3><p>O primeiro dia de trabalho. Casinhas, horta, lagoa e as primeiras caixas de correio. É aqui que a seca começa e onde a chuva volta primeiro.</p>${fala('Dica do capítulo', 'SIGA A LUZ AMARELA ATÉ CADA CAIXA DE CORREIO')}<p><span class="etiqueta">Grátis</span></p></li>
+        <li id="capitulo-2" class="cartao cor-azul">${quadro('bosque-arvores', 'O Bosque dos Vaga-lumes à noite, com cogumelos, troncos e uma trilha de tábuas')}<h3><span class="numero">2</span>O Bosque dos Vaga-lumes</h3><p>Árvores gigantes, trilhas de tábuas e moradores que vivem lá no alto. O sapo aprende a subir com as ventosas.</p>${fala('Dica do capítulo', 'SUBA NAS ÁRVORES GIGANTES COM AS VENTOSAS')}<p><span class="etiqueta">Grátis</span></p></li>
+        <li id="capitulo-3" class="cartao cor-lilas">${quadro('capitulo-3', 'O Pântano dos Sapos Mudos coberto de neblina, com o caranguejo Ladislau na barraca')}<h3><span class="numero">3</span>O Pântano dos Sapos Mudos</h3><p>Uma neblina cobriu o pântano e os sapos de lá perderam a voz. O coaxo do carteiro abre caminho, e os troncos descem o canal com quem tiver coragem.</p>${fala('Dica do capítulo', 'TOQUE NA NOTA: O COAXO ABRE A NEBLINA')}<p><span class="etiqueta">Passe Completo</span></p></li>
+        <li id="capitulo-4" class="cartao cor-laranja">${quadro('capitulo-4', 'A trilha da Serra dos Ecos entre pedras e capim')}<h3><span class="numero">4</span>A Serra dos Ecos</h3><p>Subidas, cachoeiras, corridas e entregas frágeis, urgentes e aéreas. Na nascente mora o Eco, que tem o costume de responder antes da hora.</p>${fala('A cachoeira que respondia antes', 'ESCUTAR TAMBÉM É RESPONDER')}<p><span class="etiqueta">Passe Completo</span></p></li>
+        <li id="capitulo-5" class="cartao cor-rosa">${quadro('capitulo-5', 'O deck de madeira do Ninho das Nuvens, com ilhas ao fundo')}<h3><span class="numero">5</span>O Ninho das Nuvens</h3><p>Um correio acima das nuvens, varais, redemoinhos e uma folha de embaúba para planar. A pergunta do capítulo é simples: quem recebe lá em cima?</p>${fala('Quem recebe lá em cima?', 'O QUE O VENTO LEVA, ALGUÉM RECEBE')}<p><span class="etiqueta">Passe Completo</span></p></li>
+        <li id="capitulo-6" class="cartao cor-amarelo">${quadro('capitulo-6', 'O cais redondo do Lago Real ao entardecer')}<h3><span class="numero">6</span>O Lago Real</h3><p>As cartas reais, o portão, a torre e o fim da lenda. O último capítulo fica guardado para quem chega até ele.</p>${fala('Dica do capítulo', 'QUEM ENTREGA TAMBÉM CHEGA')}<p><span class="etiqueta">Passe Completo</span></p></li>
       </ol>
       <div class="texto">
         <p>Os capítulos 1 e 2 são de graça. Os capítulos 3 a 6 vêm no Passe Completo, uma compra única e opcional, feita por um adulto. Quer saber quem você vai encontrar pelo caminho? Veja os <a href="personagens.html">personagens</a>.</p>
@@ -163,40 +235,40 @@ const CONTEUDO = {
         <article class="cartao cor-verde">${quadro('vale-morador-coruja', 'A Dona Coruja, de óculos redondos, no meio do capim do Vale')}<h3>Dona Coruja</h3><p>A que sabe contar. Foi ela quem contou ao carteiro a lenda do Deus Sapo.</p>${fala('Dona Coruja', 'EU OUÇO UM INSETO A CEM METROS. IMAGINA A SUA BARRIGA.')}</article>
         <article class="cartao cor-verde">${quadro('vale-morador-tartaruga', 'A Dona Tartaruga, de casco verde e flor na cabeça')}<h3>Dona Tartaruga</h3><p>Sem pressa nenhuma, e com muita história para contar.</p>${fala('Dona Tartaruga', 'QUANDO EU ERA MOÇA O REI ERA OUTRO. DEMORA PRA TROCAR.')}</article>
         <article class="cartao cor-verde">${quadro('vale-morador-tatu', 'O Seu Tatu andando perto da casa dele')}<h3>Seu Tatu</h3><p>Já nasceu de armadura e entende de túnel como ninguém.</p>${fala('Seu Tatu', 'ESSE RONCO É SUA BARRIGA? PENSEI QUE FOSSE UM TÚNEL CAINDO.')}</article>
-        <article class="cartao cor-verde"><h3>Os Grilos</h3><p>A banda do Vale. Tudo vira música, até a barriga roncando.</p>${fala('Os Grilos', 'CRI! UM REI! VAMOS TOCAR A MARCHA REAL! UM, DOIS, CRI!')}</article>
+        <article class="cartao cor-verde com-retrato">${figura('retrato-grilo', 'Os Grilos')}<h3>Os Grilos</h3><p>A banda do Vale. Tudo vira música, até a barriga roncando.</p>${fala('Os Grilos', 'CRI! UM REI! VAMOS TOCAR A MARCHA REAL! UM, DOIS, CRI!')}</article>
         <article class="cartao cor-verde"><h3>Dona Lesma</h3><p>Generosa, carinhosa e sempre com alguma folha começada.</p>${fala('Dona Lesma', 'TÁ COM FOME, QUERIDO? TENHO ALFACE. METADE DE UMA. EU JÁ COMECEI.')}</article>
       </div>
       <h2>Capítulo 2: o Bosque dos Vaga-lumes</h2>
       <div class="grade">
         <article class="cartao cor-azul">${quadro('bosque-luminho', 'O Luminho, de antenas e olhos grandes, diante de um pote de vidro no bosque escuro')}<h3>Luminho</h3><p>Um morador do bosque que às vezes se confunde com a própria luz.</p>${fala('Luminho', 'A MINHA BRILHA! AH, NÃO. SOU EU.')}</article>
-        <article class="cartao cor-azul"><h3>Vovó Mariposa</h3><p>Tricota, recebe carta com alegria e procura os óculos que já está usando.</p>${fala('Vovó Mariposa', 'UMA CARTA? PRA MIM? DEIXA EU PEGAR MEUS ÓCULOS... AH, JÁ ESTOU DE ÓCULOS.')}</article>
-        <article class="cartao cor-azul"><h3>Dona Aranha</h3><p>Mora lá no alto e acha o correio de primeira.</p>${fala('Dona Aranha', 'OITO PATAS E AINDA FALTA MÃO PARA TANTA CARTA!')}</article>
-        <article class="cartao cor-azul"><h3>Seu Preguiça</h3><p>Responde todas as cartas. Um dia.</p>${fala('Seu Preguiça', '...DIGA A ELE... QUE EU RESPONDO... AMANHÃ.')}</article>
+        <article class="cartao cor-azul com-retrato">${figura('retrato-mariposa', 'Vovó Mariposa')}<h3>Vovó Mariposa</h3><p>Tricota, recebe carta com alegria e procura os óculos que já está usando.</p>${fala('Vovó Mariposa', 'UMA CARTA? PRA MIM? DEIXA EU PEGAR MEUS ÓCULOS... AH, JÁ ESTOU DE ÓCULOS.')}</article>
+        <article class="cartao cor-azul com-retrato">${figura('retrato-aranha', 'Dona Aranha')}<h3>Dona Aranha</h3><p>Mora lá no alto e acha o correio de primeira.</p>${fala('Dona Aranha', 'OITO PATAS E AINDA FALTA MÃO PARA TANTA CARTA!')}</article>
+        <article class="cartao cor-azul com-retrato">${figura('retrato-preguica', 'Seu Preguiça')}<h3>Seu Preguiça</h3><p>Responde todas as cartas. Um dia.</p>${fala('Seu Preguiça', '...DIGA A ELE... QUE EU RESPONDO... AMANHÃ.')}</article>
         <article class="cartao cor-azul"><h3>Faísca</h3><p>Sempre atrasado, sempre com pressa.</p>${fala('Faísca', 'ESTOU ATRASADO! ATRASADÍSSIMO! TENHO QUE ACENDER ÀS SETE!')}</article>
       </div>
       ${MEIO}
       <h2>Capítulo 3: o Pântano dos Sapos Mudos</h2>
       <div class="grade">
-        <article class="cartao cor-lilas"><h3>Tio Cururu</h3><p>Um sapo do pântano que conhece o caminho para a serra.</p>${fala('Tio Cururu', 'A TRILHA DA SERRA COMEÇA ATRÁS DA MINHA CASA. LEVE CASACO. LÁ ATÉ O ECO TEM PRESSA.')}</article>
-        <article class="cartao cor-lilas"><h3>Rita Rã</h3><p>A estrela do pântano, morrendo de saudade da própria voz.</p>${fala('Rita Rã', 'LÁ-LÁ-LÁÁÁ! ...AI, QUE SAUDADE QUE EU ESTAVA DE MIM.')}</article>
-        <article class="cartao cor-lilas"><h3>Maestro Boi</h3><p>O maestro do pântano, com um segredo sobre a nota mais comprida do mundo.</p>${fala('Maestro Boi', 'A CULPA FOI MINHA. EU QUIS A NOTA MAIS COMPRIDA DO MUNDO.')}</article>
-        <article class="cartao cor-lilas"><h3>Pim</h3><p>Pequeno, tímido e mais importante do que parece.</p>${fala('Pim', 'MINHA VOZ É PEQUENA.')}</article>
-        <article class="cartao cor-lilas"><h3>Ladislau</h3><p>Um caranguejo que recebe cartas da prima do mangue.</p>${fala('Ladislau', 'É DA MINHA PRIMA, LÁ DO MANGUE. ELA PERGUNTA SE EU JÁ APRENDI A ANDAR PRA FRENTE.')}</article>
-        <article class="cartao cor-lilas"><h3>Seu Jaca</h3><p>Quieto, fala baixinho e nunca tinha recebido uma carta.</p>${fala('Seu Jaca', '(UMA CARTA... PARA MIM?... EU NUNCA TINHA RECEBIDO UMA...)')}</article>
+        <article class="cartao cor-lilas com-retrato">${figura('retrato-cururu', 'Tio Cururu')}<h3>Tio Cururu</h3><p>Um sapo do pântano que conhece o caminho para a serra.</p>${fala('Tio Cururu', 'A TRILHA DA SERRA COMEÇA ATRÁS DA MINHA CASA. LEVE CASACO. LÁ ATÉ O ECO TEM PRESSA.')}</article>
+        <article class="cartao cor-lilas com-retrato">${figura('retrato-rita', 'Rita Rã')}<h3>Rita Rã</h3><p>A estrela do pântano, morrendo de saudade da própria voz.</p>${fala('Rita Rã', 'LÁ-LÁ-LÁÁÁ! ...AI, QUE SAUDADE QUE EU ESTAVA DE MIM.')}</article>
+        <article class="cartao cor-lilas com-retrato">${figura('retrato-maestro', 'Maestro Boi')}<h3>Maestro Boi</h3><p>O maestro do pântano, com um segredo sobre a nota mais comprida do mundo.</p>${fala('Maestro Boi', 'A CULPA FOI MINHA. EU QUIS A NOTA MAIS COMPRIDA DO MUNDO.')}</article>
+        <article class="cartao cor-lilas com-retrato">${figura('retrato-pim', 'Pim')}<h3>Pim</h3><p>Pequeno, tímido e mais importante do que parece.</p>${fala('Pim', 'MINHA VOZ É PEQUENA.')}</article>
+        <article class="cartao cor-lilas com-retrato">${figura('retrato-ladislau', 'Ladislau')}<h3>Ladislau</h3><p>Um caranguejo que recebe cartas da prima do mangue.</p>${fala('Ladislau', 'É DA MINHA PRIMA, LÁ DO MANGUE. ELA PERGUNTA SE EU JÁ APRENDI A ANDAR PRA FRENTE.')}</article>
+        <article class="cartao cor-lilas com-retrato">${figura('retrato-jaca', 'Seu Jaca')}<h3>Seu Jaca</h3><p>Quieto, fala baixinho e nunca tinha recebido uma carta.</p>${fala('Seu Jaca', '(UMA CARTA... PARA MIM?... EU NUNCA TINHA RECEBIDO UMA...)')}</article>
       </div>
       <h2>Capítulo 4: a Serra dos Ecos</h2>
       <div class="grade">
-        <article class="cartao cor-laranja"><h3>O Eco</h3><p>Mora na nascente e responde antes de você terminar de falar.</p>${fala('O Eco', 'ELE FALOU PRIMEIRO? ELE NUNCA FALA PRIMEIRO! ...OI! OI! OI!')}</article>
-        <article class="cartao cor-laranja"><h3>Nina</h3><p>Conhece bem o Eco e o jeito dele.</p>${fala('Nina', 'ELE MORA NA NASCENTE. RESPONDE ANTES PORQUE TEM MEDO DE A CONVERSA ACABAR SEM ELE.')}</article>
-        <article class="cartao cor-laranja"><h3>Lalá</h3><p>Corredora da serra, rápida e sem paciência para esperar a bandeira.</p>${fala('Lalá', 'A CARTA CHEGOU ANTES DA BANDEIRA! VALE!')}</article>
-        <article class="cartao cor-laranja"><h3>Capitão Zum</h3><p>Do Expresso Andorinhão, o correio mais apressado da serra.</p>${fala('Capitão Zum', 'ALTO LÁ! EXPRESSO ANDORINHÃO. ENTREGA TÃO RÁPIDA QUE NEM EXISTE CARTA AINDA.')}</article>
-        <article class="cartao cor-laranja"><h3>Dona Alva</h3><p>Leva muito a sério o trabalho de esperar.</p>${fala('Dona Alva', 'SHHH. ESTOU PARADA DESDE CEDO. É TRABALHO.')}</article>
-        <article class="cartao cor-laranja"><h3>Seu Bento</h3><p>Vive confundindo as vozes da serra.</p>${fala('Seu Bento', 'PARABÉNS! AH, É O SENHOR. ACHEI QUE ERA A PAREDE.')}</article>
+        <article class="cartao cor-laranja com-retrato">${figura('retrato-eco', 'O Eco')}<h3>O Eco</h3><p>Mora na nascente e responde antes de você terminar de falar.</p>${fala('O Eco', 'ELE FALOU PRIMEIRO? ELE NUNCA FALA PRIMEIRO! ...OI! OI! OI!')}</article>
+        <article class="cartao cor-laranja com-retrato">${figura('retrato-nina', 'Nina')}<h3>Nina</h3><p>Conhece bem o Eco e o jeito dele.</p>${fala('Nina', 'ELE MORA NA NASCENTE. RESPONDE ANTES PORQUE TEM MEDO DE A CONVERSA ACABAR SEM ELE.')}</article>
+        <article class="cartao cor-laranja com-retrato">${figura('retrato-lala', 'Lalá')}<h3>Lalá</h3><p>Corredora da serra, rápida e sem paciência para esperar a bandeira.</p>${fala('Lalá', 'A CARTA CHEGOU ANTES DA BANDEIRA! VALE!')}</article>
+        <article class="cartao cor-laranja com-retrato">${figura('retrato-zum', 'Capitão Zum')}<h3>Capitão Zum</h3><p>Do Expresso Andorinhão, o correio mais apressado da serra.</p>${fala('Capitão Zum', 'ALTO LÁ! EXPRESSO ANDORINHÃO. ENTREGA TÃO RÁPIDA QUE NEM EXISTE CARTA AINDA.')}</article>
+        <article class="cartao cor-laranja com-retrato">${figura('retrato-alva', 'Dona Alva')}<h3>Dona Alva</h3><p>Leva muito a sério o trabalho de esperar.</p>${fala('Dona Alva', 'SHHH. ESTOU PARADA DESDE CEDO. É TRABALHO.')}</article>
+        <article class="cartao cor-laranja com-retrato">${figura('retrato-bento', 'Seu Bento')}<h3>Seu Bento</h3><p>Vive confundindo as vozes da serra.</p>${fala('Seu Bento', 'PARABÉNS! AH, É O SENHOR. ACHEI QUE ERA A PAREDE.')}</article>
       </div>
       <h2>Capítulo 5: o Ninho das Nuvens</h2>
       <div class="grade">
-        <article class="cartao cor-rosa"><h3>Dona Cegonha</h3><p>Cuida do correio das nuvens e carimba a carta de todo mundo.</p>${fala('Dona Cegonha', 'NENHUMA É MINHA! EU CARIMBEI O CORREIO DE TODO MUNDO!')}</article>
-        <article class="cartao cor-rosa"><h3>Seu Urbano</h3><p>Ensina o carteiro a planar entre as ilhas de nuvem.</p>${fala('Seu Urbano', 'POUSE NO VARAL. DEPOIS, NO REDEMOINHO. DEVAGAR É UM JEITO DE CHEGAR.')}</article>
+        <article class="cartao cor-rosa com-retrato">${figura('retrato-cegonha', 'Dona Cegonha')}<h3>Dona Cegonha</h3><p>Cuida do correio das nuvens e carimba a carta de todo mundo.</p>${fala('Dona Cegonha', 'NENHUMA É MINHA! EU CARIMBEI O CORREIO DE TODO MUNDO!')}</article>
+        <article class="cartao cor-rosa com-retrato">${figura('retrato-urbano', 'Seu Urbano')}<h3>Seu Urbano</h3><p>Ensina o carteiro a planar entre as ilhas de nuvem.</p>${fala('Seu Urbano', 'POUSE NO VARAL. DEPOIS, NO REDEMOINHO. DEVAGAR É UM JEITO DE CHEGAR.')}</article>
       </div>
       <div class="texto">
         <p>Quem mora no Lago Real fica de surpresa para quem chega lá. Sabe como achar cada um? O <a href="guia.html">guia</a> tem as dicas.</p>
@@ -206,7 +278,7 @@ const CONTEUDO = {
   guia: {
     titulo: 'Guia do CroacXpress: controles, dicas e tudo o que o sapo faz',
     desc: 'Como jogar CroacXpress no celular e no computador: controles, mega pulo, ventosas, língua, coaxo, nado, cartas do dia, casa, horta e jogar sem internet.',
-    selo: 'Guia', h1: 'Guia do carteiro',
+    selo: 'Como jogar', h1: 'Guia do carteiro',
     corpo: () => `<p class="lide">Tudo o que você precisa para o primeiro dia de trabalho: os controles, o que o sapo sabe fazer e as dicas que o próprio jogo dá.</p>
         <h2>Controles</h2>
         <table class="controles">
@@ -265,7 +337,7 @@ const CONTEUDO = {
         <li class="cartao cor-amarelo">
           <time datetime="2026-12">Dezembro de 2026</time>
           <h3>Um site novo para o CroacXpress</h3>
-          <p>O jogo ganhou um site com a <a href="historia.html">história</a>, os <a href="personagens.html">personagens</a>, o <a href="guia.html">guia do carteiro</a>, esta página de novidades e um <a href="contato.html">Fale conosco</a>.</p>
+          <p>O site ganhou uma <a href="wiki.html">wiki</a> com roupas, peixes, lugares, pedidos e troféus, o retrato de cada <a href="personagens.html">morador</a>, um <a href="suporte.html">Suporte</a> maior e lugar certo para <a href="reclamacoes.html">reclamações</a> e <a href="sugestoes.html">sugestões</a>.</p>
         </li>
         <li class="cartao cor-verde">
           <time datetime="2026-12">Dezembro de 2026</time>
@@ -287,6 +359,8 @@ const CONTEUDO = {
         ${chamada()}`,
   },
 
+  ...paginasWiki(MEIO, chamada),
+
   contato: {
     titulo: 'Fale conosco | CroacXpress',
     desc: 'Fale com o CroacXpress: dúvidas, problemas no jogo, compras, reembolso, pedidos sobre dados e ideias. Escreva para o e-mail oficial do jogo.',
@@ -295,10 +369,10 @@ const CONTEUDO = {
         <div class="correio"><strong>E-mail oficial</strong><a class="endereco" href="mailto:${c}">${c}</a></div>
         <h2>Sobre o que escrever</h2>
         <ul>
-          <li><strong>Problemas no jogo:</strong> conte qual é o aparelho, o navegador e o que aconteceu.</li>
+          <li><strong>Problemas no jogo:</strong> conte qual é o aparelho, o navegador e o que aconteceu. O modelo está em <a href="reclamacoes.html">Reclamações</a>.</li>
           <li><strong>Compras e reembolso:</strong> escreva pelo mesmo e-mail usado na compra e diga a data. Você tem 7 dias corridos, contados da compra, para desistir e receber tudo de volta.</li>
           <li><strong>Dados e privacidade:</strong> pedidos sobre os dados guardados, como apagar a cópia na nuvem.</li>
-          <li><strong>Ideias e recados:</strong> sugestões para o jogo e para os próximos capítulos também são bem-vindas.</li>
+          <li><strong>Ideias e recados:</strong> veja <a href="sugestoes.html">Sugestões</a>.</li>
         </ul>
         <h2>Antes de enviar</h2>
         <ul>
@@ -314,7 +388,7 @@ const CONTEUDO = {
 const pagina = (k, contato, anuncio) => { const p = CONTEUDO[k], tem = COM_ANUNCIO.includes(k) && espaco(anuncio), corpo = p.corpo(contato).replaceAll(MEIO, tem || ''); return `<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-  ${cabeca({ k, titulo: p.titulo, desc: p.desc, img: { historia: 'vale-panorama', personagens: 'vale-morador-coruja', guia: 'movimento-pulo-alto-24' }[k], anuncio: tem ? anuncio : null })}
+  ${cabeca({ k, titulo: p.titulo, desc: p.desc, img: { historia: 'vale-panorama', personagens: 'vale-morador-coruja', guia: 'movimento-pulo-alto-24' }[k] ?? p.img, anuncio: tem ? anuncio : null })}
 </head>
 <body class="site">
   ${topo(k)}
@@ -333,10 +407,10 @@ const pagina = (k, contato, anuncio) => { const p = CONTEUDO[k], tem = COM_ANUNC
 
 /** escreve as páginas, o CSS, os quadros, o robots.txt e o sitemap.xml em dist/ */
 export async function montarSite({ de, para, contato, anuncio }) {
-  for (const [k] of PAGINAS) await writeFile(para(`${k}.html`), pagina(k, contato, anuncio));
+  const todas = Object.keys(CONTEUDO); for (const k of todas) await writeFile(para(`${k}.html`), pagina(k, contato, anuncio));
   await mkdir(para('imagens'), { recursive: true }); await cp(de('site', 'img'), para('imagens'), { recursive: true });
   await writeFile(para('robots.txt'), `User-agent: *\nAllow: /\n\nSitemap: ${SITE}/sitemap.xml\n`);
-  const urls = ['', ...PAGINAS.map(([k]) => `${k}.html`), ...LEGAIS.map(([k]) => `${k}.html`)];
+  const urls = ['', ...todas.map((k) => `${k}.html`), ...LEGAIS.map(([k]) => `${k}.html`)];
   await writeFile(para('sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => `  <url><loc>${SITE}/${u}</loc></url>`).join('\n')}\n</urlset>\n`);
 }
 export const pastaImagens = (raiz) => join(raiz, 'site', 'img');
