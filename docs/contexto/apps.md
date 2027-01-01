@@ -3,6 +3,7 @@
 ## Sem internet (já no main)
 
 - `sw.js` guarda uma versão inteira do jogo no aparelho; `construir.mjs` escreve nele a lista de arquivos. Nunca responde por `/api` nem pelo Google.
+- Nada pode segurar a página: a limpeza da versão velha roda sem ninguém esperar por ela, e arquivo guardado que não responde em 4 segundos vem da internet. Sem isto a tela ficava branca (`testar-offline.mjs lento`).
 - A versão nova é baixada com o jogo aberto (`js/offline.js`): procura ao abrir, ao voltar para o jogo e a cada 30 minutos. Ela entra na abertura seguinte, no toque
   do aviso "Nova versão disponível" (`js/nova-versao.js`) ou ao voltar de mais de 10 minutos no fundo (menos com uma sala de amigo aberta). Nunca sozinha no meio da partida.
 - Número da versão: o de `package.json` mais o resumo de todos os arquivos, no `sw.js` e no `manifest.webmanifest`. Mudança grande: some no `package.json`. O resumo muda sozinho.

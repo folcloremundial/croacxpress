@@ -38,7 +38,7 @@ if (process.env.AUTORIDADE) copyFileSync(join(tmp, 'ca.pem'), process.env.AUTORI
 const IPHONE = process.env.IPHONE ? (await import('../iphone/controle.mjs')).controle : null, SONDA = '<script src="/__teste/sonda.js"></script>';
 https.createServer({ key: readFileSync(chave), cert: readFileSync(cert) }, async (q, s) => {
   const casa = q.headers.host?.split(':')[0], u = new URL(q.url, `https://${q.headers.host}`), rota = u.pathname.match(/^\/api\/([a-z/-]+)$/)?.[1], html = (t) => { s.writeHead(200, { 'content-type': TIPO['.html'] }); s.end(t); };
-  console.log(q.method, casa, u.pathname);
+  console.log(new Date().toISOString().slice(11, 19), q.method, casa, u.pathname);
   if (IPHONE && u.pathname.startsWith('/__teste/')) { const t = await IPHONE(q, u); if (t !== undefined) { s.writeHead(200, { 'content-type': u.pathname.endsWith('.js') ? TIPO['.js'] : 'text/plain; charset=utf-8' }); return s.end(t); } }
   if (casa === 'checkout.stripe.com') { const d = S.get(u.pathname.split('/')[3]); if (u.searchParams.has('pagar')) { Object.assign(d, { status: 'complete', payment_status: 'paid' }); s.writeHead(303, { location: d.volta }); return s.end(); } return html(`<!doctype html><title>Stripe de mentira</title><meta name="viewport" content="width=device-width"><body style="font:28px sans-serif;padding:2em">Página de pagamento (de mentira)<p><a id="pagar" href="?pagar=1">PAGAR</a>${IPHONE ? SONDA : ''}`); }
   if (u.pathname === '/__teste/codigo') { s.writeHead(200); return s.end(COR.cartas.findLast((c) => c.para === u.searchParams.get('email'))?.texto.match(/\b\d{6}\b/)?.[0] ?? ''); }

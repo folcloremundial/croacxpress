@@ -1,5 +1,5 @@
 // Jogo sem internet (sapo/sw.js): o site de produção (só que com a sonda __jogo), com os cabeçalhos do vercel.json, e a internet cortada no servidor.
-//   (cd sapo && npm run build) && node tools/sapo/testar-offline.mjs [gratis | passe | versao | sono | portal; vazio = tudo]
+//   (cd sapo && npm run build) && node tools/sapo/testar-offline.mjs [gratis | passe | versao | lento | sono | portal; vazio = tudo]
 import http from 'node:http'; import { createHash, generateKeyPairSync, sign } from 'node:crypto'; import { cp, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os'; import { dirname, extname, join, normalize } from 'node:path'; import { createRequire } from 'node:module'; import { fileURLToPath } from 'node:url'; import { existsSync } from 'node:fs';
 const { construirComPartes } = await import('../../sapo/construir-partes.mjs');
@@ -59,6 +59,14 @@ const T = {
     const procura = () => a.p.evaluate(() => navigator.serviceWorker.getRegistration().then((r) => r.update()).then(() => 1)); await a.p.waitForTimeout(2500); await a.entra(); await a.p.evaluate(() => { __jogo.est.moedas += 7; }); const m = await a.p.evaluate(() => __jogo.est.moedas);
     await muda(3); await procura(); ok('jogando: o aviso aparece', await a.espera(() => a.p.evaluate(() => !!document.getElementById('nova-versao')))); ok('jogando: nada troca sem o toque', !await tem(3)); await a.p.click('#nova-versao'); ok('o toque no aviso traz a versão nova', await a.espera(() => tem(3))); ok('e o progresso fica', await a.p.waitForFunction(() => window.__jogo?.cap4 && !document.getElementById('carregando'), null, { timeout: 60000 }).then(() => a.p.evaluate(() => __jogo.lerSalvo().moedas)) === m, m); ok('a versão de antes saiu do aparelho', await a.espera(async () => Object.keys(await a.guardados()).join() === `croac-jogo-${atual.v}`), Object.keys(await a.guardados()));
     ok('versao: sem erros', !a.erros.length, a.erros.slice(0, 3)); await a.fechar();
+  },
+  async lento() {
+    // aparelho que engasga ao mexer no que está guardado: a página não pode ficar branca esperando o service worker
+    const puro = await readFile(join(D, 'sw.js'), 'utf8'), engasga = async (js) => { const s = await readFile(join(D, 'sw.js'), 'utf8'); await writeFile(join(D, 'sw.js'), `${js}\n${s}`); }, abriu = (a) => a.abre().then(() => true, () => false);
+    let a = await pessoa('06-bosque-fim'); await a.abre(); await a.completa(); await a.p.waitForTimeout(3000); await writeFile(join(D, ESTILO), `${await readFile(join(D, ESTILO), 'utf8')}\n/*versao 5*/`); atual = await refazerLista(); await engasga('caches.delete = () => new Promise(() => {});');
+    await a.p.evaluate(() => navigator.serviceWorker.getRegistration().then((r) => r.update()).then(() => 1)); await a.completa(); await a.p.waitForTimeout(1500); ok('apagar a versão velha trava: o jogo abre assim mesmo, já na nova', await abriu(a) && await a.p.evaluate((e) => fetch(e).then((r) => r.text()).then((t) => /versao 5/.test(t)), ESTILO)); await a.fechar();
+    await writeFile(join(D, 'sw.js'), puro); atual = await refazerLista(); await engasga(`const de = Cache.prototype.match; Cache.prototype.match = function (q) { return new URL(q.url ?? q, location.href).pathname.endsWith('${ESTILO}') && self.registration.active ? new Promise(() => {}) : de.apply(this, arguments); };`);
+    a = await pessoa('06-bosque-fim'); await a.abre(); await a.completa(); await a.espera(() => a.p.evaluate(() => navigator.serviceWorker.controller !== null)); ok('um arquivo guardado não responde: vem da internet e o jogo abre', await abriu(a)); ok('lento: sem erros', !a.erros.length, a.erros.slice(0, 3)); await a.fechar(); await writeFile(join(D, 'sw.js'), puro); atual = await refazerLista();
   },
   async sono() {
     // o ícone que dorme no fundo por mais de 10 minutos e acorda: troca sozinho

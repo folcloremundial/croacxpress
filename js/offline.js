@@ -37,7 +37,7 @@ function vigiarVersao(r, { salvar, avisar, ocupado }, jaTinha) {
 export function ligarOffline({ capitulos, pronto, versao }) {
   if (!SW) return; const pedir = (r) => { const L = capitulos(); if (L.length) r.active?.postMessage({ capitulos: L }); }, novo = !SW.controller;
   setTimeout(async () => { try {
-    await SW.register(new URL('../sw.js', import.meta.url), { updateViaCache: 'none' }); const r = await SW.ready; pedir(r); if (novo) pronto(); vigiarVersao(r, versao, !novo);   // registrar de novo não procura versão nova: é preciso pedir
+    await SW.register(new URL('../sw.js', import.meta.url), { updateViaCache: 'none' }); const r = await SW.ready; pedir(r); r.active?.postMessage({ limpar: true }); if (novo) pronto(); vigiarVersao(r, versao, !novo);   // registrar de novo não procura versão nova: é preciso pedir
     if (matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches && !/Firefox/.test(navigator.userAgent)) await navigator.storage?.persist?.();   // instalado: o navegador não apaga o progresso para abrir espaço
   } catch { /* fica como estava */ } }, novo ? 4000 : 1000);
   return () => { SW.ready.then(pedir, () => {}); };

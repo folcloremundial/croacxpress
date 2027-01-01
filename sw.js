@@ -24,6 +24,11 @@ async function guardar(fs, antes = []) {
 }
 async function versoesDeAntes() { const L = []; for (const n of await caches.keys()) if (n.startsWith(PREFIXO) && n !== NOME) { const cx = await caches.open(n), l = await cx.match(endereco('__lista')); if (l) L.push({ cx, lista: await l.json() }); } return L; }
 
+/** apaga as versões de antes. Ninguém espera por isto: a página só recebe os arquivos depois do "activate", e num iPhone lento apagar centenas de arquivos deixava a tela branca */
+async function limpar() { for (const n of await caches.keys()) if (n.startsWith(PREFIXO) && n !== NOME) await caches.delete(n); }
+/** o que o aparelho tem guardado, sem esperar para sempre: demorou 4 segundos, undefined (e vai pela internet; sem ela, espera o aparelho) */
+const ESPERA = 4000, prazo = (p) => Promise.race([p, new Promise((r) => setTimeout(r, ESPERA))]);
+
 // o jogo mudou de endereço: no antigo, este arquivo só limpa o que estava guardado e se desliga, na próxima abertura (nunca no meio de uma partida)
 const MUDOU = __JOGO__ !== '' && location.origin === 'https://croacxpress.com.br';
 self.addEventListener('install', (e) => e.waitUntil((async () => {
@@ -34,10 +39,12 @@ self.addEventListener('install', (e) => e.waitUntil((async () => {
 })()));
 self.addEventListener('activate', (e) => e.waitUntil((async () => {
   if (MUDOU) { for (const n of await caches.keys()) if (n.startsWith(PREFIXO)) await caches.delete(n); return void await self.registration.unregister(); }
-  for (const n of await caches.keys()) if (n.startsWith(PREFIXO) && n !== NOME) await caches.delete(n); await clients.claim(); })()));
+  limpar().catch(() => {}); await clients.claim(); })()));
 
 self.addEventListener('message', (e) => {
   if (e.data?.trocar) self.skipWaiting();
+  // a limpeza da ativação pode ter sido cortada no meio: o jogo, já aberto, pede de novo. Com uma versão nova chegando não, para não apagar a dela
+  if (e.data?.limpar && !self.registration.waiting && !self.registration.installing) e.waitUntil(limpar().catch(() => {}));
   if (Array.isArray(e.data?.capitulos)) e.waitUntil(guardar(Object.keys(LISTA).filter((f) => SOB_PEDIDO.test(f) && e.data.capitulos.includes(capitulo(f)))).then(() => true, () => false).then((ok) => e.ports[0]?.postMessage(ok)));
 });
 
@@ -46,10 +53,10 @@ self.addEventListener('fetch', (e) => {
   const q = e.request, u = new URL(q.url); if (q.method !== 'GET' || u.origin !== BASE.origin || !u.pathname.startsWith(BASE.pathname)) return;
   const f = u.pathname.slice(BASE.pathname.length) || 'index.html'; if (!Object.hasOwn(LISTA, f)) return;
   e.respondWith((async () => {
-    const cx = await caches.open(NOME), guardado = await cx.match(endereco(f));
+    const procura = caches.open(NOME).then((cx) => cx.match(endereco(f))).catch(() => undefined), guardado = await prazo(procura);
     // Termos, Privacidade e Suporte: com internet, sempre o texto do dia
     if (pagina(f) && f !== 'index.html') return fetch(q).catch((x) => { if (guardado) return guardado; throw x; });
-    if (guardado) return guardado; const r = await fetch(q);
-    if (r.ok && SOB_PEDIDO.test(f)) { const c = r.clone(); e.waitUntil(c.arrayBuffer().then(async (b) => { if (await resumo(b) === LISTA[f]) await cx.put(endereco(f), new Response(b, { headers: { 'content-type': 'text/javascript; charset=utf-8' } })); }).catch(() => {})); } return r;
+    if (guardado) return guardado; const r = await fetch(q).catch(async (x) => { const g = await procura; if (g) return g; throw x; });
+    if (r.ok && SOB_PEDIDO.test(f)) { const c = r.clone(); e.waitUntil(c.arrayBuffer().then(async (b) => { if (await resumo(b) === LISTA[f]) await (await caches.open(NOME)).put(endereco(f), new Response(b, { headers: { 'content-type': 'text/javascript; charset=utf-8' } })); }).catch(() => {})); } return r;
   })());
 });

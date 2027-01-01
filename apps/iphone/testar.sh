@@ -14,6 +14,8 @@ robo() { ( cd apps/iphone && xcodebuild test -project TesteIphone.xcodeproj -sch
 # parou antes da primeira conferência: foi o simulador que não abriu, e o robô parte de novo uma vez. Com qualquer conferência feita, não repete
 robo || { [ ! -s "$SAIDA/resultado.txt" ] && echo 'nada foi conferido: o robô parte de novo' && robo; } || echo 'FALHOU o robô parou' >> "$SAIDA/resultado.txt"
 cut -c1-5000 "$SAIDA/resultado.txt"
+# falhou: o que o servidor recebeu por último ajuda a saber se a página pediu os arquivos
+! grep -q '^FALHOU' "$SAIDA/resultado.txt" || { echo 'últimos pedidos ao servidor:'; grep -v __teste/ servidor.log | tail -60; }
 # as fotos também vão para o registro, pequenas, para quem acompanha sem poder baixar os arquivos da rodada
 for f in "$SAIDA"/*.png; do n=$(basename "$f" .png); sips -Z 1000 -s format jpeg -s formatOptions 60 "$f" --out "/tmp/$n.jpg" >/dev/null 2>&1 && base64 -i "/tmp/$n.jpg" | fold -w 4000 | sed "s/^/FOTO $n /"; done
  ! grep -q '^FALHOU' "$SAIDA/resultado.txt"
