@@ -31,6 +31,15 @@ export async function pedir(rota, corpo) {
   if (!r.ok) throw new Error(d?.erro ?? 'rede'); return d;
 }
 
+/** na volta do pagamento a internet pode falhar bem nessa hora: tenta de novo, cada vez esperando mais (uns 30 segundos ao todo). Só desiste na hora
+ *  quando a resposta não muda tentando. Acabaram as tentativas: 'guardada', porque a compra fica anotada e é conferida sozinha depois */
+const SEM_VOLTA = new Set(['sessao', 'ordem', 'compra', 'aparelho', 'formato', 'endereco', 'sem_chave', 'mp_desligado', 'modo_teste']);
+export const PAUSAS = [1500, 2500, 4000, 8000, 12000];
+export async function insistir(f) { for (let k = 0; ; k++) try { return await f(); } catch (e) { if (SEM_VOLTA.has(e.message)) throw e; if (k >= PAUSAS.length) throw new Error('guardada'); await new Promise((r) => setTimeout(r, PAUSAS[k])); } }
+/** o mesmo número enquanto for a mesma compra: dois toques no botão, ou voltar e tocar de novo, abrem a MESMA página de pagamento, nunca duas */
+const pedidos = new Map();
+export function pedidoDe(...compra) { const k = compra.join('|'), agora = Date.now(); let p = pedidos.get(k); if (!p || agora - p.q > 18e5) pedidos.set(k, (p = { q: agora, id: [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, '0')).join('') })); return p.id; }
+
 /** aberto: true na bancada de testes. doSave: a cópia do passe que veio no save, para quando o lugar próprio sumir */
 export function criarPasse({ aberto = false, doSave = null } = {}) {
   let R = lerPasse() ?? (doSave && typeof doSave.t === 'string' ? { ...doSave } : {}); const P = {}, bom = (o) => o && typeof o.t === 'string' && /^P[12]\./.test(o.t); let certo = false;
@@ -51,10 +60,15 @@ export function criarPasse({ aberto = false, doSave = null } = {}) {
   P.emTeste = teste; 
   P.precos = () => pedir('create-checkout').then((d) => Object.fromEntries(MOEDAS.map((m) => [m, d.precos[m]])));
   P.previsto = (m) => ({ moeda: m, valor: PRECOS[m] });
-  P.comprar = async (moeda) => { marcar('clicou_comprar'); const { url } = await pedir('create-checkout', { productId: PRODUTO, moeda, aparelho: aparelho() }), u = new URL(url); if (u.protocol !== 'https:' || !/(^|\.)stripe\.com$/.test(u.hostname)) throw new Error('endereco'); return u.href; };
+  P.comprar = async (moeda) => { marcar('clicou_comprar'); const { url, compra } = await pedir('create-checkout', { productId: PRODUTO, moeda, aparelho: aparelho(), pedido: pedidoDe('stripe', PRODUTO, moeda) }), u = new URL(url); if (u.protocol !== 'https:' || !/(^|\.)stripe\.com$/.test(u.hostname)) throw new Error('endereco'); if (typeof compra === 'string') anotar(compra); return u.href; };
   // Mercado Pago: o código da compra fica guardado antes de sair, porque quem paga por Pix nem sempre volta pelo botão da página
-  P.comprarMp = async (email, useCoupon = false) => { marcar('clicou_comprar'); const { url, ordem } = await pedir('mercadopago/checkout', { productId: PRODUTO, email, useCoupon, aparelho: aparelho() }), u = new URL(url); if (u.protocol !== 'https:' || !/(^|\.)mercadopago\.com(\.br)?$/.test(u.hostname)) throw new Error('endereco'); R.o = { id: ordem, q: Date.now() }; gravar(); lembrar(email); return u.href; };
+  P.comprarMp = async (email, useCoupon = false) => { marcar('clicou_comprar'); const { url, ordem } = await pedir('mercadopago/checkout', { productId: PRODUTO, email, useCoupon, aparelho: aparelho(), pedido: pedidoDe('mp', PRODUTO, email, useCoupon) }), u = new URL(url); if (u.protocol !== 'https:' || !/(^|\.)mercadopago\.com(\.br)?$/.test(u.hostname)) throw new Error('endereco'); R.o = { id: ordem, q: Date.now() }; gravar(); lembrar(email); return u.href; };
   P.precoMp = () => ({ moeda: 'BRL', valor: PRECOS.BRL });
+  // Stripe: a compra também fica anotada antes de sair (até 4, por 3 dias). Pagou e fechou a aba, ou a internet caiu na volta: o jogo confere sozinho
+  const pendentes = () => [...(typeof R.p === 'string' ? [{ id: R.p, q: R.q ?? Date.now() }] : []), ...(Array.isArray(R.ps) ? R.ps.filter((o) => typeof o?.id === 'string' && Number.isFinite(o.q)) : [])];
+  const guardarPendentes = (l) => { delete R.p; if (l.length) R.ps = l.slice(-4); else delete R.ps; gravar(); }, anotar = (id) => { const l = pendentes(); guardarPendentes([...l.filter((o) => o.id !== id), l.find((o) => o.id === id) ?? { id, q: Date.now() }]); };
+  /** há compra aberta ou paga que ainda não foi confirmada */
+  P.pendente = () => !certo && (pendentes().length > 0 || !!R.o);
   const receberMp = async (d, ordem) => {
     if (d.pago) return (await aceitar(d, { l: 'mp' })) ? 'pago' : 'selo';
     if (ordem && d.motivo === 'processando' && R.o?.id !== ordem) { R.o = { id: ordem, q: Date.now() }; gravar(); }
@@ -63,12 +77,14 @@ export function criarPasse({ aberto = false, doSave = null } = {}) {
   /** sem código no endereço de volta, vale o que ficou guardado */
   P.porOrdem = async (id = R.o?.id) => (id ? receberMp(await pedir('mercadopago/verify', { aparelho: aparelho(), order_id: id }), id) : 'nao_achei');
   /** ao voltar da página: o pagamento aprovado pode demorar uns segundos para aparecer na consulta */
-  P.naVolta = async (id = R.o?.id, como = '') => { let r; for (let k = 0; k < 4; k++) { r = await P.porOrdem(id); if (como !== 'aprovado' || !['aberta', 'processando'].includes(r)) break; if (k < 3) await new Promise((f) => setTimeout(f, 1500)); } return r === 'aberta' && como === 'recusado' ? 'recusado' : r; };
+  P.naVolta = async (id = R.o?.id, como = '') => { let r; for (let k = 0; k < 4; k++) { r = await insistir(() => P.porOrdem(id)); if (como !== 'aprovado' || !['aberta', 'processando'].includes(r)) break; if (k < 3) await new Promise((f) => setTimeout(f, 1500)); } return r === 'aberta' && como === 'recusado' ? 'recusado' : r; };
   const receber = async (d, sessao) => {
     if (d.pago) return (await aceitar(d)) ? 'pago' : 'selo';
-    if (d.motivo === 'processando' && sessao) { R.p = sessao; gravar(); } else if (sessao && R.p === sessao) { delete R.p; gravar(); } return d.motivo ?? 'nao_achei';
+    if (sessao) { if (d.motivo === 'processando') anotar(sessao); else { const o = pendentes().find((x) => x.id === sessao); if (o && (['devolvido', 'valor'].includes(d.motivo) || Date.now() - o.q > 3 * DIA)) guardarPendentes(pendentes().filter((x) => x !== o && x.id !== sessao)); } } return d.motivo ?? 'nao_achei';
   };
   P.porSessao = async (id) => receber(await pedir('verify-purchase', { aparelho: aparelho(), session_id: id }), id);
+  /** voltou da Stripe: anota a compra antes de perguntar, e insiste se a internet falhar */
+  P.naVoltaStripe = async (id) => { if (!/^cs_(test|live)_[A-Za-z0-9]{10,250}$/.test(id)) return 'sessao'; anotar(id); return insistir(() => P.porSessao(id)); };
   /** procura nas duas lojas. Loja sem chave conta como "não achei"; loja fora do ar só importa se a outra também não achar */
   P.porEmail = async (email, codigo) => {
     const lojas = [async () => receber(await pedir('verify-purchase', { aparelho: aparelho(), email, codigo })), async () => receberMp(await pedir('mercadopago/verify', { aparelho: aparelho(), email, codigo }))], disse = [], erros = [];
@@ -82,7 +98,7 @@ export function criarPasse({ aberto = false, doSave = null } = {}) {
   /** ao abrir o jogo: o boleto que faltava cair, ou a conferência do dia. Devolve 'pago' quando um passe acabou de chegar */
   P.emSilencio = async () => {
     try {
-      await P.pronto; if (!bom(R)) { const r = R.p ? await P.porSessao(R.p) : null; return r !== 'pago' && R.o ? ((await P.porOrdem()) === 'pago' ? 'pago' : r) : r; } if (certo && Date.now() - (R.c ?? 0) < DIA && R.c <= Date.now()) return null;
+      await P.pronto; if (!bom(R)) { let r = null; for (const o of pendentes()) { try { r = await P.porSessao(o.id); } catch { r = null; } if (r === 'pago') break; } return r !== 'pago' && R.o ? ((await P.porOrdem()) === 'pago' ? 'pago' : r) : r; } if (certo && Date.now() - (R.c ?? 0) < DIA && R.c <= Date.now()) return null;
       const mp = R.l === 'mp', antes = certo, d = await pedir(mp ? 'mercadopago/verify' : 'verify-purchase', { aparelho: aparelho(), token: R.t }); if (d.pago) { const r = await (mp ? receberMp : receber)(d); return r === 'pago' && !antes ? 'voltou' : null; } if (['selo', 'devolvido', 'nao_achei', 'valor'].includes(d.motivo)) { R = { a: R.a }; certo = false; gravar(); return 'perdeu'; }
     } catch {} return null;   // sem internet, ou a loja fora do ar: fica como está
   };

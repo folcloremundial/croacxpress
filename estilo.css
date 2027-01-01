@@ -4,7 +4,7 @@ html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
 body { position: fixed; inset: 0; }
 canvas { position: absolute; left: 0; top: 0; display: block; image-rendering: pixelated; image-rendering: crisp-edges; touch-action: none; }
 #depurar { position: fixed; top: 4px; left: 4px; padding: 2px 4px; font: 12px/1.3 monospace; color: #fff1e8; background: #000; white-space: pre; pointer-events: none; z-index: 5; }
-#aviso { position: fixed; left: 8px; right: 8px; bottom: 12px; padding: 6px 8px; font: 13px/1.35 monospace; color: #fff1e8; background: #1d2b53; white-space: pre-wrap; text-align: center; z-index: 5; }
+#aviso { position: fixed; left: 8px; right: 8px; bottom: 12px; padding: 6px 8px; font: 13px/1.35 monospace; color: #fff1e8; background: #1d2b53; border: 2px solid #ffa300; white-space: pre-wrap; text-align: center; pointer-events: none; z-index: 60; }
 /* O container do jogo é sempre deitado. Tela já deitada ou computador: cobre a janela. Celular em pé: gira 90 graus sozinho. */
 #game-container { position: fixed; left: 0; top: 0; width: 100vw; height: 100vh; width: 100dvw; height: 100dvh; overflow: hidden; background: #000; touch-action: none; }
 @media screen and (orientation: portrait) and (pointer: coarse) {

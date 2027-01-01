@@ -13,6 +13,10 @@ export async function mandar(...c) {
   try { const r = await fetch(url(), { method: 'POST', signal: AbortSignal.timeout(2500), headers: { authorization: `Bearer ${token()}`, 'content-type': 'application/json' }, body: JSON.stringify(c) }), d = await r.json(); if (!r.ok || d.error) throw new Error('registro'); return d; } catch { console.error('registro: fora do ar'); return null; }
 }
 const CONTA = "local n=redis.call('INCR',KEYS[1]) if n==1 then redis.call('EXPIRE',KEYS[1],ARGV[1]) end return n";
+/** conta uma insistência de um endereço. Quem caiu na armadilha (api/armadilha.js) recebe -1. Um comando só no caderno */
+const CONTA_IP = "if redis.call('EXISTS',KEYS[2])==1 then return -1 end local n=redis.call('INCR',KEYS[1]) if n==1 then redis.call('EXPIRE',KEYS[1],ARGV[1]) end return n";
+export const contarIp = async (k, ip, seg) => (await mandar('EVAL', CONTA_IP, 2, nome(`freio:${k}:${ip}`), nome(`preso:${ip}`), seg))?.result ?? null;
+export const prender = (ip, seg) => mandar('SET', nome(`preso:${ip}`), 1, 'EX', seg);
 export const contar = async (k, seg) => (await mandar('EVAL', CONTA, 1, nome(`freio:${k}`), seg))?.result ?? null;
 
 /** um aviso só é tratado uma vez. jaTratado antes, tratar, e só então marcar: se falhar no meio, a loja manda de novo */
