@@ -2644,10 +2644,11 @@ function quadro(agora) {
   divertido.chapeu(dt); if (NINHO) { folhaChapeu.passo(dt); coroaReal.passo(dt); } cap3?.extras.passoFino();
   som.musica(naInicial ? 'menu' : est.dentro ? { ...som.cancao(est.vitrola), ganho: 0.85 } : est.zona === 'pantano' ? { trilha: 'pantano', vozes: est.livre ? est.pv.vozes : cap3.vozes() } : est.zona === 'bosque' || est.zona === 'serra' || est.zona === 'ninho' ? { trilha: est.zona, noite: false } : est.zona === 'lago' ? { trilha: cap6.trilha(), noite: false } : est.zona === 'patio' ? (sapo.nadando ? 4 : 1) : { trilha: clima.nome, noite: clima.ehNoite() });
   est.arremesso = arremessoTela(); ui.comCarta = !!est.arremesso; ui.comBolsa = podeBolsa(); est.bolsaNova = noCorreio() && (est.peixes.length > 0 || cartasLiberadas() && !est.cartasDia.length && restam(est) && est.relogio >= est.cartasProx);
-  ui.comDecorar = est.dentro && !est.painel && !est.titulo; ui.comAmigo = !!parceria?.jogando() && !est.titulo && !est.painel && !est.trans;
-  if (amigo) { const aqui = !!parceria?.perto() && !naInicial; amigo.passo(dt, aqui, aqui && Math.hypot(amigo.x - camera.position.x, amigo.z - camera.position.z) < uniformes.nevoaD.value.y + 4); } else if (parceria?.jogando() && est.jaComecou && !est.trans) chamarAmigo();
+  ui.comDecorar = est.dentro && !est.painel && !est.titulo;
   // o sapo fala mexendo o papo (o corpo pulsa a cada sílaba)
   const fal = est.falaQuem === 'CARTEIRO' && est.falas.length && est.falaTexto.length < (est.falas[0].length - 10);
+  ui.comAmigo = !!parceria?.jogando() && !est.titulo && !est.painel && !est.trans;
+  if (amigo) { const aqui = !!parceria?.perto() && !naInicial; amigo.passo(dt, aqui, aqui && Math.hypot(amigo.x - camera.position.x, amigo.z - camera.position.z) < uniformes.nevoaD.value.y + 4); } else if (parceria?.jogando() && est.jaComecou && !est.trans) chamarAmigo();
   sapo.corpo.scale.set(1, fal ? 1 + 0.05 * Math.abs(Math.sin(est.t * 22)) : 1, 1);
   if (!est.dentro && (est.zona === 'vale' || est.zona === 'patio')) (est.zona === 'vale' ? mundo : patio).taboas.atualizar(dt, sapo, efx.emitir, camera);
   if (!est.dentro) desenharMascara(dt); else uniformes.sombra.value.set(9999, 9999, 0.01, -99);
@@ -2698,8 +2699,8 @@ tela.canvas.addEventListener('webglcontextrestored', () => { graficos.sombras.re
 document.addEventListener('visibilitychange', () => { ultimo = performance.now(); som.pausar(document.hidden || !!guarda?.travado); if (document.hidden) salvar(); });
 // o navegador só libera o som depois de um toque ou tecla: qualquer um serve, e a música da tela inicial entra junto
 for (const n of ['pointerup', 'keydown']) window.addEventListener(n, () => { if (est.temSom) return; est.temSom = true; som.ligar(); if (est.titulo && !est.jaComecou) { som.musicaMenu(FAIXA_MENU); est.musT = 0; } });
-if (visita || (!portal && salaAberta())) { criarAParceria().retomar(); }   // a página recomeçou no meio de uma partida
 guarda?.vigiar(suspeita);
 requestAnimationFrame(quadro);
+if (visita || (!portal && salaAberta())) { criarAParceria().retomar(); }   // a página recomeçou no meio de uma partida
 // daqui para a frente o jogo abre sem internet; com o Passe Completo, os capítulos 3 a 6 também (sw.js)
 capitulosOffline = ligarOffline({ capitulos: () => (passe.completo() ? ['pantano', 'serra', 'nuvens', 'lago'] : []), pronto: () => { if (!est.falas.length && !(est.avisoT > 0)) avisar('PRONTO: O JOGO JÁ ABRE SEM INTERNET', 4); } });
