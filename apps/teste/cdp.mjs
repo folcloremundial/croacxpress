@@ -1,13 +1,15 @@
 // Conversa com a página que está dentro do app (Chrome do Android ou WebView2 do Windows) pela porta de depuração, só nos testes
 const dorme = (ms) => new Promise((r) => setTimeout(r, ms));
 export { dorme };
-export async function pagina(porta, ms = 90000) {
+/** simulador sem placa de vídeo: o jogo desenha 4 vezes por segundo, senão o aparelho inteiro trava e cai no meio do teste */
+const ALIVIO = '(()=>{if(window.__alivio)return;window.__alivio=1;const r=requestAnimationFrame.bind(window);window.requestAnimationFrame=(f)=>setTimeout(()=>r(f),250)})()';
+export async function pagina(porta, ms = 90000, alivia = false) {
   const fim = Date.now() + ms; let alvo;
   while (!alvo) { try { alvo = (await (await fetch(`http://127.0.0.1:${porta}/json/list`)).json()).find((t) => t.type === 'page' && /^https:/.test(t.url)); } catch { /* ainda abrindo */ } if (!alvo) { if (Date.now() > fim) throw new Error('nenhuma página aberta no app'); await dorme(500); } }
   const ws = new WebSocket(alvo.webSocketDebuggerUrl), fila = new Map(), avisos = []; let n = 0; await new Promise((ok, erro) => { ws.onopen = ok; ws.onerror = erro; });
   ws.onmessage = (m) => { const d = JSON.parse(m.data); if (d.id) { fila.get(d.id)?.(d); fila.delete(d.id); } else if (d.method === 'Runtime.exceptionThrown') avisos.push(d.params.exceptionDetails.exception?.description ?? d.params.exceptionDetails.text); };
   const manda = (method, params = {}) => new Promise((ok, erro) => { const id = ++n, t = setTimeout(() => { fila.delete(id); erro(new Error(`${method} não respondeu`)); }, 150000); fila.set(id, (d) => { clearTimeout(t); d.error ? erro(new Error(d.error.message)) : ok(d.result); }); ws.send(JSON.stringify({ id, method, params })); });
-  await manda('Runtime.enable');
+  await manda('Runtime.enable'); if (alivia) { await manda('Page.enable'); await manda('Page.addScriptToEvaluateOnNewDocument', { source: ALIVIO }); await manda('Runtime.evaluate', { expression: ALIVIO }); }
   const roda = async (f, ...a) => { const r = await manda('Runtime.evaluate', { expression: `(${f})(...${JSON.stringify(a)})`, awaitPromise: true, returnByValue: true, userGesture: true }); if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description ?? r.exceptionDetails.text); return r.result.value; };
   /** espera até a função devolver algo; a página pode trocar no meio */
   const ate = async (f, ms2 = 90000, ...a) => { const fim2 = Date.now() + ms2; for (;;) { try { const v = await roda(f, ...a); if (v) return v; } catch { /* trocando de página */ } if (Date.now() > fim2) return null; await dorme(400); } };
