@@ -53,6 +53,8 @@ final class Jogo: XCTestCase {
         _ = pede("zera"); XCUIDevice.shared.system.open(URL(string: "\(site)/#jogar")!); ate("Safari: abre de novo", 240) { $0["pronto"] as? Bool == true }
 
         // Compartilhar > Adicionar à Tela de Início
+        // o jogo para de desenhar por baixo dos menus: sem placa de vídeo, ele deixava o iPhone simulado lento demais para responder ao robô
+        Thread.sleep(forTimeInterval: 4); _ = pede("ordem?o=parar"); Thread.sleep(forTimeInterval: 2)
         var partilha = acha(safari, ["ShareButton", "Share"], 3)
         for n in ["MoreMenuButton", "More", "MoreButton", "PageFormatMenuButton", "Page Menu"] where partilha == nil { if let b = acha(safari, [n], 1) { b.tap(); Thread.sleep(forTimeInterval: 2); partilha = acha(safari, ["ShareButton", "Share", "Share…", "Share..."], 3); if partilha == nil { foto("5-menu-\(n)") } } }
         anota("Safari: botão Compartilhar", partilha != nil, partilha == nil ? botoes(safari) : ""); partilha?.tap(); Thread.sleep(forTimeInterval: 4); foto("5-compartilhar")
@@ -68,9 +70,10 @@ final class Jogo: XCTestCase {
         anota("Compartilhar: Adicionar à Tela de Início", opcao != nil, opcao == nil ? folhas.map { "\($0.state.rawValue)" }.joined(separator: ",") + String(safari.debugDescription.suffix(5000)) : ""); opcao?.tap(); Thread.sleep(forTimeInterval: 6); foto("6-adicionar")
         let por = opcao == nil ? nil : naFolha(["Add"], 30); anota("o botão Adicionar", por != nil, por == nil ? botoes(safari) : ""); 
         // o botão nasce cinza, até o iPhone ler o nome e o ícone do jogo: só toca quando ele acende, e espera a janela fechar
-        if let b = por { for _ in 0..<60 where !b.isEnabled { Thread.sleep(forTimeInterval: 1) }; anota("o botão Adicionar acende", b.isEnabled); b.tap(); for _ in 0..<20 where b.exists { Thread.sleep(forTimeInterval: 1) } }
-        Thread.sleep(forTimeInterval: 3); XCUIDevice.shared.press(.home); Thread.sleep(forTimeInterval: 2)
-        let icone = casa.icons["CroacXpress"].firstMatch; for _ in 0..<3 where !(icone.exists && icone.isHittable) { casa.swipeLeft(); Thread.sleep(forTimeInterval: 1) }
+        if let b = por { for _ in 0..<60 where !b.isEnabled { Thread.sleep(forTimeInterval: 1) }; anota("o botão Adicionar acende", b.isEnabled); b.tap(); Thread.sleep(forTimeInterval: 10) }
+        // num Mac lento o ícone demora a aparecer: volta para a primeira página de ícones e procura de novo, por até 2 minutos
+        let icone = casa.icons["CroacXpress"].firstMatch, limite = Date().addingTimeInterval(120)
+        repeat { XCUIDevice.shared.press(.home); Thread.sleep(forTimeInterval: 3); for _ in 0..<2 where !(icone.exists && icone.isHittable) { casa.swipeLeft(); Thread.sleep(forTimeInterval: 2) } } while !(icone.exists && icone.isHittable) && Date() < limite
         anota("o ícone está na Tela de Início", icone.exists); foto("7-icone"); guard icone.exists else { return }
 
         // pelo ícone
