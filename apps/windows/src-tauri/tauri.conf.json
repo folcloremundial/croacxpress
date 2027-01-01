@@ -1,0 +1,21 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "CroacXpress",
+  "version": "1.0.0",
+  "identifier": "br.com.croacxpress.jogo",
+  "build": { "frontendDist": "../telas" },
+  "app": { "windows": [], "security": { "csp": "default-src 'none'" } },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis"],
+    "icon": ["icons/icon.png", "icons/icon.ico"],
+    "publisher": "CroacXpress",
+    "copyright": "Um jogo de Caio",
+    "category": "Game",
+    "shortDescription": "O primeiro dia do sapo carteiro",
+    "windows": {
+      "webviewInstallMode": { "type": "embedBootstrapper" },
+      "nsis": { "installMode": "currentUser", "languages": ["PortugueseBR", "English"], "displayLanguageSelector": false, "installerIcon": "icons/icon.ico" }
+    }
+  }
+}
