@@ -76,7 +76,7 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
           script: node apps/teste/android.mjs teste.apk fotos
       - if: always()
-        run: tail -60 servidor.txt || true
+        run: grep -E 'assetlinks|mudanca|br /$' servidor.txt; tail -60 servidor.txt || true
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: teste-android, path: fotos }
@@ -109,7 +109,7 @@ jobs:
           npm ci --no-audit --no-fund
           curl -sLo redis.zip https://github.com/tporadowski/redis/releases/download/v5.0.14.1/Redis-x64-5.0.14.1.zip && mkdir -p redis && /c/Windows/System32/tar.exe -xf redis.zip -C redis
           export PATH="$PWD/redis:$PATH"; node -e "require('fs').writeFileSync('pid.txt', String(require('child_process').spawn(process.execPath, ['apps/teste/servidor.mjs', '8443'], { detached: true, stdio: ['ignore', require('fs').openSync('servidor.txt', 'w'), 'inherit'] }).pid)); process.exit(0)"
-          sleep 6; cat servidor.txt; SERVIDOR=$(cat pid.txt) node apps/teste/windows.mjs CroacXpress-Instalador.exe fotos || { tail -60 servidor.txt; exit 1; }
+          sleep 6; cat servidor.txt; SERVIDOR=$(cat pid.txt) node apps/teste/windows.mjs CroacXpress-Instalador.exe fotos || { grep -E 'assetlinks|mudanca|br /$' servidor.txt; tail -60 servidor.txt; exit 1; }
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: teste-windows, path: fotos }
