@@ -8,6 +8,8 @@ import { join } from 'node:path';
 import { WIKI, figura, paginasWiki } from './wiki.mjs';
 
 const SITE = 'https://croacxpress.com.br';
+/** o endereço só do jogo (JOGO_ENDERECO, construir.mjs). Vazio: o jogo mora no próprio site */
+let casa = ''; export const casaDoJogo = (u) => { casa = u; };
 export const GRUPOS = [
   ['O jogo', [['inicio', 'Início'], ['guia', 'Como jogar'], ['historia', 'História'], ['personagens', 'Personagens'], ['wiki', 'Wiki'], ['novidades', 'Novidades']]],
   ['Ajuda', [['suporte', 'Suporte'], ['reclamacoes', 'Reclamações'], ['sugestoes', 'Sugestões']]],
@@ -27,7 +29,7 @@ export function topo(atual, portal = false) {
   <header class="topo">
     <div class="topo-dentro">
       <a class="marca" href="${portal ? 'index.html' : 'inicio.html'}"><img src="assets/abertura-logo.png" width="236" height="84" alt="CroacXpress"></a>
-      <a class="botao botao-jogar" href="${portal ? 'index.html' : '/#jogar'}">Jogar${portal ? '' : '<span> agora</span>'}</a>
+      <a class="botao botao-jogar" href="${portal ? 'index.html' : `${casa}/#jogar`}">Jogar${portal ? '' : '<span> agora</span>'}</a>
       <details class="gaveta"><summary class="botao botao-menu"><span class="fechado">Menu</span><span class="aberto">Fechar</span></summary><nav class="menu" aria-label="Páginas do site">${lista}</nav></details>
     </div>
   </header>
@@ -44,7 +46,7 @@ export function rodape(contato, portal = false) {
         <p>Um jogo de aventura em 3D do sapo carteiro, para jogar no navegador. Um jogo de Caio, feito com muito amor.</p>
         <p>Contato: <a href="mailto:${contato}">${contato}</a></p>
       </div>
-      ${portal ? '' : `<div><h2>O jogo</h2><ul><li><a href="/#jogar">Jogar</a></li>${lista(GRUPOS[0][1])}</ul></div>`}
+      ${portal ? '' : `<div><h2>O jogo</h2><ul><li><a href="${casa}/#jogar">Jogar</a></li>${lista(GRUPOS[0][1])}</ul></div>`}
       <div><h2>Ajuda</h2><ul>${portal ? lista(LEGAIS) : lista([...GRUPOS[1][1], ['contato', 'Fale conosco'], ...GRUPOS[2][1]])}<li><a href="licencas.txt">Créditos e licenças</a></li></ul></div>
     </div>
   </footer>`;
@@ -85,7 +87,7 @@ const APPS = 'https://github.com/folcloremundial/croacxpress/releases/download/a
 const chamada = (titulo = 'Pronto para a primeira entrega?', [aonde, rotulo] = ['guia', 'Ver o guia'], texto = 'O CroacXpress abre direto no navegador, no celular ou no computador. Os capítulos 1 e 2 são de graça.') => `<section class="chamada">
         <h2>${titulo}</h2>
         <p>${texto}</p>
-        <div class="botoes"><a class="botao botao-jogar" href="/#jogar">Jogar agora</a><a class="botao botao-claro" href="${aonde}.html">${rotulo}</a></div>
+        <div class="botoes"><a class="botao botao-jogar" href="${casa}/#jogar">Jogar agora</a><a class="botao botao-claro" href="${aonde}.html">${rotulo}</a></div>
       </section>`;
 
 // ───────────────────────────── as páginas ─────────────────────────────
@@ -105,7 +107,7 @@ const CONTEUDO = {
         ${quadro('menu', 'Tela inicial do CroacXpress: o sapo carteiro numa vitória-régia ao entardecer')}
         <div>
           <p class="lide">Um jogo de aventura em 3D, em pixel grande. Pule, nade, escale, coaxe e entregue cartas de um vale seco até acima das nuvens.</p>
-          <div class="botoes"><a class="botao botao-jogar grande" href="/#jogar">Jogar agora</a><a class="botao botao-claro" href="guia.html">Como jogar</a></div>
+          <div class="botoes"><a class="botao botao-jogar grande" href="${casa}/#jogar">Jogar agora</a><a class="botao botao-claro" href="guia.html">Como jogar</a></div>
           <div class="botoes baixar"><a class="botao botao-baixar" href="${APK}">Baixar para Android</a><a class="botao botao-baixar" href="${PC}">Baixar para PC</a></div>
           <p class="miudo"><a href="#instalar">Como instalar</a></p>
           <ul class="pontos"><li>Capítulos 1 e 2 de graça</li><li>Celular e computador</li><li>Livre para todos os públicos</li></ul>

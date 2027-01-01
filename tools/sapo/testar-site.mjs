@@ -9,7 +9,7 @@ const csp = JSON.parse(await readFile(new URL('../../vercel.json', import.meta.u
 const s = http.createServer(async (q, r) => { let f = decodeURIComponent(q.url.split('?')[0].split('#')[0]); if (f.endsWith('/')) f += 'index.html'; try { const b = await readFile(join(dist, f)); r.writeHead(200, { 'content-type': T[extname(f)] ?? 'application/octet-stream', 'content-security-policy': csp }); r.end(b); } catch { r.writeHead(404); r.end(); } });
 await new Promise((ok) => s.listen(0, '127.0.0.1', ok)); const U = `http://127.0.0.1:${s.address().port}`;
 let ruim = 0; const ok = (n, v, x = '') => { if (!v) ruim++; console.log(v ? 'ok    ' : 'FALHOU', n, v ? '' : JSON.stringify(x)); };
-const TODAS = GRUPOS.flatMap(([, l]) => l.map(([k]) => k)), PAGINAS = (await readdir(dist)).filter((f) => f.endsWith('.html') && f !== 'index.html').map((f) => f.slice(0, -5));
+const TODAS = GRUPOS.flatMap(([, l]) => l.map(([k]) => k)), PAGINAS = (await readdir(dist)).filter((f) => f.endsWith('.html') && !['index.html', 'mudanca.html'].includes(f)).map((f) => f.slice(0, -5));
 
 // ── sem navegador: links, imagens e dados
 { const faltam = [], semAlt = [], scripts = []; for (const k of PAGINAS) { const h = await readFile(join(dist, `${k}.html`), 'utf8');

@@ -1,9 +1,9 @@
-// O app do Windows é só a janela do jogo: abre https://croacxpress.com.br/#jogar no WebView2 (o motor do Edge, que o Windows já tem e atualiza).
+// O app do Windows é só a janela do jogo: abre https://jogar.croacxpress.com.br/#jogar no WebView2 (o motor do Edge, que o Windows já tem e atualiza).
 // Mudou o jogo no site, mudou no app: só precisa de instalador novo quando algo DESTA pasta mudar.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 use tauri::{webview::NewWindowResponse, Manager, WebviewUrl, WebviewWindowBuilder};
 
-const JOGO: &str = "https://croacxpress.com.br/#jogar";
+const JOGO: &str = "https://jogar.croacxpress.com.br/#jogar";
 // 1ª linha: o que o Tauri já passa ao WebView2. 2ª: o jogo toca som sem esperar um clique. 3ª: o Google não permite AdSense dentro de programas
 // de computador, então aqui os servidores de anúncio não existem; o site e o código do AdSense continuam os mesmos.
 const MOTOR: &str = concat!(

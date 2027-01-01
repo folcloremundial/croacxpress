@@ -1,4 +1,4 @@
-// O app do Android é só a janela do jogo: abre https://croacxpress.com.br/#jogar deitado e em tela cheia, dentro do Chrome do aparelho (Trusted
+// O app do Android é só a janela do jogo: abre https://jogar.croacxpress.com.br/#jogar deitado e em tela cheia, dentro do Chrome do aparelho (Trusted
 // Web Activity). Mudou o jogo no site, mudou no app: só precisa de APK novo quando algo DESTA pasta mudar (some 1 no versionCode).
 plugins { id 'com.android.application' }
 android {

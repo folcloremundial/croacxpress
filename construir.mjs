@@ -8,10 +8,14 @@ import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chavePublica } from './api/_selo.js';
 import { construirComPartes } from './construir-partes.mjs';
-import { montarSite, rodape, topo } from './site/paginas.mjs';
+import { casaDoJogo, montarSite, rodape, topo } from './site/paginas.mjs';
 // --portal: o pacote dos portais (itch.io e parecidos) sai em dist-portal/, sem AdSense (só vale no domínio aprovado), sem compra, sem nuvem e sem service worker. O site oficial não muda
 const PORTAL = process.argv.includes('--portal'), AQUI = dirname(fileURLToPath(import.meta.url)), de = (...p) => join(AQUI, ...p), para = (...p) => join(AQUI, PORTAL ? 'dist-portal' : 'dist', ...p);
-const comum = { minify: true, sourcemap: false, legalComments: 'none', drop: ['console', 'debugger'], target: 'es2022', charset: 'utf8', logLevel: 'warning', define: { __PRODUCAO__: 'true', __PORTAL__: String(PORTAL), __METRICA__: String(!PORTAL) } };   // __METRICA__: contagem anônima de uso (js/metrica.js), só no site oficial
+// O endereço só do jogo. Vazio: site e jogo juntos, como sempre. Preencher JOGO_ENDERECO na Vercel (https://jogar.croacxpress.com.br) SÓ depois de o
+// endereço abrir no navegador: a partir da próxima publicação, os botões e os links antigos do jogo levam para lá. Apagar a variável desfaz.
+const JOGO = PORTAL ? '' : (process.env.JOGO_ENDERECO ?? '').trim().replace(/\/+$/, ''); if (JOGO && !/^https:\/\/[a-z0-9-]+\.croacxpress\.com\.br$/.test(JOGO)) throw new Error('JOGO_ENDERECO precisa ser https://<nome>.croacxpress.com.br');
+casaDoJogo(JOGO); console.log(JOGO ? `o jogo mora em ${JOGO}` : 'site e jogo no mesmo endereço');
+const comum = { minify: true, sourcemap: false, legalComments: 'none', drop: ['console', 'debugger'], target: 'es2022', charset: 'utf8', logLevel: 'warning', define: { __JOGO__: JSON.stringify(JOGO), __PRODUCAO__: 'true', __PORTAL__: String(PORTAL), __METRICA__: String(!PORTAL) } };   // __METRICA__: contagem anônima de uso (js/metrica.js), só no site oficial
 // modos de teste: a declaração sai de main.js e o nome vira "false" no texto todo, senão o compilador deixa o código deles no arquivo
 const CHAVES = ['TESTES', 'depurar', 'testePantano', 'testeSerra'], DO_ARQUIVO = { main: CHAVES, malandros: ['COCOS'] };   // COCOS: o jogo de aposta espera a revisão jurídica
 const semTestes = { name: 'sem-testes', setup(b) { b.onLoad({ filter: /[\\/]js[\\/](main|malandros)\.js$/ }, async ({ path }) => {
@@ -34,7 +38,7 @@ const ADS_TXT = await readFile(de('public/ads.txt'), 'utf8'); if (CLIENTE && !AD
 const APP_TESTE = !PORTAL && process.env.VERCEL_ENV === 'preview' || !PORTAL && process.argv.includes('--app-teste');
 const { metafiles, nomes, pecas } = await construirComPartes({ raiz: AQUI.replace(/[\\/]$/, ''), destino: para('js'), op: { ...comum, plugins: [semTestes], define: { ...comum.define, ...(APP_TESTE ? {} : { 'window.__pontos': 'undefined' }), __ADSENSE__: JSON.stringify(ADSENSE), __VENDEDOR__: JSON.stringify(VENDEDOR), __CHAVE_PASSE__: JSON.stringify(chavePublica()), ...Object.fromEntries([...CHAVES, 'COCOS'].map((c) => [c, 'false'])) }, entryPoints: [de('js/main.js')], outfile: para('js/main.js'), bundle: true, format: 'esm', alias: { three: de('vendor/three/build/three.module.js'), 'three/addons': de('vendor/three/examples/jsm') } } });
 const saidas = metafiles.flatMap((m) => Object.values(m.outputs));
-await build({ ...comum, entryPoints: ['anuncio-pausa', 'anuncio-site', 'avisos', 'quadros', 'idioma', 'ingles', 'papel', 'deitado', 'carregando', 'entrada', 'em-pe'].map((n) => de('js', `${n}.js`)), outdir: para('js') });
+await build({ ...comum, entryPoints: ['anuncio-pausa', 'anuncio-site', 'avisos', 'quadros', 'idioma', 'ingles', 'papel', 'deitado', 'carregando', 'entrada', 'em-pe', ...(PORTAL ? [] : ['mudanca'])].map((n) => de('js', `${n}.js`)), outdir: para('js') });
 await build({ ...comum, entryPoints: ['estilo.css', 'texto.css', 'sem-js.css'].map((f) => de(f)), outdir: para() }); await build({ ...comum, entryPoints: [de('site/site.css')], outfile: para('site.css') }); if (!PORTAL) { await writeFile(para('ads.txt'), ADS_TXT); await cp(de('public/.well-known'), para('.well-known'), { recursive: true }); }   // assetlinks.json: o site confia no app do Android (apps/android)
 
 // o mapa de importação só serve aos módulos soltos: no arquivo único não há o que mapear
@@ -91,6 +95,9 @@ ${partes(EN[k], true)}
 // o site em volta do jogo: Início, Como jogar, História, Personagens, Wiki, Novidades, Reclamações, Sugestões, Sobre e Fale conosco, os quadros do jogo, robots.txt e sitemap.xml (site/paginas.mjs). Fora do pacote dos portais
 if (!PORTAL) await montarSite({ de, para, contato: CONTATO, anuncio: { client: CLIENTE, slot: CLIENTE ? SLOT_SITE : '', teste: APP_TESTE } });
 
+// a página que entrega ao novo endereço o progresso guardado no antigo (js/mudanca.js)
+if (!PORTAL) await writeFile(para('mudanca.html'), '<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="robots" content="noindex"><title>CroacXpress</title><body bgcolor="#1d2b53"><script src="js/mudanca.js"></script></html>\n');
+
 // só vai o arquivo que o jogo pronto usa
 const usa = [await readFile(para('js/main.js'), 'utf8'), ...await Promise.all(Object.values(nomes).map((f) => readFile(para('js', f), 'utf8'))), await readFile(para('js/papel.js'), 'utf8'), await readFile(para('estilo.css'), 'utf8'), html].join('\n'), fora = [];
 for (const a of await readdir(de('assets'))) if (usa.includes(`assets/${a}`) || usa.includes(`"${a}"`)) await cp(de('assets', a), para('assets', a)); else fora.push(a);
@@ -109,10 +116,10 @@ await writeFile(para('licencas.txt'), `${cred}\n\n--- three.js ---\n${await read
 
 // jogo sem internet: a lista fechada desta versão, com o resumo de cada arquivo (sw.js). ads.txt e licencas.txt ficam só na rede
 if (!PORTAL) {
-  const lista = {}; for (const f of (await readdir(para(), { recursive: true, withFileTypes: true })).filter((f) => f.isFile()).map((f) => join(f.parentPath, f.name).slice(para().length + 1).replaceAll('\\', '/')).sort()) if (!/\.(txt|xml)$|^\.well-known\//.test(f)) lista[f] = createHash('sha256').update(await readFile(para(f))).digest('hex').slice(0, 16);
+  const lista = {}; for (const f of (await readdir(para(), { recursive: true, withFileTypes: true })).filter((f) => f.isFile()).map((f) => join(f.parentPath, f.name).slice(para().length + 1).replaceAll('\\', '/')).sort()) if (!/\.(txt|xml)$|^\.well-known\//.test(f) && f !== 'mudanca.html' && f !== 'js/mudanca.js' && !(JOGO && f.endsWith('.html') && f !== 'index.html')) lista[f] = createHash('sha256').update(await readFile(para(f))).digest('hex').slice(0, 16);
   const cab = await readFile(de('vercel.json')), versao = createHash('sha256').update(JSON.stringify(lista)).update(cab).digest('hex').slice(0, 12);   // os cabeçalhos ficam guardados junto com as páginas
   const { code } = await transform(await readFile(de('sw.js'), 'utf8'), { minify: true, charset: 'utf8', target: 'es2022' }); if (code.split('__LISTA__').length !== 2 || code.split('__VERSAO__').length !== 2) throw new Error('sw.js: não achei onde pôr a lista');
-  await writeFile(para('sw.js'), code.replace('__LISTA__', JSON.stringify(lista)).replace('__VERSAO__', versao));
+  await writeFile(para('sw.js'), code.replace('__LISTA__', JSON.stringify(lista)).replace('__JOGO__', JSON.stringify(JOGO)).replace('__VERSAO__', versao));
 }
 
 // trava: o build falha se algo que não deve ir ao público aparecer no resultado
