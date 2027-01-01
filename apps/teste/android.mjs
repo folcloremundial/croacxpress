@@ -14,7 +14,7 @@ const inteira = (P) => P.roda(() => [innerHeight, screen.height, innerWidth, scr
 const porDentro = async (P, k) => { const r = await P.manda('Page.captureScreenshot', { format: 'png' }).catch(() => null); if (r) writeFileSync(`${fotos}/android-${k}-por-dentro.png`, Buffer.from(r.data, 'base64')); };
 const abrir = async () => { sh(`am force-stop ${APP}; am force-stop ${CHROME}`); adb('logcat', '-c'); console.log(sh(`am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n ${APP}/.Abertura`).trim().replace(/\s+/g, ' ')); await dorme(12000); writeFileSync(`${fotos}/abrindo.txt`, adb('logcat', '-d')); foto('0-abrindo'); console.log(topo()); adb('forward', 'tcp:9333', 'localabstract:chrome_devtools_remote'); return pagina(9333); };
 sh(`echo 'chrome --disable-fre --no-first-run --no-default-browser-check --ignore-certificate-errors --host-resolver-rules="MAP croacxpress.com.br 10.0.2.2:8443, MAP checkout.stripe.com 10.0.2.2:8443"' > /data/local/tmp/chrome-command-line; chmod 644 /data/local/tmp/chrome-command-line`); sh(`am set-debug-app --persistent ${CHROME}`);
-sh('settings put secure immersive_mode_confirmations confirmed; settings put system accelerometer_rotation 0; settings put system user_rotation 0'); console.log(sh(`dumpsys package ${CHROME} | grep versionName | head -1`).trim());
+sh('settings put system accelerometer_rotation 0; settings put system user_rotation 0'); console.log(sh(`dumpsys package ${CHROME} | grep versionName | head -1`).trim());
 adb('install', '-r', apk);
 ok('tocar num link do croacxpress.com.br não abre o app', !sh('cmd package query-activities -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d https://croacxpress.com.br/').includes(APP));
 try {
