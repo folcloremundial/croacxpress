@@ -223,3 +223,6 @@ kbd { display: inline-block; min-width: 1.6em; padding: 0 .35em; background: var
 .legal > *, .legal section > * { max-width: 50rem; } .legal section[lang=en] { max-width: none; }
 .legal section[lang=en] { margin-top: 2.6rem; padding-top: 1.6rem; border-top: 3px solid var(--lilas); }
 .legal h1 + p { color: var(--nevoa); }
+
+/* a tabela das teclas, no Guia: cabe inteira no celular de 320 */
+@media (max-width: 420px) { table.controles { width: 100%; } table.controles th, table.controles td { padding: 6px 4px; overflow-wrap: anywhere; } }
