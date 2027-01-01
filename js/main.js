@@ -17,6 +17,7 @@ import { criarVigia, autorizarTeleporte } from '../src/security/fisica.js';
 import { criarAneis } from './aneis.js';
 import { criarTela } from './tela.js';
 import { criarControle } from './controle.js';
+import { trocarPorTeclas } from './teclas.js';
 import { altura, regiao, NASCER, LAGOA, NASCENTE, MEIO, LADO, SALA, PANTANO } from './terreno.js';
 import { criarCasa, CASA_SAPO } from './casa.js';
 import { criarAgua } from './agua.js';
@@ -80,7 +81,7 @@ import { criarClima, CLIMAS, NOME_CLIMA } from './clima.js';
 import * as metrica from './metrica.js';
 await trocarVersao();
 await window.__entrada?.espera;   // celular no navegador: o site aparece primeiro e o 3D só começa no toque em JOGAR AGORA (entrada.js)
-await window.__idioma.espera; const { tr } = window.__idioma, corta = (s, n) => window.__idioma.pronto(tr(s).slice(0, n));   // em inglês, espera o dicionário (ingles.js); em português segue direto
+await window.__idioma.espera; const quemControla = {}; trocarPorTeclas(() => quemControla.c?.toque === false); const { tr } = window.__idioma, corta = (s, n) => window.__idioma.pronto(tr(s).slice(0, n));   // em inglês, espera o dicionário (ingles.js); em português segue direto
 
 const PASSO = 1 / 60;
 let capitulosOffline = null;
@@ -91,7 +92,7 @@ const painel = document.getElementById('depurar'); if (depurar) painel.hidden = 
 const medeFps = !depurar && new URLSearchParams(location.search).get('fps') === '1'; if (medeFps) painel.hidden = false;   // ?fps=1, também no publicado: só mostra os quadros por segundo e o nível gráfico
 
 const tela = criarTela(document.getElementById('tela'), document.getElementById('interface'));
-const controle = criarControle(tela);
+const controle = quemControla.c = criarControle(tela);
 const ui = criarUi(tela);
 const som = criarSom();
 
@@ -513,13 +514,17 @@ function falar(linhas) {
   est.falas.push(...linhas); if (est.falas.length === linhas.length) est.falaT = 0; }
 function avisar(s, t = 2.2) { est.aviso = s; est.avisoT = t; }
 
+function passarFala() {
+  const linha = est.falas[0], m = linha.match(/^([^:]{3,20}):\s*(.*)$/), texto = tr(m ? m[2] : linha);
+  if (est.falaTexto.length < texto.length) est.falaT += 99; else { est.falas.shift(); est.falaT = 0; est.falaTexto = ''; }
+}
 // botões da tela
 controle.reservar((p) => {
   if (est.trans) return true;
   if (est.zona === 'lago' && cap6?.filme() && !est.titulo) { if (cap6.filme().t > 2) cap6.pularCreditos(); return true; }
   if (est.titulo && est.painel?.daPausa) { tocarPainel(p); return true; }
   if (est.titulo) {
-    const h = ui.noMenu(p); if (h) { tocarMenu(h); return true; }
+    ui.cartoes.foco = null; const h = ui.noMenu(p); if (h) { tocarMenu(h); return true; }
     if (!est.jaComecou && telaInicio.noSapo(p)) telaInicio.coaxar(som);
     return true;
   }
@@ -543,9 +548,7 @@ controle.reservar((p) => {
   // a fala só passa tocando na própria caixa de fala: o primeiro toque mostra o texto todo, o segundo vai para a próxima
   const cf = ui.caixaFala();
   if (est.falas.length && cf && p.x >= cf.x && p.x <= cf.x + cf.w && p.y >= cf.y - 12 && p.y <= cf.y + cf.h + 8) {
-    const linha = est.falas[0], m = linha.match(/^([^:]{3,20}):\s*(.*)$/), texto = tr(m ? m[2] : linha);
-    if (est.falaTexto.length < texto.length) est.falaT += 99; else { est.falas.shift(); est.falaT = 0; est.falaTexto = ''; }
-    return true;
+    passarFala(); return true;
   }
   return false;
 });
@@ -584,6 +587,27 @@ const reais = { pacotes: () => [...PACOTES, ...ESPECIAIS].map((p) => ({ ...p, ..
 window.addEventListener('keydown', (e) => {   // a conta da trava também aceita o teclado
   if (est.menu?.nome !== 'trava' || e.repeat) return; const k = trava.doTeclado(e); if (!k) return; e.preventDefault();
   if (k === 'OK' && trava.estado() === 'autorizado') fecharTrava(true); else trava.tecla(k);
+});
+// no computador, o teclado também faz o que o toque faz: setas (ou WASD) escolhem, Enter confirma, Esc volta. Jogando, Enter passa a fala
+// ou usa o que está por perto, e Esc ou P pausam. Andar, pular, coaxar e a câmera continuam em controle.js
+const SETAS = { ArrowUp: [0, -1], KeyW: [0, -1], ArrowDown: [0, 1], KeyS: [0, 1], ArrowLeft: [-1, 0], KeyA: [-1, 0], ArrowRight: [1, 0], KeyD: [1, 0] };
+window.addEventListener('keydown', (e) => {
+  if (e.ctrlKey || e.metaKey || e.altKey || telaDoPasse || e.target?.closest?.('input, textarea, a, button')) return;
+  const seta = SETAS[e.code], ok = e.code === 'Enter' || e.code === 'NumpadEnter', esc = e.code === 'Escape', emTela = est.titulo || est.painel; if (!seta && !ok && !esc && e.code !== 'KeyP' && !(emTela && e.code === 'Space')) return;
+  if (est.trans || est.montando || guarda?.travado || (est.zona === 'lago' && cap6?.filme()) || (e.repeat && !(seta && emTela))) return;
+  if (emTela) { controle.toques.length = 0; controle.teclas.clear(); e.preventDefault(); }   // a tecla é do menu: o sapo não anda nem pula com ela
+  const P = est.painel, m = est.menu;
+  if (P) {
+    if (esc) agirNoPainel({ tipo: 'fechar' });
+    else if (seta && P.itens.length) { const n = P.itens.length, i = Math.max(0, Math.min(n - 1, P.sel + (seta[1] || seta[0]))); agirNoPainel({ tipo: 'item', i }); P.pag = Math.floor(P.sel / (P.porPag ?? 8)); }
+    else if (!seta && P.fazer && P.itens[P.sel]) agirNoPainel({ tipo: 'acao' });
+  } else if (est.titulo) {
+    if (!m) return;
+    if (m.nome === 'trava') { if (esc) fecharTrava(false); return; }   // a conta tem teclado próprio, logo acima
+    if (esc || e.code === 'KeyP') { if (est.pilha.length > 1) { som.toque(); voltarMenu(); } else if (m.nome !== 'principal') { som.toque(); est.titulo = false; } return; }
+    const q = ui.cartoes.escolhido(m); if (seta) { if (q?.comLados && seta[0]) tocarMenu({ i: q.i, lado: seta[0] }); else ui.cartoes.andar(m, ...seta); } else if (q) tocarMenu(q); else ui.cartoes.andar(m, 0, 1);
+  } else if (esc || e.code === 'KeyP') { if (est.jaComecou) abrirMenu('pausa'); }
+  else if (ok) { if (est.falas.length) passarFala(); else if (est.acoes?.length) est.acoes[0].f(); }
 });
 function fecharTrava(sim) { const p = autorizado; autorizado = null; est.titulo = false; est.menu = null; if (est.painel) refazerPainel(); if (sim && p && trava.usar(p.id, p.centavos)) mostrarPagar('pagar', p); }
 function irMenu(n) { est.pilha.push(n); est.menu = montarMenu(n); }
@@ -636,7 +660,21 @@ function montarMenu(nome, sel = 0) {
   else if (nome === 'brincadeiras') m = { titulo: 'BRINCADEIRAS E ATALHOS', linhas: [...tesouros.brinc.linhas(), ...tesouros.troncos.linhas()], itens: [{ rot: 'VOLTAR', acao: 'voltar' }] };
   else if (nome === 'sacos') m = { titulo: `CARTAS PERDIDAS ${tesouros.achados()}/${tesouros.total}`, linhas: tesouros.sacos.map((s) => (est.sacos.includes(s.i) ? corta(s.txt, 24) + '...' : '? ? ? ? ?')), itens: [{ rot: 'VOLTAR', acao: 'voltar' }] };
   else if (nome === 'lugares') m = { titulo: `LUGARES DESCOBERTOS ${Object.keys(est.lugares ?? {}).length}/${mundo.marcos.lista.length}`, linhas: mundo.marcos.lista.map((q) => (est.lugares?.[q.id] ? q.nome : '? ? ? ? ?')), itens: [{ rot: 'VOLTAR', acao: 'voltar' }] };
-  else if (nome === 'como') m = { titulo: 'COMO JOGAR', linhas: [
+  else if (nome === 'como') m = { titulo: 'COMO JOGAR', linhas: !controle.toque ? [
+    'W, A, S, D OU AS SETAS: ANDA',
+    'ARRASTAR O MOUSE, OU Q/E: GIRA A CÂMERA',
+    'ESPAÇO: PULO ALTO. GRUDADO NA PEDRA: PULA PARA A DA FRENTE',
+    'SEGURAR ESPAÇO E SOLTAR: MEGA PULO (GASTA FÔLEGO)',
+    'CAINDO DO ALTO: ESPAÇO PARA ROLAR',
+    'F: LÍNGUA. COME INSETOS (A BARRA VERDE É A FOME)',
+    'C: COAXO. ACORDA COISAS E ABRE BOTÕES DE FLOR',
+    ...(est.c3?.sopro ? ['SEGURAR C E SOLTAR: SOPRO, PARA ONDE ELE OLHA'] : []),
+    'V: SEGURAR E SOLTAR ARREMESSA A CARTA',
+    'ENTER: PASSA A CONVERSA E USA O QUE ESTÁ PERTO',
+    'ESC OU P: PAUSA',
+    'BARRA AZUL: FÔLEGO. PARADO NO CHÃO, ELE VOLTA',
+    'ENCOSTE NUMA ÁRVORE PARA SUBIR (COM AS VENTOSAS)',
+    'A SETA AMARELA NA BORDA MOSTRA A PRÓXIMA ENTREGA'] : [
     'DEDO NA ESQUERDA DA TELA: ANDA (POUCO: PULINHO CURTO)',
     'DEDO NA DIREITA DA TELA: GIRA A CÂMERA',
     'SETA: PULO ALTO. GRUDADO NA PEDRA: PULA PARA A DA FRENTE',
@@ -1404,8 +1442,9 @@ function abrirGuardados() {
     montar: () => { const c = {}; for (const g of est.lar.guardados) c[g] = (c[g] ?? 0) + 1; return Object.entries(c).map(([id, n]) => ({ id, nome: casa.info[id].nome, lado: `X${n}`, detalhe: FUNCAO_TXT[casa.info[id].funcao] })); },
     fazer: (it) => { est.lar.guardados.splice(est.lar.guardados.indexOf(it.id), 1); est.painel = null; est.decorando = true; est.carregando = { id: it.id, x: 0, z: 0, r: 0 }; som.toque(); } });
 }
-function tocarPainel(p) {
-  const P = est.painel, z = ui.noPainel(p);
+function tocarPainel(p) { agirNoPainel(ui.noPainel(p)); }
+function agirNoPainel(z) {
+  const P = est.painel;
   if (z.tipo === 'item') { if (P.sel !== z.i) { som.toque(); P.escolher?.(); } P.sel = z.i; }
   else if (z.tipo === 'nivel') { P.irPara(z.i); refazerPainel(); som.toque(); }
   else if (z.tipo === 'f') { z.f(); refazerPainel(); }
@@ -2455,7 +2494,7 @@ function atualizarCamera(dt) {
   // dedo na tela (mesmo parado) = quem manda é o jogador; semDedo = há quantos segundos ele soltou
   if (controle.cam) controle.ultimoGiro = performance.now();
   const semDedo = (performance.now() - (controle.ultimoGiro ?? -1e9)) / 1000;
-  if (controle.teclas.has('ge')) cam.yaw -= dt * 2; if (controle.teclas.has('gd')) cam.yaw += dt * 2;
+  if (controle.teclas.has('ge')) cam.yaw += dt * 2; if (controle.teclas.has('gd')) cam.yaw -= dt * 2;   // Q olha para a esquerda e E para a direita, como o arrasto do mouse e do dedo
   // só se alinha atrás do sapo quando ele vai para o fundo da tela. Vindo para a câmera ou de lado ela fica quieta: antes ela corria
   // para trás dele enquanto ele corria para ela, e os dois davam voltas sem sair do lugar
   const dedo = controle.ler(), paraLa = dedo.f > 0.1 ? THREE.MathUtils.smoothstep(dedo.y / dedo.f, 0.25, 0.9) : 0, mexendo = paraLa > 0, D3 = divertido.agora();
@@ -2643,7 +2682,7 @@ function quadro(agora) {
   est.tMenu += dt; est.musT += dt;
   divertido.chapeu(dt); if (NINHO) { folhaChapeu.passo(dt); coroaReal.passo(dt); } cap3?.extras.passoFino();
   som.musica(naInicial ? 'menu' : est.dentro ? { ...som.cancao(est.vitrola), ganho: 0.85 } : est.zona === 'pantano' ? { trilha: 'pantano', vozes: est.livre ? est.pv.vozes : cap3.vozes() } : est.zona === 'bosque' || est.zona === 'serra' || est.zona === 'ninho' ? { trilha: est.zona, noite: false } : est.zona === 'lago' ? { trilha: cap6.trilha(), noite: false } : est.zona === 'patio' ? (sapo.nadando ? 4 : 1) : { trilha: clima.nome, noite: clima.ehNoite() });
-  est.arremesso = arremessoTela(); ui.comCarta = !!est.arremesso; ui.comBolsa = podeBolsa(); est.bolsaNova = noCorreio() && (est.peixes.length > 0 || cartasLiberadas() && !est.cartasDia.length && restam(est) && est.relogio >= est.cartasProx);
+  est.arremesso = arremessoTela(); ui.toque = controle.toque; ui.comCarta = !!est.arremesso; ui.comBolsa = podeBolsa(); est.bolsaNova = noCorreio() && (est.peixes.length > 0 || cartasLiberadas() && !est.cartasDia.length && restam(est) && est.relogio >= est.cartasProx);
   ui.comDecorar = est.dentro && !est.painel && !est.titulo;
   // o sapo fala mexendo o papo (o corpo pulsa a cada sílaba)
   const fal = est.falaQuem === 'CARTEIRO' && est.falas.length && est.falaTexto.length < (est.falas[0].length - 10);
@@ -2698,7 +2737,7 @@ try { renderer.compile(cena, camera); renderer.compile(telaInicio.cena, telaInic
 tela.canvas.addEventListener('webglcontextrestored', () => { graficos.sombras.refazer(); graficos.medidor.pausar(3000); });
 document.addEventListener('visibilitychange', () => { ultimo = performance.now(); som.pausar(document.hidden || !!guarda?.travado); if (document.hidden) salvar(); });
 // o navegador só libera o som depois de um toque ou tecla: qualquer um serve, e a música da tela inicial entra junto
-for (const n of ['pointerup', 'keydown']) window.addEventListener(n, () => { if (est.temSom) return; est.temSom = true; som.ligar(); if (est.titulo && !est.jaComecou) { som.musicaMenu(FAIXA_MENU); est.musT = 0; } });
+for (const n of ['pointerup', 'keydown']) window.addEventListener(n, () => { if (est.temSom) return som.acordar(); est.temSom = true; som.ligar(); if (est.titulo && !est.jaComecou) { som.musicaMenu(FAIXA_MENU); est.musT = 0; } });
 guarda?.vigiar(suspeita);
 requestAnimationFrame(quadro);
 if (visita || (!portal && salaAberta())) { criarAParceria().retomar(); }   // a página recomeçou no meio de uma partida

@@ -97,8 +97,13 @@ export function criarSom() {
   s.resmungo = (quem, texto) => { const n = Math.min(4, texto.trim().split(/\s+/).length), fim = texto.trim().slice(-1); if ((banco || PROPRIA[quem] || BRILHO[quem]) && JEITO[quem]) livreEm = Math.min(livreEm, ctx?.currentTime ?? 0); for (let i = 0; i < n; i++) s.palavra(quem, n > 1 ? i / (n - 1) : 1, fim, i === 0 || i === n - 1, true); };
   /** quanto a boca de quem fala está aberta agora (0 a 1); null sem som: a boca se vira sozinha */
   s.nivelVoz = () => { if (!ctx || mudo || !(banco || voz1)) return null; const t = ctx.currentTime; if (t < voz0 || t > voz1) return 0; const u = (t - voz0) / (voz1 - voz0); return Math.min(1, u * 7) * Math.min(1, (1 - u) * 3.5); };
+  // o celular pode recusar o áudio na hora (ligação, outro app tocando, fone trocado, aparelho sem saída livre). Isso não é erro do jogo:
+  // fica mudo por enquanto e o próximo toque tenta de novo. Sem tratar a recusa, ela subia até a faixa de "Erro:" por cima da tela
+  let parado = false;
+  const quieto = (f) => { try { f()?.catch?.((e) => console.warn('som', e?.message ?? e)); } catch (e) { console.warn('som', e?.message ?? e); } };
+  const acordar = () => { if (ctx.state !== 'running' && ctx.state !== 'closed') quieto(() => ctx.resume()); };   // 'interrupted' é o nome que o iPhone dá
   s.ligar = () => {
-    if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return; }
+    if (ctx) { acordar(); return; }
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
     ctx = new AC(); prepararCoaxos(); mestre = ctx.createGain(); mestre.gain.value = 0.8;
     const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -16; comp.knee.value = 12; comp.ratio.value = 3; comp.attack.value = 0.01; comp.release.value = 0.25;
@@ -471,7 +476,9 @@ export function criarSom() {
   };
   s.alternar = () => { mudo = !mudo; return mudo; };
   // app em segundo plano: o som para; ao voltar, continua
-  s.pausar = (sim) => { if (!ctx) return; if (sim) ctx.suspend(); else ctx.resume(); };
+  s.pausar = (sim) => { parado = sim; if (!ctx) return; if (sim) quieto(() => ctx.suspend()); else acordar(); };
+  /** o som está parado e deveria tocar? tenta de novo (chamado a cada toque: é quando o celular deixa) */
+  s.acordar = () => { if (ctx && !parado) acordar(); };
   s.mudo = () => mudo;
   // som nunca derruba o jogo: qualquer erro de áudio vira só um aviso no console
   for (const [k, fn] of Object.entries(s)) if (typeof fn === 'function') s[k] = (...a) => { try { return fn(...a); } catch (e) { console.warn('som', k, e); } };

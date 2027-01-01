@@ -94,8 +94,10 @@ export function criarUi(tela) {
       pulo: { x: W - Math.round(22 * e), y: H - Math.round(24 * e), r }, canto: { x: W - Math.round(50 * e), y: H - Math.round(16 * e), r: Math.round(11 * e) }, lingua: { x: W - Math.round(26 * e), y: H - Math.round(54 * e), r: Math.round(11 * e) }, ...(ui.comCarta ? { carta: { x: W - Math.round(54 * e), y: H - Math.round(46 * e), r: Math.round(11 * e) } } : {}), chapeu: alto(0), som: alto(1), ...(ui.comBolsa ? { bolsa: alto(2) } : {}), ...(ui.comDecorar ? { decorar: alto(ui.comBolsa ? 3 : 2) } : {}), ...(ui.comAmigo ? { amigo: alto(2 + !!ui.comBolsa + !!ui.comDecorar) } : {}),
     };
   };
+  // no computador (ui.toque = false) os botões de toque não aparecem nem contam clique: quem manda é o teclado
+  const DE_TOQUE = ['pulo', 'canto', 'lingua', 'carta'], some = (k) => ui.toque === false && DE_TOQUE.includes(k);
   function noBotao(p) {
-    for (const [k, b] of Object.entries(botoes())) if (Math.hypot(p.x - b.x, p.y - b.y) <= b.r + 3) return k;
+    for (const [k, b] of Object.entries(botoes())) if (!some(k) && Math.hypot(p.x - b.x, p.y - b.y) <= b.r + 3) return k;
     return null;
   }
   let ultimaFala = null;
@@ -140,7 +142,7 @@ export function criarUi(tela) {
     C.licao(est, (est.missao ? 38 : 26) + (tela.margem?.c ?? 0));
     if (!L) return;
     // o botão da lição pisca e a mãozinha aponta
-    if (L.botao && !est.perigo) { const b = botoes()[L.botao]; if (b) { circulo(b.x, b.y, b.r + 3 + Math.round(Math.abs(Math.sin(est.t * 4)) * 2), 10); mao(b.x - b.r - 9, b.y - b.r - 10 + Math.round(Math.sin(est.t * 6) * 2)); } }
+    if (L.botao && !est.perigo && !some(L.botao)) { const b = botoes()[L.botao]; if (b) { circulo(b.x, b.y, b.r + 3 + Math.round(Math.abs(Math.sin(est.t * 4)) * 2), 10); mao(b.x - b.r - 9, b.y - b.r - 10 + Math.round(Math.sin(est.t * 6) * 2)); } }
   }
   function texto2(str, x, y, c, sombra = 1) {
     str = tr(str).toUpperCase();
@@ -160,7 +162,7 @@ export function criarUi(tela) {
   function arranjo(est, W, H) {
     const lista = (est.acoes ?? []).map((a, i) => ({ a, i }));
     if (!lista.length) return lista;
-    const B = botoes(), fim = Math.min(...['pulo', 'canto', 'lingua', ...(B.carta ? ['carta'] : [])].map((k) => B[k].x - B[k].r)) - 5, ini = est.anel ? Math.round(est.anel.cx + est.anel.r) + 5 : 4, base = H - 27 - (tela.margem?.b ?? 0);
+    const B = botoes(), fim = ui.toque === false ? W - 4 - largTeclas(est) : Math.min(...['pulo', 'canto', 'lingua', ...(B.carta ? ['carta'] : [])].map((k) => B[k].x - B[k].r)) - 5, ini = est.anel ? Math.round(est.anel.cx + est.anel.r) + 5 : 4, base = H - 27 - (tela.margem?.b ?? 0);
     const filas = [[]]; let l = 0; for (const q of lista) { q.w = C.largPilula(q.a); q.h = 19; if (l && l + q.w > fim - ini) { filas.push([]); l = 0; } filas[filas.length - 1].push(q); l += q.w + 6; }
     filas.reverse().forEach((f, k) => { const tot = f.reduce((s, q) => s + q.w + 6, -6); let x = Math.round(Math.max(Math.min(W / 2 - tot / 2, fim - tot), Math.min(ini, fim - tot))); for (const q of f) { q.x = x; q.y = base - k * 23; x += q.w + 6; } });
     return lista;
@@ -274,9 +276,32 @@ export function criarUi(tela) {
     for (let j = 0; j < h; j++) { const v = (h - j - 0.5) / h * fm, tem = v < est.folego, risco = (h - j) % 7 === 0; if (risco && !tem) continue; g.fillStyle = css(risco ? 1 : tem ? (v > est.folego - gasto ? (pis ? 7 : 12) : baixo ? 8 : 12) : 0); g.fillRect(x + 1, y + 1 + j, 4, 1); }
     if (est.ensinando && est.grudado) texto('FÔLEGO', Math.min(tela.larg - 26, x - 8), y - 8, baixo ? 8 : 12, 0);
   }
+  // ── computador: o que dá para fazer agora, com a tecla do lado (embaixo à direita, no lugar dos botões de toque) ──
+  /** a tecla: bloco claro com a borda de baixo mais grossa; apertada, desce um pontinho */
+  function tecla(s, x, y, on) { const w = largura(s) + 6; g.fillStyle = css(0); g.fillRect(x, y, w, 11); g.fillStyle = css(on ? 9 : 6); g.fillRect(x + 1, y + 1, w - 2, 9); g.fillStyle = css(on ? 10 : 7); g.fillRect(x + 1, y + (on ? 2 : 1), w - 2, 7); texto(s, x + 3, y + (on ? 3 : 2), 1, null); return w; }
+  function teclaGrande(x, y, w, on) { g.fillStyle = css(0); g.fillRect(x, y, w, 20); g.fillStyle = css(on ? 9 : 6); g.fillRect(x + 1, y + 1, w - 2, 18); g.fillStyle = css(on ? 10 : 7); g.fillRect(x + 1, y + (on ? 3 : 1), w - 2, 14); texto2('ESPAÇO', x + 8, y + (on ? 6 : 4), 1, null); }
+  function teclas(est) {
+    if (ui.toque !== false || est.titulo) return []; const l = [], a = est.arremesso;
+    if (est.sopro != null) l.push(['C', est.sopro < 0.3 ? 'SEGURE...' : 'SOLTE PARA SOPRAR', est.sopro, est.sopro >= 1 ? 10 : 7]);
+    if (a) l.push(['V', a.k === null ? 'ARREMESSAR' : a.certo ? 'SOLTE!' : 'SEGURE...', a.k, a.certo ? 11 : 7]);
+    if (est.planar) l.push(['ESPAÇO', 'PLANAR', est.planar === 2 ? 1 : null, est.planar === 2 ? 11 : 7]);
+    return l;
+  }
+  const largTecla = ([k, s]) => largura(k) + largura(s) + 18, largTeclas = (est) => Math.max(0, ...teclas(est).map((q) => largTecla(q) + 6));
+  function desenharTeclas(est, W, H) {
+    teclas(est).forEach((q, i) => { const [k, s, forca, cor] = q, w = largTecla(q), x = W - w - 5, y = H - (tela.margem?.b ?? 0) - 24 - i * 21, on = forca !== null;
+      papel.painel(g, x, y, w, 18, 1, on ? 10 : undefined); const lt = tecla(k, x + 4, y + 3, on); texto(s, x + lt + 8, y + 6, cor, null); C.ocupa('botao', x, y, w, 18);
+      if (on) { g.fillStyle = css(0); g.fillRect(x + 3, y + 15, w - 6, 1); g.fillStyle = css(cor === 7 ? 10 : cor); g.fillRect(x + 3, y + 15, Math.round((w - 6) * Math.min(1, forca)), 1); } });
+  }
   /** caindo de alto: um botão enorme no lugar da seta, com o tempo que falta fechando em volta */
   function desenharRolar(est, W, H) {
     const b = botoes().pulo, r = 30, x = Math.round(Math.min(b.x, W - r - 8)), y = Math.round(Math.min(b.y, H - r - 8)), pis = Math.floor(est.t * 10) % 2;
+    if (ui.toque === false) {   // teclado: a tecla grande embaixo do sapo, com o tempo que falta fechando na barra
+      const s = 'ROLAR', lt = largura2('ESPAÇO') + 16, w = lt + largura2(s) + 22, X = (W - w) >> 1, Y = Math.round(H * 0.68), f = Math.round((w - 6) * est.quedaF);
+      papel.painel(g, X, Y, w, 34, 1, pis ? 10 : 8); teclaGrande(X + 6, Y + 6, lt, pis); texto2(s, X + lt + 14, Y + 11, pis ? 10 : 7, null); g.fillStyle = css(8); g.fillRect(X + 3, Y + 29, w - 6, 2); g.fillStyle = css(10); g.fillRect(X + 3, Y + 29, f, 2);
+      if (est.ensinando) { const q = 'TOQUE AGORA!', lm = largura2(q) + 12, ym = Math.round(H * 0.3); caixa(((W - lm) / 2) | 0, ym - 4, lm, 17, 1, pis ? 10 : 8); texto2(q, ((W - largura2(q)) / 2) | 0, ym, pis ? 10 : 7, null); }
+      return;
+    }
     circulo(x, y, r + 4, 1, true); circulo(x, y, r + 3, pis ? 7 : 10); circulo(x, y, r - 2, 8, true); circulo(x, y, r - 2, 7);
     for (let k = 0; k < 150; k++) if (k / 150 < est.quedaF) { const a = -Math.PI / 2 - k / 150 * 6.283; for (const e of [0, 1]) px(Math.round(x + Math.cos(a) * (r + e)), Math.round(y + Math.sin(a) * (r + e)), 10); }
     // sapinho virando bola: a seta gira em volta dele
@@ -411,7 +436,7 @@ export function criarUi(tela) {
     }
     // o resto do que já tem lugar certo na tela: botões, cartões e a caixa de fala. Os textos soltos (daqui em diante) desviam deles
     const b = botoes(), pescando = est.pesca || est.naRede;
-    for (const [k, q] of Object.entries(b)) if (!pescando || k === 'som') C.ocupa('botao', q.x - q.r - 1, q.y - q.r - 1, q.r * 2 + 3, q.r * 2 + 3);
+    for (const [k, q] of Object.entries(b)) if (!some(k) && (!pescando || k === 'som')) C.ocupa('botao', q.x - q.r - 1, q.y - q.r - 1, q.r * 2 + 3, q.r * 2 + 3);
     if (est.buff) { const q = lugarBuff(est); C.ocupa('buff', q.x, q.y, q.w, 9); }
     if (est.licao) oc('cartao', 5, est.missao ? 39 : 27, C.largLicao, 98);
     if (est.pescou) oc('cartao', 6 - MG.e, Math.max(38, Math.round(H / 2 - 59)) - MG.c, 138, 127);
@@ -447,6 +472,7 @@ export function criarUi(tela) {
     if (est.amigo?.nome && !est.pesca && !est.naRede) nomeDoAmigo(est.amigo, W, H, MG, est.t);
     if (est.pescou) cartaoPeixe(est, H);
     if (est.pesca || est.naRede) { circulo(b.som.x, b.som.y, b.som.r, 1, true); circulo(b.som.x, b.som.y, b.som.r, 7); for (let k = -3; k <= 3; k++) { px(b.som.x - 2, b.som.y + k, 7); px(b.som.x + 2, b.som.y + k, 7); } if (est.pesca) desenharPesca(est.pesca, est.t, W, H); if (est.aviso) C.aviso(est.aviso, W); return; }
+    if (ui.toque === false) desenharTeclas(est, W, H); else {
     if (est.planar) {   // no ar, no Ninho: o mesmo botão abre a folha. Folha no lugar da seta e o nome em cima; planando, fica aceso
       const on = est.planar === 2, s = 'PLANAR'; simbolo('planar', b.pulo.x - 3, b.pulo.y - 4, redondo(b.pulo, on, 11)); if (!on) circulo(b.pulo.x, b.pulo.y, b.pulo.r + 2 + Math.floor(est.t * 5) % 2, 11);
       texto(s, Math.min(W - largura(s) - 3, b.pulo.x - (largura(s) >> 1)), Math.min(H - 7, b.pulo.y + b.pulo.r - 6), 7, 0);
@@ -463,22 +489,23 @@ export function criarUi(tela) {
       if (a.k !== null) { const r = q.r + 3, N = Math.round(r * 6.3); for (let k = 0; k < N; k++) { const g2 = -Math.PI / 2 + k / N * Math.PI * 2, tem = k / N <= a.k; for (const e of tem ? [0, 1] : [0]) px(Math.round(q.x + Math.cos(g2) * (r + e)), Math.round(q.y + Math.sin(g2) * (r + e)), tem ? (a.certo ? 11 : 10) : 1); }
         const s2 = a.certo ? 'SOLTE!' : 'SEGURE...'; texto(s2, Math.min(W - largura(s2) - 4, q.x - (largura(s2) >> 1)), b.lingua.y - b.lingua.r - 12, a.certo ? 10 : 7, 0); }
     }
+    }
     circulo(b.chapeu.x, b.chapeu.y, b.chapeu.r, 1, true); circulo(b.chapeu.x, b.chapeu.y, b.chapeu.r, 10); simbolo('coroa', b.chapeu.x - 3, b.chapeu.y - 3, 10);
     if (b.bolsa) { const novo = est.bolsaNova && Math.floor(est.t * 3) % 2; circulo(b.bolsa.x, b.bolsa.y, b.bolsa.r, novo ? 9 : 1, true); circulo(b.bolsa.x, b.bolsa.y, b.bolsa.r, novo ? 7 : 9); simbolo('bolsa', b.bolsa.x - 3, b.bolsa.y - 3, novo ? 1 : 9); }
     if (b.decorar) { circulo(b.decorar.x, b.decorar.y, b.decorar.r, est.decorando ? 10 : 1, true); circulo(b.decorar.x, b.decorar.y, b.decorar.r, est.decorando ? 1 : 15); simbolo('casa', b.decorar.x - 3, b.decorar.y - 3, est.decorando ? 1 : 15); }
     if (b.amigo) { circulo(b.amigo.x, b.amigo.y, b.amigo.r, 1, true); circulo(b.amigo.x, b.amigo.y, b.amigo.r, 12); simbolo('amigo', b.amigo.x - 3, b.amigo.y - 3, 12); }
     circulo(b.som.x, b.som.y, b.som.r, 1, true); circulo(b.som.x, b.som.y, b.som.r, 7); for (let k = -3; k <= 3; k++) { px(b.som.x - 2, b.som.y + k, 7); px(b.som.x + 2, b.som.y + k, 7); }
-    if (!est.titulo) { desenharPrevia(est); desenharFolego(est); if (est.grudado) { const pis = Math.floor(est.t * 5) % 2; circulo(b.pulo.x, b.pulo.y, b.pulo.r + 3 + pis, est.previa?.pode === false ? 8 : 10); } }
+    if (!est.titulo) { desenharPrevia(est); desenharFolego(est); if (est.grudado && ui.toque !== false) { const pis = Math.floor(est.t * 5) % 2; circulo(b.pulo.x, b.pulo.y, b.pulo.r + 3 + pis, est.previa?.pode === false ? 8 : 10); } }
     // joystick
     if (est.anel && !(est.anel.solto && (est.painel || est.pesca || est.naRede || est.titulo))) desenharAnalogico(est);
     // fala
     ultimaFala = null;
     if (est.fala !== null && est.fala !== undefined) {
       // só no vão entre o miolo do analógico e os botões: em tela estreita a caixa afina, em vez de cobrir o que se toca
-      const lado = ['pulo', 'canto', 'lingua', 'carta'].map((k) => b[k]).filter((q) => q && q.y - q.r < H - 32 - (tela.margem?.b ?? 0)).map((q) => q.x - q.r - 4); est.vaoFala = [est.anel ? Math.round(est.anel.cx) + 14 : 8, Math.min(W - 8, ...lado)];
+      const lado = ['pulo', 'canto', 'lingua', 'carta'].map((k) => b[k]).filter((q) => q && ui.toque !== false && q.y - q.r < H - 32 - (tela.margem?.b ?? 0)).map((q) => q.x - q.r - 4); est.vaoFala = [est.anel ? Math.round(est.anel.cx) + 14 : 8, Math.min(W - 8 - largTeclas(est), ...lado)];
       ultimaFala = C.fala(est, W, H); est.vaoFala = null; C.ocupa('fala', ultimaFala.x, ultimaFala.y, ultimaFala.w, ultimaFala.h);
     }
-    if (est.perigo) C.ocupa('botao', Math.min(b.pulo.x, W - 38) - 34, Math.min(b.pulo.y, H - 38) - 34, 69, 69);
+    if (est.perigo && ui.toque !== false) C.ocupa('botao', Math.min(b.pulo.x, W - 38) - 34, Math.min(b.pulo.y, H - 38) - 34, 69, 69);
     if (est.trofeu) C.trofeu(est.trofeu, W);
     if (est.aviso) C.aviso(est.aviso, W);   // antes dos balões: o aviso escolhe primeiro
     for (const b of est.baloes ?? []) if (b.m) { const l = Math.min(64, b.m * 0.8); C.rosto(b.sx - l / 2, b.sy + b.m * 0.1, l, Math.min(56, b.m * 0.65)); }   // m = quantos pontos da tela mede um metro ali
@@ -501,5 +528,6 @@ export function criarUi(tela) {
     }
   }
   const C = criarCartoes(tela, { simbolo, icone, circulo });   // menu, treino, capítulos e falas, em 2D
+  C.noPC = () => ui.toque === false;
   return Object.assign(ui, { botoes, itens: C.itens, desenhar, noBotao, noMenu: C.noMenu, noAcao, noPedido, noPainel, texto, espera, cartao, cartoes: C, caixaFala: () => ultimaFala, quadros: C.quadros });
 }
