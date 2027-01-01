@@ -36,7 +36,7 @@ final class Jogo: XCTestCase {
         var chegou = false; for _ in 0..<4 where !chegou { XCUIDevice.shared.system.open(URL(string: "\(site)/inicio.html")!); for _ in 0..<20 where !chegou { Thread.sleep(forTimeInterval: 1); chegou = pede("ultimo").contains("inicio.html") } }
         anota("site: a página inicial abre", chegou); Thread.sleep(forTimeInterval: 3)
         foto("1-site"); let botao = acha(safari, ["Instalar no iPhone"], 10); anota("site: aparece Instalar no iPhone", botao != nil, botao == nil ? botoes(safari) : ""); anota("site: não aparece o APK", chegou && acha(safari, ["Baixar para Android"], 1) == nil)
-        botao?.tap(); Thread.sleep(forTimeInterval: 2); foto("2-passo-a-passo")
+        botao?.tap(); ate("site: o botão leva ao passo a passo", 20) { let y = $0["passos"] as? Double ?? 9999; return y < 300 && y > -300 }; foto("2-passo-a-passo")
 
         _ = pede("zera"); XCUIDevice.shared.system.open(URL(string: "\(site)/#jogar")!)
         ate("Safari: o jogo abre", 240) { $0["pronto"] as? Bool == true }; Thread.sleep(forTimeInterval: 4); foto("3-safari-em-pe")
@@ -49,9 +49,17 @@ final class Jogo: XCTestCase {
         var partilha = acha(safari, ["ShareButton", "Share"], 3)
         for n in ["MoreMenuButton", "More", "MoreButton", "PageFormatMenuButton", "Page Menu"] where partilha == nil { if let b = acha(safari, [n], 1) { b.tap(); Thread.sleep(forTimeInterval: 2); partilha = acha(safari, ["ShareButton", "Share", "Share…", "Share..."], 3); if partilha == nil { foto("5-menu-\(n)") } } }
         anota("Safari: botão Compartilhar", partilha != nil, partilha == nil ? botoes(safari) : ""); partilha?.tap(); Thread.sleep(forTimeInterval: 4); foto("5-compartilhar")
-        var opcao = acha(safari, ["Add to Home Screen"], 3); for _ in 0..<6 where opcao == nil { if let m = acha(safari, ["View More", "More", "Show More"], 1) { m.tap() } else { safari.swipeUp() }; opcao = acha(safari, ["Add to Home Screen"], 2) }
-        anota("Compartilhar: Adicionar à Tela de Início", opcao != nil, opcao == nil ? botoes(safari) : ""); opcao?.tap(); Thread.sleep(forTimeInterval: 4); foto("6-adicionar")
-        let por = acha(safari, ["Add"], 8) ?? acha(casa, ["Add"], 4); anota("o botão Adicionar", por != nil, por == nil ? botoes(safari) : ""); por?.tap(); Thread.sleep(forTimeInterval: 5); XCUIDevice.shared.press(.home); Thread.sleep(forTimeInterval: 2)
+        // no simulador a folha de compartilhar abre vazia e demora a se encher; às vezes só na segunda vez
+        let folhas = [safari, casa, XCUIApplication(bundleIdentifier: "com.apple.SharingUIService"), XCUIApplication(bundleIdentifier: "com.apple.ActivityViewService")]
+        func naFolha(_ nomes: [String], _ segundos: Double) -> XCUIElement? { let fim = Date().addingTimeInterval(segundos); repeat { for a in folhas where a.state == .runningForeground || a.state == .runningBackground { if let e = acha(a, nomes, 0) { return e } } } while Date() < fim; return nil }
+        var opcao: XCUIElement? = nil
+        for vez in 0..<2 where opcao == nil {
+            if vez > 0 { foto("5-folha-vazia"); toca(safari, 0.5, 0.15); Thread.sleep(forTimeInterval: 3); acha(safari, ["ShareButton", "Share"], 2)?.tap(); if let m = acha(safari, ["MoreMenuButton", "More"], 1) { m.tap(); Thread.sleep(forTimeInterval: 2); acha(safari, ["ShareButton", "Share", "Share…", "Share..."], 3)?.tap() } }
+            let cheia = naFolha(["Copy", "Add to Home Screen", "View More", "Edit Actions…"], 90); foto("5-folha-\(vez)"); if cheia == nil { continue }
+            opcao = naFolha(["Add to Home Screen"], 2); for _ in 0..<5 where opcao == nil { if let m = naFolha(["View More", "Show More"], 1) { m.tap() } else { safari.swipeUp() }; opcao = naFolha(["Add to Home Screen"], 3) }
+        }
+        anota("Compartilhar: Adicionar à Tela de Início", opcao != nil, opcao == nil ? folhas.map { "\($0.state.rawValue)" }.joined(separator: ",") + String(safari.debugDescription.suffix(5000)) : ""); opcao?.tap(); Thread.sleep(forTimeInterval: 6); foto("6-adicionar")
+        let por = opcao == nil ? nil : naFolha(["Add"], 30); anota("o botão Adicionar", por != nil, por == nil ? botoes(safari) : ""); por?.tap(); Thread.sleep(forTimeInterval: 5); XCUIDevice.shared.press(.home); Thread.sleep(forTimeInterval: 2)
         let icone = casa.icons["CroacXpress"].firstMatch; for _ in 0..<3 where !(icone.exists && icone.isHittable) { casa.swipeLeft(); Thread.sleep(forTimeInterval: 1) }
         anota("o ícone está na Tela de Início", icone.exists); foto("7-icone"); guard icone.exists else { return }
 

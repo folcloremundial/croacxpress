@@ -8,7 +8,7 @@
   var jaFez = {};
   function conta() {
     var botoes = [].map.call(document.querySelectorAll('[role=dialog] button'), function (b) { return b.getAttribute('aria-label') || ''; }), loja = location.hostname === 'checkout.stripe.com';
-    var d = { onde: location.href, instalado: navigator.standalone === true, pronto: !loja && !document.querySelector('#carregando') && !!document.querySelector('canvas'), som: ctx ? ctx.state : 'nenhum', larg: innerWidth, alt: innerHeight, telaMenor: Math.min(screen.width, screen.height), marca: localStorage.getItem('prova-do-app'), guardouPasse: !!localStorage.getItem('croacxpress-passe'), passe: botoes.some(function (b) { return /VAMOS ENTREGAR|LET'S DELIVER/i.test(b); }), botoes: botoes.slice(0, 6), erros: erros.slice(0, 4) };
+    var d = { onde: location.href, passos: (function (e) { return e ? Math.round(e.getBoundingClientRect().top) : null; })(document.querySelector('#instalar-iphone')), instalado: navigator.standalone === true, pronto: !loja && !document.querySelector('#carregando') && !!document.querySelector('canvas'), som: ctx ? ctx.state : 'nenhum', larg: innerWidth, alt: innerHeight, telaMenor: Math.min(screen.width, screen.height), marca: localStorage.getItem('prova-do-app'), guardouPasse: !!localStorage.getItem('croacxpress-passe'), passe: botoes.some(function (b) { return /VAMOS ENTREGAR|LET'S DELIVER/i.test(b); }), botoes: botoes.slice(0, 6), erros: erros.slice(0, 4) };
     if (d.pronto && !calmo) setTimeout(function () { calmo = true; }, 3000);
     fetch('/__teste/estado', { method: 'POST', body: JSON.stringify(d) }).then(function (r) { return r.json(); }).then(function (o) {
       if (!o.ordem || jaFez[o.n]) return; jaFez[o.n] = 1;
