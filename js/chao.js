@@ -42,11 +42,11 @@ const por = (sp, vp, sl = sp, vl = vp) => { _o[0] = sp; _o[1] = vp; _o[2] = sl; 
 /** mato do vale: musgo, mato fechado e retalhos de sol; seco, palha e terra rachada */
 function mato(x, z, i, j) {
   const m = ruido(x * 0.19 + 3, z * 0.19) * 0.62 + ruido(x * 0.55, z * 0.55 + 9) * 0.38, t = traco(i, j, 0.5) , a = acaso(i, j);
-  // vivo: o mato fechado (verde escuro) manda; o verde claro, que é o do sapo, só entra em traços e em retalhos ralos
-  const sol = m > 0.56, cob = sol ? Math.min(0.62, 0.2 + (m - 0.56) * 3) : m < 0.36 ? 0.03 : 0.12;
+  // vivo: o mato fechado (verde escuro) manda; o claro, que é o do sapo, entra em moitas de fios que engrossam aos poucos,
+  // com uma mancha larga por baixo, para um canto do campo nunca ser igual ao outro
+  const g = ruido(x * 0.061 + 70, z * 0.061 + 31), tufo = ruido(x * 1.5 + 5, z * 1.1), cob = Math.max(0.075, (m - 0.4) * 0.95 + (g - 0.5) * 0.42) * (0.35 + 1.3 * tufo);
   let v = MATO;
-  if (t && t < cob / 0.5) v = SOL; else if (m < 0.36 ? a < 0.13 : a < 0.02) v = FUNDO;
-  if (m < 0.33 && acaso(i >> 1, j >> 1, 4) < 0.07) v = SOL;                                        // almofadinhas de musgo
+  if (t && t < cob) v = SOL; else if (a < 0.015 + Math.max(0, 0.42 - m) * 0.9 * (1.4 - g)) v = FUNDO;
   const falha = ruido(x * 0.8 + 40, z * 0.8); if (falha > 0.86 && passa(falha, 0.86, 0.96, i, j)) v = a < 0.12 ? CLARA : TERRA;   // falhas de terra
   // seco
   let s = m > 0.62 ? (passa(m, 0.62, 0.74, i, j) ? PALHA : MATO) : m < 0.34 ? (passa(-m, -0.34, -0.22, i, j) ? TERRA : MATO) : MATO;

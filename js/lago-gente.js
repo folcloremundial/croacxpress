@@ -15,7 +15,7 @@ const ONDE = { vagar: { u: GUARDIAO.x, v: GUARDIAO.z, y: GUARDIAO.y, rumo: GUARD
 const PLATEIA = [['chefe', 0.62, 6.6, 1], ['cegonha', -0.62, 6.6, 1.05], ['tonico', 0.98, 6.9, 1], ['nena', 1.3, 6.4, 1], ['zuzu', 1.62, 6.9, 1], ['otto', 1.92, 6.2, 1], ['pipoca', 0.92, 5.0, 1], ['nina', 1.32, 4.7, 1.1], ['lara', -0.98, 6.9, 1], ['sapao', -1.75, 6.3, 1], ['alva', -2.1, 6.4, 1], ['lala', -0.95, 4.9, 1], ['zum', 1.72, 5.0, 1.1], ['urbano', 2.2, 6.7, 1], ['teca', -0.62, 5.0, 1.5], ['ventinho', 0.6, 4.7, 1.1],
   // os primeiros moradores que o sapo conheceu, no Vale, no Bosque e no Coral do Pântano: a roda de fora
   ['tartaruga', -0.36, 6.6, 1], ['tatu', 0.36, 6.6, 1], ['coruja', 0.78, 8.1, 1.05], ['luminho', -1.3, 5.2, 1.3], ['mariposa', -0.84, 8.1, 1.15], ['maestro', 1.33, 8.1, 1], ['cururu', 1.75, 8.1, 1], ['rita', -1.4, 7.4, 1]];
-const SO_UM = ['chefe', 'luminho', 'mariposa', 'maestro', 'cururu', 'rita'];   // estes têm um corpo só, já leve
+const SO_UM = ['maestro', 'cururu', 'rita'];   // estes têm um corpo só, já leve
 const CORAL = ['maestro', 'cururu', 'rita'];   // os sapos do Coral têm 6 mil triângulos cada: na festa vão nas versões enxutas
 export const CONVIDADOS = PLATEIA.map((q) => q[0]);
 
@@ -29,7 +29,7 @@ export async function criarGenteLago(K) {
   const { cena, SX, SZ, emitir } = K, F = [], GR = []; let t = 0, on = false, monta = null, alegria = 0;
   /** traz os vizinhos de todos os mapas. Só acontece na coroação e depois dela */
   G.convidar = () => (monta ??= (async () => {
-    const [a, b, c, d, v, p] = await Promise.all([import('./vizinhos-novos.js'), import('./serra-moradores.js'), import('./ninho-moradores.js'), import('./bichos.js'), import('./vale-moradores.js'), import('./pantano-moradores.js')]); await Promise.all([b.carregarSerra(), p.carregarBases()]); const REG = () => 4, faz = { ...a, ...b, ...c, tatu: v.tatu, tartaruga: v.tartaruga, coruja: v.coruja, luminho: () => d.luminho(REG), mariposa: () => d.mariposa(REG), maestro: p.maestro, cururu: p.cururu, rita: p.rita, chefe: d.chefe, cegonha: (q) => c.cegonha(q, 1) };
+    const [a, b, c, d, v, p] = await Promise.all([import('./vizinhos-novos.js'), import('./serra-moradores.js'), import('./ninho-moradores.js'), import('./primeiros.js'), import('./vale-moradores.js'), import('./pantano-moradores.js')]); await Promise.all([b.carregarSerra(), p.carregarBases()]); const REG = () => 4, faz = { ...a, ...b, ...c, tatu: v.tatu, tartaruga: v.tartaruga, coruja: v.coruja, luminho: (q) => d.luminho(q, 4), mariposa: (q) => d.mariposa(q, 4), maestro: p.maestro, cururu: p.cururu, rita: p.rita, chefe: d.chefe, cegonha: (q) => c.cegonha(q, 1) };
     PLATEIA.forEach(([id, ang, dist, tam], i) => { const x = SX + TORRE.x + sen(ang) * dist, z = SZ + TORRE.z + Math.cos(ang) * dist, n = { id, x, y: TORRE.y, z, i, rumo: Math.atan2(SX + TORRE.x - x, SZ + TORRE.z + (Math.abs(ang) < 1.2 ? 2.4 : 0) - z), H: 1.2, vida: criarVida(), c: SO_UM.includes(id) ? [faz[id]()] : [faz[id](1), faz[id](2)] };
       for (const q of n.c) { q.mesh.geometry.attributes.aRegiao.array.fill(4); q.mesh.position.set(x, n.y, z); q.mesh.rotation.y = n.rumo; q.mesh.scale.setScalar(tam); q.mesh.updateMatrix(); }
       const g = n.c[0].mesh.geometry; n.geos = CORAL.includes(id) ? [versaoLonge(g, 0.045), versaoLonge(g, 0.1)] : [g, n.c[1]?.mesh.geometry ?? versaoLonge(g, 0.07)]; n.solido = K.col.adicionar({ x, z, r: 0.4, base: -60, topo: -59, tipo: 'gente' }); F.push(n); });

@@ -15,6 +15,7 @@ import { criarRecorte } from './vegetacao.js';
 import { criarMalhao, quadrados, comLonge, gradeLarga, aoDesenhar } from './juntos.js';
 import { pedraFacetada, cogumelo, touceira, touceiraLonge, raiz } from './natureza.js';
 import * as BI from './bichos.js';
+import * as VELHOS from './primeiros.js';
 import { taboaParada } from './taboas.js';
 import { criarPotes, respostaAoCanto } from './pote.js';
 import * as EN from './enfeites.js';
@@ -437,20 +438,20 @@ varying vec3 vD; uniform float vida;
   const grupo = (bicho, x, y, z, ry = 0) => { const g = new THREE.Group(); g.add(bicho.mesh); g.position.set(x, y, z); g.rotation.y = ry; cena.add(g); bicho.posar({}); return { g, m: bicho.mesh, bicho, vida: BI.criarVida(), falando: false }; };
   // Luminho: o vaga-lume chefe (bumbum apagado no começo; acende junto com o bosque)
   {
-    const p = W(2.6, 1.8), y = alt(p.x, p.z) + 1.4, o = grupo(BI.luminho(4), p.x, y, p.z, Math.PI);
+    const p = W(2.6, 1.8), y = alt(p.x, p.z) + 1.4, o = grupo(BI.comNiveis((q) => VELHOS.luminho(q, 4)), p.x, y, p.z, Math.PI);
     npcs.luminho = { nome: 'LUMINHO', ...o, x: p.x, z: p.z, y0: y, H: 0.7 };
   }
   // Vovó Mariposa: na cadeira de balanço da varanda, xale rosa e óculos
   {
     const A = arv.mariposa, an = 2.4 + 1.3, x = A.x + Math.cos(an) * 1.6, z = A.z + Math.sin(an) * 1.6, y = A.chao, fr = Math.atan2(A.x - x, A.z - z) + Math.PI;
-    const o = grupo(BI.mariposa(4), x, y, z, fr);
+    const o = grupo(BI.comNiveis((q) => VELHOS.mariposa(q, 4)), x, y, z, fr);
     col.adicionar({ x, z, r: 0.45, base: y, topo: y + 1.4, tipo: 'casa' });
     npcs.mariposa = { nome: 'VOVÓ MARIPOSA', ...o, x, z, y0: y, H: 1.45 };
   }
   // Dona Aranha: redondinha, oito perninhas, tricotando
   {
     const A = arv.aranha, an = -0.6 - 1.6, x = A.x + Math.cos(an) * 1.7, z = A.z + Math.sin(an) * 1.7, y = A.chao, fr = Math.atan2(A.x - x, A.z - z) + Math.PI;
-    const o = grupo(BI.aranha(4), x, y, z, fr);
+    const o = grupo(BI.comNiveis((q) => VELHOS.aranha(q, 4)), x, y, z, fr);
     col.adicionar({ x, z, r: 0.45, base: y, topo: y + 1.0, tipo: 'casa' });
     npcs.aranha = { nome: 'DONA ARANHA', ...o, x, z, y0: y, H: 1.0 };
   }
@@ -459,7 +460,7 @@ varying vec3 vD; uniform float vida;
     const A = arv.preguica, an = 0.9 + 2.6, x = A.x + Math.cos(an) * (RC + 0.9), z = A.z + Math.sin(an) * (RC + 0.9), y = A.chao - 0.45;
     const galho = P(new THREE.CylinderGeometry(0.12, 0.16, RC + 1.4, 5), mat4((A.x + x) / 2 - A.x, 0, (A.z + z) / 2 - A.z, -an + Math.PI / 2, 1, 1, 1, 0, Math.PI / 2), R.noiteTronco, R.tronco);
     const mg = new THREE.Mesh(galho, mat); mg.position.set(A.x, y, A.z); cena.add(mg);
-    const o = grupo(BI.preguica(4), x, y, z, an + Math.PI / 2);
+    const o = grupo(BI.comNiveis((q) => VELHOS.preguica(q, 4)), x, y, z, an + Math.PI / 2);
     npcs.preguica = { nome: 'SEU PREGUIÇA', ...o, x, z, y0: y, H: 0.2, pendurado: true };
   }
 

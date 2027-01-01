@@ -65,8 +65,9 @@ export const martim = nivel(() => criarBicho({ corpo: [0, 0.02, 0], cabeca: [0, 
     // colete aberto, de bolso com carta
     corpo(b, 'corpo', [[s * 0.115, 0.19, 0.055, 0.075, 0.125], [s * 0.118, 0.34, 0.075, 0.075, 0.13], [s * 0.095, 0.5, 0.075, 0.06, 0.105]], (t) => (t < 0.14 ? 'cinto' : 'madeira'), { n: 7, sub: 1, cima: [0, 0, 1] });
   }
-  if (Q < 2) { b.p('corpo', B(0.075, 0.07, 0.02), mat4(0.115, 0.29, 0.208), 'cinto'); carta(b, 'corpo', mat4(0.115, 0.335, 0.206, 0, 1, 1, 1, -0.05, 0.15), 0.5); for (const y of [0.24, 0.32, 0.4]) b.p('corpo', S(0.012, 5, 3), mat4(-0.045, y, 0.196 - (y - 0.3) * 0.1), 'lanterna'); }
-  // vara de pescar com linha e boia
+  if (Q < 2) { b.p('corpo', B(0.075, 0.07, 0.02), mat4(0.115, 0.29, 0.208), 'cinto'); carta(b, 'corpo', mat4(0.115, 0.335, 0.206, 0, 1, 1, 1, -0.05, 0.15), 0.5); for (const y of [0.24, 0.32, 0.4]) b.p('corpo', S(0.014, 5, 3), mat4(-0.045, y, y < 0.3 ? 0.15 : 0.187), 'lanterna'); }
+  // vara de pescar com linha e boia, presa nas penas da ponta da asa
+  corpo(b, 'bracoE', [[-0.13, 0.36, 0.08, 0.035, 0.045], [-0.2, 0.31, 0.13, 0.034, 0.05], [-0.255, 0.255, 0.18, 0.03, 0.036]], 'gota', { n: 6, sub: 1 });
   vara(b, 'bracoE', [-0.24, 0.12, 0.12], [-0.36, 1.25, 0.62], 0.02 * gr(1.1, 1.6), 0.007 * gr(1.1, 1.6), 'madeira', 5); if (Q < 2) { fio(b, 'bracoE', [[-0.36, 1.25, 0.62], [-0.37, 0.95, 0.72], [-0.37, 0.66, 0.72]], 0.005, 'nuvemViva', 3); b.p('bracoE', S(0.034, 7, 5), mat4(-0.37, 0.64, 0.72), 'flVermelha').p('bracoE', C(0.02, 0.02, 0.03, 6), mat4(-0.245, 0.27, 0.19, 0, 1, 1, 1, 0, 1.57), 'pedra'); }
 }));
 
