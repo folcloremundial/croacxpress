@@ -37,11 +37,12 @@ export function criarCartoes(tela, { simbolo, icone, circulo }) {
       const pes = m.itens.map((q, i) => ({ q, i })).filter((q) => q.q.pe), idioma = m.itens.findIndex((q) => q.canto); const x0 = R(W * 0.44), cw = W - x0 - M.d - 6, cx = R(x0 + cw / 2), wl = Math.min(cw - 4, R(H * 1.35), 420);
       let y = logo(cx, R(H * 0.07) + 4, wl, t);
       const ix = m.itens.findIndex((q) => q.acao === 'continuar' || (q.acao === 'novo' && q.rot === 'COMEÇAR')), lw = Math.min(R(cw * 0.86), 190), xl = R(cx - lw / 2), outros = m.itens.map((q, i) => ({ q, i })).filter((q) => q.i !== ix && !q.q.pe && !q.q.canto);
-      const teste = outros.filter((q) => q.q.acao.startsWith('pantano')), passe = outros.find((q) => q.q.acao === 'passe'), resto = outros.filter((q) => q !== passe && !q.q.acao.startsWith('pantano')), alt = 30 + (teste.length ? 44 : 0) + (passe ? 22 : 0) + 20;
+      const teste = outros.filter((q) => q.q.acao.startsWith('pantano')), passe = outros.find((q) => q.q.acao === 'passe'), amigo = outros.find((q) => q.q.acao === 'amigo'), resto = outros.filter((q) => q !== passe && q !== amigo && !q.q.acao.startsWith('pantano')), alt = 30 + (teste.length ? 44 : 0) + (passe || amigo ? 22 : 0) + 20;
       y = Math.max(y + 5, Math.min(R(H * 0.52), H - alt - 16 - M.b)); let k = 0;
       const poe = (i, x, yy, w, h, cor, o) => { const u = sai((idade - 0.03 - k++ * 0.05) / 0.25); if (u <= 0) return; botao(R(x + (1 - u) * (W - x)), yy, w, h, m.itens[i].rot, cor, o); itens.push({ x, y: yy, w, h, i }); };
       if (ix >= 0) { const v = R(Math.max(0, Math.sin(t * 2.6)) * 1.4); poe(ix, xl, y - v, lw, 25, 11, { e: 2, ic: 'carta' }); const p = ((t * 0.32) % 1) * 2.4 - 0.4; if (idade > 0.4 && p < 1.1) recorte(xl + 1, y - v + 1, lw - 2, 18, () => { for (let j = 0; j < 18; j++) { const bx = R(xl + p * lw - j * 0.6); ret(bx, y - v + 1 + j, 3, 1, 7); ret(bx + 5, y - v + 1 + j, 1, 1, 7); } }); } y += 30;
-      if (passe) { poe(passe.i, xl, y, lw, 17, 10, { ic: 'estrela' }); y += 22; }
+      if (passe && amigo) { const a = Math.min(cw - 4, Math.max(lw, 206)), xa = R(cx - a / 2), m = Math.floor((a - 5) / 2); poe(passe.i, xa, y, m, 17, 10); poe(amigo.i, xa + m + 5, y, a - m - 5, 17, 12); y += 22; }
+      else if (passe || amigo) { poe((passe ?? amigo).i, xl, y, lw, 17, passe ? 10 : 12, { ic: passe ? 'estrela' : 'amigo' }); y += 22; }
       // área de teste: a missão inteira em cima; embaixo, o atalho e o passeio
       teste.forEach((q, j) => { const c = teste.length - 1, meio = Math.floor((lw - (c - 1) * 5) / c); if (!j) poe(q.i, xl, y, lw, 17, 14, { ic: 'lua' }); else poe(q.i, xl + (j - 1) * (meio + 5), y, meio, 17, 14); if (!j || j === teste.length - 1) y += 22; });
       const n = resto.length, wi = Math.floor((lw - (n - 1) * 5) / n); resto.forEach((q, j) => poe(q.i, xl + j * (wi + 5), y, wi, 17, 6));

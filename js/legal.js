@@ -1,7 +1,7 @@
 // Termos de Uso e Política de Privacidade, lidos dentro do jogo (pé do menu principal, OPÇÕES → PARA OS RESPONSÁVEIS, tela do passe e tela da nuvem). Nada aqui abre link.
 // Mudou o que o jogo guarda, envia ou vende? Este texto muda ANTES, e a data também. Ver cofre-sapo/Mecânicas/Loja e trava parental.md.
 import { DATA_EN, textosEmIngles } from './legal-en.js';
-export const DATA = '30/12/2026';
+export const DATA = '01/01/2027';
 /** contagem anônima de uso (js/metrica.js): só no site oficial, nunca no pacote dos portais */
 const METRICA = typeof __METRICA__ !== 'undefined' && __METRICA__ === true;
 export const CONTATO = 'suporte.do.brejo@gmail.com';   // canal oficial para os responsáveis
@@ -19,6 +19,7 @@ export const TEXTOS = {
     ['O que fica no aparelho', 'Progresso, opções, prova das compras, um código do aparelho e, se você usar a loja, o Pix, o JÁ COMPREI ou a nuvem, o último e-mail digitado. O progresso tem duas cópias, as duas dentro do navegador.'],
     ['O save na nuvem', 'Só existe se um adulto pedir e confirmar o e-mail com um código. Guardamos o progresso do jogo, a data e o resumo do save. Serve só para devolver o progresso a quem confirmou o e-mail.'],
     ['O e-mail na nuvem', 'O endereço não fica escrito no nosso banco: ele vira um código embaralhado (hash). Mesmo assim, tratamos esse código como dado pessoal. O endereço passa pelo serviço de e-mail que entrega o código de 6 números, e a mensagem enviada pode ficar guardada lá.'],
+    ['Jogar com amigo', 'É opcional e de graça. Os dois aparelhos se ligam direto um no outro: por isso, cada um fica sabendo o endereço de internet (IP) do outro, como numa chamada de vídeo. O nosso servidor só apresenta os dois: guarda o código da partida por até 3 horas e os dados da ligação por 1 minuto. A Cloudflare e o Google dizem a cada aparelho qual é o endereço dele. Não há conversa por texto nem por voz: só nomes e frases prontos.'],
     ['Por quanto tempo', 'Save na nuvem: até você apagar, ou 24 meses sem salvar. Aparelho confirmado: até 180 dias. Código do e-mail: 10 minutos. Registro de compra: enquanto for preciso para manter o que você comprou e cumprir a lei.'],
     ['A compra', 'O pagamento acontece na página da Stripe ou do Mercado Pago, que recebem os dados do pagador pelas regras delas. O jogo nunca vê nem guarda o número do cartão. Nós guardamos o número da compra, a situação dela, a situação do cupom, um código embaralhado (hash) do e-mail e códigos embaralhados dos aparelhos.'],
     ['Quem ajuda a manter', (METRICA ? 'Vercel (site e contagem de visitas)' : 'Vercel (site)') + ', Upstash (banco de dados), Stripe e Mercado Pago (pagamento)' + (ANUNCIO ? ', Google AdSense (anúncios)' : '') + ' e o serviço de e-mail. Eles podem guardar dados fora do Brasil. Para a página abrir, a hospedagem recebe o endereço de internet (IP), que também usamos embaralhado, por pouco tempo, para barrar abuso.'],

@@ -1428,6 +1428,9 @@ export async function carregarSapo(cena, url, manchas) {
   s.focinho = (v) => { if (!osCabeca) return s.topo(v); osCabeca.getWorldPosition(v); osCabeca.getWorldQuaternion(_qN); return v.add(_eixo.copy(nariz ?? CIMA).applyQuaternion(_qN)); };
   s.medirFocinho = () => { if (osCabeca && !nariz) { osCabeca.getWorldQuaternion(_qN); pivo.getWorldQuaternion(_qpv); nariz = new THREE.Vector3(0, 0.1, 0.17).applyQuaternion(_qpv).applyQuaternion(_qN.invert()); } };
   s.topo = (v) => { v.setFromMatrixPosition(s.papo.matrixWorld); v.y += 0.2; return v; };
+  /** o sapo do amigo (amigo.js): sem física, só a animação do estado que chegou pela ligação, no mesmo chão do meu sapo */
+  s.seguir = (dt, mundo) => { mundoAtual = mundo; passoN++; animar(dt); };
+  s.pisoDe = (x, z, y, mundo) => { mundoAtual = mundo; return chaoEm(x, z, y); }; s.mundoDele = () => mundoAtual;
   s.colocar = (x, z, y = altura(x, z)) => { autorizarTeleporte(); s.x = x; s.z = z; s.y = s.sy = s.chaoY = s.yTopo = y; s.vx = s.vz = s.vy = 0; s.grudado = s.guiado = null; if (s.estado === 'ar') s.estado = 'chao'; animar(0); };
   return s;
 }

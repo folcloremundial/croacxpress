@@ -91,7 +91,7 @@ export function criarUi(tela) {
   const botoes = () => {
     const M = tela.margem ?? { e: 0, d: 0, c: 0, b: 0 }, W = tela.larg - M.d, H = tela.alt - M.b, e = (ui.escalaBotoes ?? 1) * 1.1, r = Math.round(13 * e), alto = (k) => ({ x: W - 15 - 24 * k, y: 15 + M.c, r: 10 });
     return {
-      pulo: { x: W - Math.round(22 * e), y: H - Math.round(24 * e), r }, canto: { x: W - Math.round(50 * e), y: H - Math.round(16 * e), r: Math.round(11 * e) }, lingua: { x: W - Math.round(26 * e), y: H - Math.round(54 * e), r: Math.round(11 * e) }, ...(ui.comCarta ? { carta: { x: W - Math.round(54 * e), y: H - Math.round(46 * e), r: Math.round(11 * e) } } : {}), chapeu: alto(0), som: alto(1), ...(ui.comBolsa ? { bolsa: alto(2) } : {}), ...(ui.comDecorar ? { decorar: alto(ui.comBolsa ? 3 : 2) } : {}),
+      pulo: { x: W - Math.round(22 * e), y: H - Math.round(24 * e), r }, canto: { x: W - Math.round(50 * e), y: H - Math.round(16 * e), r: Math.round(11 * e) }, lingua: { x: W - Math.round(26 * e), y: H - Math.round(54 * e), r: Math.round(11 * e) }, ...(ui.comCarta ? { carta: { x: W - Math.round(54 * e), y: H - Math.round(46 * e), r: Math.round(11 * e) } } : {}), chapeu: alto(0), som: alto(1), ...(ui.comBolsa ? { bolsa: alto(2) } : {}), ...(ui.comDecorar ? { decorar: alto(ui.comBolsa ? 3 : 2) } : {}), ...(ui.comAmigo ? { amigo: alto(2 + !!ui.comBolsa + !!ui.comDecorar) } : {}),
     };
   };
   function noBotao(p) {
@@ -99,6 +99,16 @@ export function criarUi(tela) {
     return null;
   }
   let ultimaFala = null;
+  /** jogando com um amigo: o nome em cima do sapo dele; fora da tela, uma seta azul na beirada com o nome e a distância; em outro mapa, só onde ele está */
+  function nomeDoAmigo(a, W, H, MG, t) {
+    const etiqueta = (s, x, y, ry) => { const w = largura(s) + 8, v = C.vaga(Math.round(x), Math.round(y), w, 11, ry) ?? { x: Math.max(2, Math.min(W - w - 2, Math.round(x))), y: Math.round(y) }; C.ocupa('amigo', v.x, v.y, w, 11); caixa(v.x, v.y, w, 11, 1, 12); texto(s, v.x + 4, v.y + 3, 7, null); return { ...v, w }; };
+    if (a.sx === undefined) { const s = a.onde ? `${a.nome} ${a.onde}` : `${a.nome} PAROU UM POUCO`; etiqueta(s, 5, H - 30 - (MG.b ?? 0)); return; }
+    const fora = a.sx < 10 || a.sx > W - 10 || a.sy < 14 || a.sy > H - 12;
+    if (!fora) { const w = largura(a.nome) + 8, x = Math.round(a.sx - w / 2), y = Math.round(a.sy - 11); C.ocupa('amigo', x, y, w, 13); caixa(x, y, w, 11, 1, 12); texto(a.nome, x + 4, y + 3, 7, null); for (let k = 0; k < 3; k++) for (let i = -2 + k; i <= 2 - k; i++) px(Math.round(a.sx) + i, y + 11 + k, 12); return; }
+    const mx = 12, my = 44, cx = W / 2, cy = H / 2, dx0 = a.sx - cx, dy0 = a.sy - cy, d = Math.hypot(dx0, dy0) || 1, dx = dx0 / d, dy = dy0 / d, k = Math.min(dx ? ((dx > 0 ? W - mx : mx) - cx) / dx : 1e9, dy ? ((dy > 0 ? H - 40 : my) - cy) / dy : 1e9), ex = cx + dx * k, ey = cy + dy * k, nx = -dy, ny = dx, v = Math.sin(t * 5) * 1.5, s = `${a.nome} ${a.dist}M`, w = largura(s) + 8;
+    for (const [q, c] of [[0, 1], [2, 12]]) triangulo(ex + dx * (8 - q + v), ey + dy * (8 - q + v), ex - dx * (4 - q * 0.6) + nx * (8 - q * 1.5), ey - dy * (4 - q * 0.6) + ny * (8 - q * 1.5), ex - dx * (4 - q * 0.6) - nx * (8 - q * 1.5), ey - dy * (4 - q * 0.6) - ny * (8 - q * 1.5), c);
+    C.ocupa('amigo', Math.round(ex) - 9, Math.round(ey) - 9, 19, 19); etiqueta(s, ex - dx * 12 - (dx > 0.3 ? w : dx < -0.3 ? 0 : w / 2), ey - dy * 14 - 5);
+  }
   // ── transições: uma só para o jogo inteiro. O azul-noite fecha num círculo com uma FAIXA pontilhada larga na beirada (Bayer 4×4 em blocos de
   // 4 pixels, o mesmo desenho do cartão de capítulo), nunca com risco seco; fechado, é o mesmo azul da tela de montar o mapa ──
   const FAIXA = 72, TONS = 9;
@@ -434,6 +444,7 @@ export function criarUi(tela) {
         caixa(ix - 5, iy - 4, 11, 9, 10, 1); icone(a.icone ?? 'carta', ix - 3, iy - 3, 1);
       }
     }
+    if (est.amigo?.nome && !est.pesca && !est.naRede) nomeDoAmigo(est.amigo, W, H, MG, est.t);
     if (est.pescou) cartaoPeixe(est, H);
     if (est.pesca || est.naRede) { circulo(b.som.x, b.som.y, b.som.r, 1, true); circulo(b.som.x, b.som.y, b.som.r, 7); for (let k = -3; k <= 3; k++) { px(b.som.x - 2, b.som.y + k, 7); px(b.som.x + 2, b.som.y + k, 7); } if (est.pesca) desenharPesca(est.pesca, est.t, W, H); if (est.aviso) C.aviso(est.aviso, W); return; }
     if (est.planar) {   // no ar, no Ninho: o mesmo botão abre a folha. Folha no lugar da seta e o nome em cima; planando, fica aceso
@@ -455,6 +466,7 @@ export function criarUi(tela) {
     circulo(b.chapeu.x, b.chapeu.y, b.chapeu.r, 1, true); circulo(b.chapeu.x, b.chapeu.y, b.chapeu.r, 10); simbolo('coroa', b.chapeu.x - 3, b.chapeu.y - 3, 10);
     if (b.bolsa) { const novo = est.bolsaNova && Math.floor(est.t * 3) % 2; circulo(b.bolsa.x, b.bolsa.y, b.bolsa.r, novo ? 9 : 1, true); circulo(b.bolsa.x, b.bolsa.y, b.bolsa.r, novo ? 7 : 9); simbolo('bolsa', b.bolsa.x - 3, b.bolsa.y - 3, novo ? 1 : 9); }
     if (b.decorar) { circulo(b.decorar.x, b.decorar.y, b.decorar.r, est.decorando ? 10 : 1, true); circulo(b.decorar.x, b.decorar.y, b.decorar.r, est.decorando ? 1 : 15); simbolo('casa', b.decorar.x - 3, b.decorar.y - 3, est.decorando ? 1 : 15); }
+    if (b.amigo) { circulo(b.amigo.x, b.amigo.y, b.amigo.r, 1, true); circulo(b.amigo.x, b.amigo.y, b.amigo.r, 12); simbolo('amigo', b.amigo.x - 3, b.amigo.y - 3, 12); }
     circulo(b.som.x, b.som.y, b.som.r, 1, true); circulo(b.som.x, b.som.y, b.som.r, 7); for (let k = -3; k <= 3; k++) { px(b.som.x - 2, b.som.y + k, 7); px(b.som.x + 2, b.som.y + k, 7); }
     if (!est.titulo) { desenharPrevia(est); desenharFolego(est); if (est.grudado) { const pis = Math.floor(est.t * 5) % 2; circulo(b.pulo.x, b.pulo.y, b.pulo.r + 3 + pis, est.previa?.pode === false ? 8 : 10); } }
     // joystick
