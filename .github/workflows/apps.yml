@@ -73,8 +73,11 @@ jobs:
           profile: pixel_6
           cores: 3
           ram-size: 4096M
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -feature -Vulkan
           script: node apps/teste/android.mjs teste.apk fotos
+      - if: always()
+        name: O que derrubou o simulador, se ele caiu
+        run: free -m; df -h / | tail -1; sudo dmesg | grep -iE 'oom|killed process|segfault|qemu|trap|general protection' | tail -20 || true
       - if: always()
         run: grep -E 'assetlinks|mudanca|br /$' servidor.txt; tail -60 servidor.txt || true
       - uses: actions/upload-artifact@v4
