@@ -1,0 +1,6 @@
+CroacXpress: créditos e licenças
+
+Um jogo de Caio, feito com muito amor.
+
+Dona Lesma: a partir de "Snail", de jeremy (https://poly.pizza/m/abd7jfOGZ94), modificado.
+Licença CC BY 3.0: https://creativecommons.org/licenses/by/3.0/

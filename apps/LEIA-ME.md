@@ -1,6 +1,6 @@
 # Apps oficiais (Android e PC)
 
-Os dois apps são só a janela do jogo: abrem `https://croacxpress.com.br/#jogar`. Mudou o jogo no site, mudou nos apps, sem baixar nada de novo.
+Os dois apps são só a janela do jogo: abrem `https://jogar.croacxpress.com.br/#jogar`. Mudou o jogo no site, mudou nos apps, sem baixar nada de novo.
 Save, nuvem, pagamentos e Passe são os do site. Custo: zero (GitHub Releases e GitHub Actions de repositório público).
 
 | | Android (`android/`) | PC (`windows/`) |
