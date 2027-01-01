@@ -1,0 +1,19 @@
+# Só para testar: um aplicativo vazio e o robô que mexe no iPhone simulado (Safari, botão Compartilhar, ícone na tela). Nada daqui é publicado.
+name: TesteIphone
+options: { bundleIdPrefix: br.com.croacxpress, deploymentTarget: { iOS: "17.0" } }
+targets:
+  App:
+    type: application
+    platform: iOS
+    sources: [App]
+    settings: { GENERATE_INFOPLIST_FILE: YES, CODE_SIGNING_ALLOWED: NO }
+  Teste:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [Teste]
+    dependencies: [{ target: App }]
+    settings: { GENERATE_INFOPLIST_FILE: YES, CODE_SIGNING_ALLOWED: NO }
+schemes:
+  Teste:
+    build: { targets: { App: all, Teste: [test] } }
+    test: { targets: [Teste] }

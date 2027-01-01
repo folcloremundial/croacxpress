@@ -211,3 +211,9 @@ main.miolo, .rodape { position: relative; z-index: 1; }
   .abre { margin: 4px; } .abre img { box-shadow: var(--moldura); } .abre img { } .site .carrossel { margin-left: 0; margin-right: 0; padding-left: .3rem; }
 }
 @media (min-width: 112rem) { body.site { font-size: 1.125rem; } }
+
+/* ── iPhone e iPad: js/em-pe.js põe a classe "iphone" na página. Em todo outro aparelho, nada disto aparece ── */
+.so-iphone, .instalar-iphone { display: none; } .iphone .so-iphone { display: inline-flex; } .iphone .instalar-iphone { display: block; } .iphone .fora-iphone { display: none; }
+.ilustrados { list-style: none; counter-reset: passo; margin: 0 0 1.4rem; padding: 0; display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); }
+.ilustrados li { counter-increment: passo; display: grid; grid-template-columns: 7rem 1fr; gap: 1rem; align-items: center; padding: .9rem; background: var(--carta); box-shadow: var(--sombra); }
+.ilustrados svg { display: block; width: 7rem; height: 7rem; } .ilustrados h4 { margin: 0 0 .3rem; } .ilustrados h4::before { content: counter(passo) ". "; color: var(--titulo); } .ilustrados p { margin: 0; }

@@ -18,3 +18,11 @@
 - `.github/workflows/apps.yml` monta e testa os dois no Android e no Windows do GitHub.
 - **A chave que assina o APK fica só com o autor.** Nunca no repositório, em log ou em Artifact. Sem ela ninguém atualiza o app já instalado.
 - A Release com os arquivos é criada pelo autor.
+
+## iPhone e iPad (sem App Store)
+
+- A pessoa instala pelo Safari: Compartilhar, Adicionar à Tela de Início. O passo a passo ilustrado fica em `site/paginas.mjs` (`instalar-iphone`).
+- `js/em-pe.js` reconhece o aparelho e põe a classe `iphone` na página: some "Baixar para Android" e "Baixar para PC", aparece "Instalar no iPhone".
+- O ícone abre em tela cheia e guarda o progresso separado do Safari: a pessoa leva pela NUVEM.
+- O som só liga num toque de verdade; o Safari mais antigo só aceita `touchend` ou `click` (`js/main.js`).
+- Teste: `.github/workflows/iphone.yml` abre o jogo num iPhone simulado, com loja de mentira. As peças ficam em `apps/iphone/`. Só roda em Mac.
