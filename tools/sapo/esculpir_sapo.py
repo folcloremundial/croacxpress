@@ -12,12 +12,12 @@ v3 = lambda *a: np.array(a, float)
 
 # ── a forma: massas (centro, raios, inclinação em x) fundidas com raio k ──
 CORPO = [
-    (v3(0, 0.170, -0.315), v3(0.125, 0.092, 0.120), 0.45),   # anca
+    (v3(0, 0.170, -0.315), v3(0.150, 0.094, 0.122), 0.45),   # anca
     (v3(0, 0.215, -0.170), v3(0.158, 0.118, 0.190), 0.42),   # barriga
     (v3(0, 0.262, 0.030), v3(0.178, 0.142, 0.185), 0.30),    # caixa do peito
     (v3(0, 0.235, 0.120), v3(0.150, 0.118, 0.130), 0.0),     # peito erguido
     (v3(0.118, 0.300, 0.120), v3(0.080, 0.078, 0.100), 0.2), # ombro
-    (v3(0.088, 0.168, -0.300), v3(0.078, 0.070, 0.095), 0.4),# quadril
+    (v3(0.108, 0.170, -0.290), v3(0.086, 0.074, 0.105), 0.4),# quadril
     (v3(0, 0.285, -0.130), v3(0.070, 0.082, 0.130), 0.50),   # lombo (a corcova do sapo sentado)
 ]
 CABECA = [
@@ -118,7 +118,7 @@ def corta_corpo(o, n, larg, folga, gros, N=24):
         for A, B in ((fora[0], fora[1]), (lados[0], fora[0]), (fora[1], lados[1])): out += [[A[i], B[j], B[i]], [A[i], A[j], B[j]]]
     return out
 T['Alca'] = corta_corpo(v3(0, 0.25, 0.062), v3(0.55, 0.16, -0.80), 0.046, 0.004, 0.012)
-T['Alca'] += corta_corpo(v3(0, 0.235, -0.105), v3(0, 0.22, 1.0), 0.040, 0.003, 0.011, 20)
+T['Alca'] += corta_corpo(v3(0, 0.225, -0.185), v3(0, 0.34, 1.0), 0.040, 0.003, 0.011, 20)
 
 # fivela de latão no peito, onde a bandoleira cruza a barriga: um quadro vazado com a ponta da correia
 T['Fivela'] = []
@@ -178,7 +178,9 @@ ms = []
 for s, d in ((1, 0), (-1, 0.018)):
     for x, z, r in ((0.055, -0.33, 0.030), (0.100, -0.235, 0.036), (0.040, -0.175, 0.030), (0.112, -0.115, 0.034), (0.050, -0.045, 0.036), (0.125, 0.015, 0.028), (0.070, 0.085, 0.030), (0.022, 0.150, 0.017), (0.085, 0.175, 0.019)): ms.append([*na_pele(s * (x + d * .5), z + d), r / E / esc])
     for z, y, r in ((0.480, 0.332, 0.008), (0.205, 0.338, 0.019), (-0.02, 0.262, 0.019), (-0.10, 0.235, 0.022)): ms.append([*na_pele(s, z, y), r / E / esc])
-json.dump({'escala': esc, 'manchas': [[float('%.7g' % c) for c in m] for m in ms]}, open(MANCHAS, 'w'))
+# a lateral azul: do sovaco à virilha, logo acima da barriga (linha quebrada na pose de ligação, a mesma dos dois lados)
+fl = [na_pele(1, z, y) for z, y in ((0.07, 0.238), (-0.01, 0.220), (-0.09, 0.202), (-0.17, 0.176), (-0.25, 0.150))]; fl = [[float('%.7g' % abs(c)) if i == 0 else float('%.7g' % c) for i, c in enumerate(p)] for p in fl]
+json.dump({'escala': esc, 'flanco': {'r': float('%.7g' % (0.024 / E / esc)), 'pontos': fl}, 'manchas': [[float('%.7g' % c) for c in m] for m in ms]}, open(MANCHAS, 'w'))
 
 # ── grava: cenas, ossos e animações como estavam; malhas novas ──
 j = json.loads(json.dumps(J)); usa = set()

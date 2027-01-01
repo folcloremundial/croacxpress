@@ -13,10 +13,10 @@ export const ARCO = { calcanhar: 0.13, ponta: 0.1, mao: 0.105 };   // altura do 
 // dois jeitos de andar, trocados só na virada da passada (as quatro patas no chão): devagar, um arrastar curto e agachado, com os pares em
 // diagonal; no passo normal, pulinhos baixos: as duas coxas empurram juntas, as mãos chegam antes e amortecem, e o corpo desce agachado
 export const DEFASAGEM = { BackL: 0, FrontR: 0.94, BackR: 0.5, FrontL: 0.44 };
-const PULINHOS = { BackL: 0.865, BackR: 0.85, FrontL: 0, FrontR: 0.985 };
+const PULINHOS = { BackL: 0.785, BackR: 0.775, FrontL: 0, FrontR: 0.985 };
 const PULA = [0.3, 0.2];                        // quanto do dedo começa o pulinho, e abaixo de quanto ele volta a arrastar
-const ALTO = 0.085, EMPURRA = 0.85;              // altura do corpo no pulinho (m); quanto do avanço fica no voo (0 = velocidade igual o tempo todo)
-const AUGE = 0.3, POUSA = 0.62;                 // em que ponto da passada o corpo está no alto, e em que ponto está mais agachado
+const ALTO = 0.1, EMPURRA = 1;              // altura do corpo no pulinho (m); quanto do avanço fica no voo (0 = velocidade igual o tempo todo)
+const AUGE = 0.3, POUSA = 0.68;                 // em que ponto da passada o corpo está no alto, e em que ponto está mais agachado
 const TAU = Math.PI * 2, volta = (a) => Math.atan2(Math.sin(a), Math.cos(a)), limita = THREE.MathUtils.clamp;
 
 export function criarMarcha(s) {

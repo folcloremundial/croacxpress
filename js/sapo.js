@@ -13,7 +13,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { materialSapo, materialBolha, uniformes, CHAPEUS } from './material.js';
 import { BORDA_ANEL } from './anel-lugares.js';
 import { alturaMalha, altura, PATIO, PANTANO, SERRA } from './terreno.js';
-import { montarPernas } from './pernas.js';
+import { montarPernas, encurtarPatas } from './pernas.js';
 import { criarMarcha, ARCO } from './marcha.js';
 import { FISICA, tempoNoAr } from '../src/config/fisica.js';
 import { autorizarTeleporte, autorizarImpulso } from '../src/security/fisica.js';
@@ -24,7 +24,7 @@ const PAPO_ANCORA = [0, 0.268, 0.3];   // debaixo da mandíbula (medido na malha
 const { G, G_QUEDA, PULO_ALTO, MEGA, QUIQUE, PULINHO, SALTINHO, ANDAR, VEL_ANDAR, PAREDE, GUIADO, NADO_IMP, NADO_MAX } = FISICA;
 // postura sentada: tronco (linha Back→Shoulders, que já tem 21° no modelo) a ~37° de nariz para cima, quadril a
 // 10 cm do chão; patas da frente apoiadas à frente
-const SENTADO = { incl: -0.03, quadril: 0.092 };
+const SENTADO = { incl: -0.035, quadril: 0.096 };
 // subida do pulo: o tronco (que no modelo já tem 21°) não passa de ~55° (0,59 rad + 21° = 55°): nada de sapo em pé
 const INCL_SUBIDA = 0.59;
 const RAIO = 0.32, DEGRAU = 0.32, ALTURA_CORPO = 0.6;
@@ -58,6 +58,7 @@ export async function carregarSapo(cena, url, manchas) {
   const corpo = new THREE.Group(), pivo = new THREE.Group();
   pivo.position.y = PIVO; raiz.position.y = -PIVO; pivo.add(raiz); corpo.add(pivo); raiz.scale.setScalar(ESCALA);
   cena.add(corpo);
+  encurtarPatas(raiz, gltf.animations);
   const mixer = new THREE.AnimationMixer(raiz);
   const clip = (n) => gltf.animations.find((a) => a.name.endsWith(n));
   // animações do Duet (cofre/Evolução gráfica): todas no lugar, com a perna sempre presa no pé. O ciclo de andar e o
@@ -974,7 +975,7 @@ export async function carregarSapo(cena, url, manchas) {
       const a = H.distanceTo(p.joelho.getWorldPosition(_pG)), b = _pG.distanceTo(p.tornozelo.getWorldPosition(_pX)), c = _pX.distanceTo(p.ponta.getWorldPosition(_pG));
       // SENTADO (corpo-local, chão em y = 0): tornozelo ao lado e um pouco atrás do quadril, rente ao chão; pé para a frente
       const Hc = paraCorpo(H.clone());
-      const sentA = doCorpo(new THREE.Vector3(Hc.x + 0.1 * l, 0.035, Hc.z - 0.05)), sentDir = doCorpo(new THREE.Vector3(0.3 * l, -0.11, 1).normalize().add(Hc)).sub(doCorpo(Hc.clone()));
+      const sentA = doCorpo(new THREE.Vector3(Hc.x + 0.07 * l, 0.04, Hc.z - 0.035)), sentDir = doCorpo(new THREE.Vector3(-0.02 * l, -0.18, 1).normalize().add(Hc)).sub(doCorpo(Hc.clone()));
       // calcanhar e ponta do pé, cada um no chão que há embaixo dele
       { const pt = sentA.clone().addScaledVector(sentDir, c); pt.y = Math.max(pt.y, planoY(pt.x, pt.z) + 0.002); const a0 = sentA.clone(); pisar(sentA, p.mA ??= {}, dt); pisar(pt, p.mT ??= {}, dt); if (a0.distanceToSquared(sentA) > 1e-12 || pt.y > planoY(pt.x, pt.z) + 0.05 || Math.abs(pt.y - planoY(pt.x, pt.z)) > 0.004) sentDir.subVectors(pt, sentA).normalize(); }
       if (p.outA && chaveP && chaveP !== p.chave) {
@@ -1011,7 +1012,7 @@ export async function carregarSapo(cena, url, manchas) {
       // nada abaixo do chão (senão a trava de "pé na terra" levantaria o corpo todo)
       const naBola = rolando || (s.bola && voo);   // encolhido girando: a bolinha rola por cima das patas
       if (marcha) p.eA = p.eT = undefined; else if (!naBola) erguer(A, p.eA ??= {}, 0.01, dt);
-      const polo = new THREE.Vector3(l * (1 + 0.9 * s.dobraW), 0.1 + 0.3 * s.dobraW, 0.7).normalize().applyQuaternion(_qpv);   // joelho para a frente e ~45° para fora; agachado no chão, ao lado da barriga
+      const polo = new THREE.Vector3(l * (1 - 0.95 * s.dobraW), 0.1 + 0.9 * s.dobraW, 0.7).normalize().applyQuaternion(_qpv);   // no ar, joelho para a frente e ~45° para fora; no chão, para cima e para a frente: coxa e canela fecham em Z rente ao corpo
       const K = ik2(H, a, b, A, polo, true, new THREE.Vector3(), w > 0.9 ? p.kAnt : null);
       p.kAnt = paraPivo(K.clone());
       const T = A.clone().addScaledVector(D, c);   // travado: D aponta para o dedo preso (o pé inteiro fica no lugar)
@@ -1031,7 +1032,7 @@ export async function carregarSapo(cena, url, manchas) {
       const l = bq.lado, S = bq.ombro.getWorldPosition(new THREE.Vector3());
       const a = S.distanceTo(bq.cotovelo.getWorldPosition(_pG)), b = _pG.distanceTo(bq.ponta.getWorldPosition(_pX));
       const Sc = paraCorpo(S.clone()), Sp = paraPivo(S.clone());
-      const sent = doCorpo(new THREE.Vector3(Sc.x + 0.012 * l, 0.003, Sc.z + 0.15)); pisar(sent, bq.mS ??= {}, dt);
+      const sent = doCorpo(new THREE.Vector3(Sc.x - 0.01 * l, 0.003, Sc.z + 0.12)); pisar(sent, bq.mS ??= {}, dt);
       if (bq.outM && chaveB && chaveB !== bq.chave) { const t = (w > 0.9 ? bq.outM : sent).clone(); t.y = pisoEm(t.x, t.z) + 0.003; bq.lk = travar(t); }
       bq.chave = chaveB;
       if (bq.lk) bq.trava = travado(bq.lk);
@@ -1063,7 +1064,7 @@ export async function carregarSapo(cena, url, manchas) {
       bq.dobraAnt = (bq.dobraAnt ?? new THREE.Vector3()).copy(dobraV).normalize();
       const lat = new THREE.Vector3(1, 0, 0).addScaledVector(u, -u.x).normalize().multiplyScalar(l);
       const poloVoo = dobraV.normalize().multiplyScalar(Math.cos(0.31)).addScaledVector(lat, Math.sin(0.31));
-      const polo = new THREE.Vector3(0.95 * l, e === 'pouso' || (voo && k > 0.7) ? 0.42 : 0.12, -0.45).normalize().lerp(poloVoo, s.poloW).normalize().applyQuaternion(_qpv);
+      const polo = new THREE.Vector3(0.85 * l, e === 'pouso' || (voo && k > 0.7) ? 0.2 : -0.05, -1).normalize().lerp(poloVoo, s.poloW).normalize().applyQuaternion(_qpv);
       const E = ik2(S, a, b, M, polo, false, new THREE.Vector3());
       mirar(bq.ombro, bq.cotovelo, _pF.subVectors(E, bq.ombro.getWorldPosition(_pG)).normalize(), w);
       mirar(bq.cotovelo, bq.ponta, _pF.subVectors(M, bq.cotovelo.getWorldPosition(_pG)).normalize(), w);
@@ -1203,7 +1204,7 @@ export async function carregarSapo(cena, url, manchas) {
   }
   // Subindo o tronco: ele abraça a árvore. Mão de um lado e pé do outro ficam presos na casca enquanto o outro par avança; quem marca o
   // passo é a distância andada (sobe, desce ou dá a volta), então a pata presa não escorrega. Parado, as quatro assentam.
-  const ESC = { w: 0, arv: null, passo: 0, da: 0, dy: 0, bal: 0 }, PASSADA = 0.58, _ea = new THREE.Vector3(), _et = new THREE.Vector3(), _ek = new THREE.Vector3(), _eh = new THREE.Vector3(), _ep = new THREE.Vector3();
+  const ESC = { w: 0, arv: null, passo: 0, da: 0, dy: 0, bal: 0 }, PASSADA = 0.5, _ea = new THREE.Vector3(), _et = new THREE.Vector3(), _ek = new THREE.Vector3(), _eh = new THREE.Vector3(), _ep = new THREE.Vector3();
   const MEMBROS = [[BRACO[0], 0, 0], [PERNA[1], 0, 1], [BRACO[1], 1, 0], [PERNA[0], 1, 1]].map(([c, par, pe]) => ({ c, par, pe, a: 0, y: 0, a0: 0, y0: 0, no: false, A: new THREE.Vector3(), T: new THREE.Vector3() }));
   const naCasca = (a, ang, y, fora, v) => { const r = raioCasca(a, ang, y) + fora; return v.set(a.x + Math.sin(ang) * r, y, a.z + Math.cos(ang) * r); };
   function escalar(dt) {
@@ -1245,7 +1246,7 @@ export async function carregarSapo(cena, url, manchas) {
       else { mirar(c.ombro, c.cotovelo, _pF.subVectors(_ek, H).normalize(), w); mirar(c.cotovelo, c.ponta, _pF.subVectors(_ea, c.cotovelo.getWorldPosition(_pG)).normalize(), w); if (c.pe) { c.ponta.getWorldPosition(_pG); c.pe.parent.worldToLocal(_pG); c.pe.position.lerp(_pG, w); c.pe.updateMatrixWorld(true); } }
     }
   }
-  const QUADRIL_CASCA = 0.1, ABRE_MAO = 0.27, ABRE_PE = 0.19, ALTO_MAO = 0.6, ALTO_PE = -0.33;   // m: do quadril à casca; quanto cada pata abre para o lado; altura dela a partir dos pés do sapo
+  const QUADRIL_CASCA = 0.1, ABRE_MAO = 0.27, ABRE_PE = 0.19, ALTO_MAO = 0.5, ALTO_PE = -0.33;   // m: do quadril à casca; quanto cada pata abre para o lado; altura dela a partir dos pés do sapo
   /** os 8 estados de animação (mais CLING agarrado), a partir do estado da física */
   function faseAtual() {
     if (s.nadando) return s.nado?.fase ?? 'SWIM_GLIDE';
@@ -1466,19 +1467,19 @@ function montarMochila(raiz, corpo, partes) {
   for (const sx of [-1, 1]) caixa('Fivela', 0.011, 0.046, 0.013, sx * 0.027, 0.056, 0.121); for (const sy of [-1, 1]) caixa('Fivela', 0.065, 0.011, 0.013, 0, 0.056 + sy * 0.02, 0.121); caixa('Fivela', 0.01, 0.034, 0.008, 0, 0.056, 0.127);
   // bolsos dos lados, com aba e botão; no direito, um rolo de mapa amarrado
   for (const sx of [-1, 1]) { caixa('Bolso', 0.046, 0.085, 0.12, sx * 0.158, 0.052, 0.008); caixa('Tampa', 0.05, 0.03, 0.126, sx * 0.159, 0.087, 0.008); caixa('Argola', 0.01, 0.018, 0.018, sx * 0.187, 0.078, 0.01); }
-  poe('Carta', alisar(new THREE.CylinderGeometry(0.019, 0.019, 0.17, 6)), -0.155, 0.125, 0.0, 0.16, 0.1); poe('Lacre', new THREE.CylinderGeometry(0.021, 0.021, 0.014, 6), -0.152, 0.14, 0.003, 0.16, 0.1);
+  poe('Carta', alisar(new THREE.CylinderGeometry(0.019, 0.019, 0.15, 6)), -0.155, 0.1, 0.0, 0.16, 0.1); poe('Lacre', new THREE.CylinderGeometry(0.021, 0.021, 0.014, 6), -0.152, 0.115, 0.003, 0.16, 0.1);
   // cartas espiando pela boca da bolsa: envelopes em leque, com a dobra, o lacre e o selo virados para trás
   const carta = (x, y, z, rx, rz, w, h, selo) => { const e = new THREE.Group(); e.position.set(x, y, z); e.rotation.set(rx, 0, rz); e.updateMatrix(); const q = (n, a, b, c, dx, dy, dz, r = 0) => { const m = caixa(n, a, b, c, dx, dy, dz, 0, r); m.updateMatrix(); m.matrix.premultiply(e.matrix).decompose(m.position, m.quaternion, m.scale); };
     q('Carta', w, h, 0.01, 0, 0, 0); if (selo) { q('Selo', 0.026, 0.03, 0.005, w * 0.3, h * 0.2, 0.0065); q('Costura', w * 0.4, 0.005, 0.004, -w * 0.14, h * 0.22, 0.006); q('Costura', w * 0.28, 0.005, 0.004, -w * 0.2, h * 0.08, 0.006); }
     else if (selo === false) { const a = Math.atan2(h * 0.42, w / 2); for (const s of [-1, 1]) q('Costura', Math.hypot(w / 2, h * 0.42), 0.005, 0.004, s * w / 4, h * 0.29, 0.006, s * a); q('Lacre', 0.024, 0.024, 0.008, 0, h * 0.08, 0.0075, 0.785); } };
-  carta(-0.07, 0.192, -0.03, -0.1, 0.2, 0.125, 0.088, false); carta(0.062, 0.196, -0.045, -0.06, -0.17, 0.12, 0.09, true); carta(0, 0.2, -0.066, 0.02, 0.03, 0.13, 0.1);
+  carta(-0.07, 0.162, -0.03, -0.1, 0.2, 0.125, 0.088, false); carta(0.062, 0.165, -0.045, -0.06, -0.17, 0.12, 0.09, true); carta(0, 0.168, -0.066, 0.02, 0.03, 0.13, 0.1);
   // nada disso se mexe em separado: uma malha por cor em vez de uma por pedaço (menos desenhos na placa, a mesma bolsa)
   { const por = new Map(); for (const m of [...mola.children]) (por.get(m.material) ?? por.set(m.material, []).get(m.material)).push(m);
     for (const [material, L] of por) { if (L.length < 2) continue; const V = [], N = [], v = new THREE.Vector3(), n3 = new THREE.Matrix3();
       for (const m of L) { m.updateMatrix(); n3.getNormalMatrix(m.matrix); const g2 = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry, p = g2.attributes.position, q = g2.attributes.normal; for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(m.matrix); V.push(v.x, v.y, v.z); v.fromBufferAttribute(q, i).applyMatrix3(n3).normalize(); N.push(v.x, v.y, v.z); } mola.remove(m); }
       const g2 = new THREE.BufferGeometry(); g2.setAttribute('position', new THREE.Float32BufferAttribute(V, 3)); g2.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); const m = new THREE.Mesh(g2, material); m.frustumCulled = false; mola.add(m); } }
   // põe nas costas (coordenadas do corpo na pose de descanso) e prende ao osso do tronco sem mudar onde está
-  corpo.add(g); g.position.set(0, 0.352, -0.092); g.rotation.set(-0.42, Math.PI, 0, 'YXZ'); g.scale.setScalar(0.92);
+  corpo.add(g); g.position.set(0, 0.274, -0.228); g.rotation.set(-0.52, Math.PI, 0, 'YXZ'); g.scale.setScalar(0.8);
   corpo.updateMatrixWorld(true);
   let torso = null; raiz.traverse((o) => { if (o.isBone && o.name === 'Torso') torso = o; });
   if (torso) torso.attach(g);

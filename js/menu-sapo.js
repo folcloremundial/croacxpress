@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { materialSapo } from './material.js';
 import { ESCALA } from './sapo.js';
-import { montarPernas } from './pernas.js';
+import { montarPernas, encurtarPatas } from './pernas.js';
 import { alisar } from './liso.js';
 
 const { sin, cos, PI, min, max, abs } = Math, liso = (a, b, x) => { const u = max(0, min(1, (x - a) / (b - a))); return u * u * (3 - 2 * u); }, MEIO = 0.2;
@@ -15,7 +15,7 @@ const { sin, cos, PI, min, max, abs } = Math, liso = (a, b, x) => { const u = ma
 export const mola = (f, z = 0.6, v = 0) => { const m = { v, d: 0, alvo: v, passo(dt) { const w = 2 * PI * f, n = max(1, Math.ceil(dt / 0.008)), h = dt / n; for (let i = 0; i < n; i++) { m.d += (w * w * (m.alvo - m.v) - 2 * z * w * m.d) * h; m.v += m.d * h; } return m.v; } }; return m; };
 
 export async function criarSapoMenu(cena, pai, manchas) {
-  const raiz = (await abrirGlb(new GLTFLoader(), 'assets/sapo-carteiro.glb')), modelo = raiz.scene, osso = {}, pose = [];
+  const raiz = (await abrirGlb(new GLTFLoader(), 'assets/sapo-carteiro.glb')), modelo = raiz.scene, osso = {}, pose = []; encurtarPatas(modelo, raiz.animations);
   modelo.traverse((o) => { if (o.name) osso[o.name] = o; if (!o.isMesh) return; const n = o.material.name; o.material = materialSapo(n, manchas); alisar(o.geometry); o.frustumCulled = false; if (['Coroa', 'Gema', 'GemaAzul', 'Petala', 'Miolo'].includes(n)) o.visible = false; });
   modelo.scale.setScalar(ESCALA); modelo.position.y = -MEIO;
   const corpo = new THREE.Group(), pivo = new THREE.Group(); corpo.rotation.order = 'YXZ'; pivo.rotation.order = 'YXZ'; pivo.position.y = MEIO; pivo.add(modelo); corpo.add(pivo); pai.add(corpo);
@@ -37,7 +37,8 @@ export async function criarSapoMenu(cena, pai, manchas) {
   // patas: raiz, meio e fim da cadeia, e o pé (que é um osso solto do modelo)
   const patas = []; for (const L of ['L', 'R']) for (const [t, A, B, C, F] of [[1, `BackLeg${L}`, `BackUpLeg${L}`, `BackLowLeg${L}`, `BackFoot${L}`], [0, `FrontUpLeg${L}`, `FrontLowLeg${L}`, null, `FrontFoot${L}`]]) {
     const p = { tras: t, lado: L === 'L' ? 1 : -1, A: osso[A], B: osso[B], C: C && osso[C], F: osso[F] }; if (!p.A || !p.B || !p.F) continue; const fim = p.C ?? p.F;
-    p.pe0 = local(p.F); p.fim0 = local(fim); p.meio0 = local(p.B); p.r1 = p.A.getWorldPosition(a).distanceTo(p.B.getWorldPosition(b)); p.r2 = b.distanceTo(fim.getWorldPosition(c)); p.r3 = p.C ? c.distanceTo(p.F.getWorldPosition(d)) : 0; p.pe = p.pe0.clone(); p.fim = p.fim0.clone(); p.solto = 0; patas.push(p); }
+    p.pe0 = local(p.F); p.fim0 = local(fim); p.meio0 = local(p.B);
+    { const R = local(p.A), l = p.lado; if (t) { p.fim0.set(R.x + 0.07 * l, 0.04, R.z - 0.035); p.pe0.set(p.fim0.x - 0.004 * l, 0.004, p.fim0.z + 0.19); p.meio0.set(R.x + 0.05 * l, R.y + 0.3, R.z + 0.24); } else { p.pe0.set(R.x - 0.01 * l, 0.004, R.z + 0.12); p.fim0.copy(p.pe0); p.meio0.set(R.x + 0.17 * l, R.y - 0.1, R.z - 0.2); } }   /* sentado como no jogo (sapo.js): coxa e canela em Z, mãos à frente do peito */ p.r1 = p.A.getWorldPosition(a).distanceTo(p.B.getWorldPosition(b)); p.r2 = b.distanceTo(fim.getWorldPosition(c)); p.r3 = p.C ? c.distanceTo(p.F.getWorldPosition(d)) : 0; p.pe = p.pe0.clone(); p.fim = p.fim0.clone(); p.solto = 0; patas.push(p); }
   const escala = () => corpo.getWorldScale(e).x || 1;
   const mirar = (o, filho, alvo) => { o.getWorldPosition(a); filho.getWorldPosition(b).sub(a).normalize(); c.copy(alvo).sub(a).normalize(); q.setFromUnitVectors(b, c); o.parent.getWorldQuaternion(qp); o.quaternion.premultiply(qi.copy(qp).invert().multiply(q).multiply(qp)); o.updateMatrixWorld(true); };
   const girar = (o, eixo, g) => { if (!o || abs(g) < 1e-4) return; o.parent.getWorldQuaternion(qp); q.setFromAxisAngle(eixo, g); o.quaternion.premultiply(qi.copy(qp).invert().multiply(q).multiply(qp)); o.updateMatrixWorld(true); };

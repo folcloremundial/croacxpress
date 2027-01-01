@@ -585,24 +585,31 @@ export function materialSapo(nome, manchas = null, pecas = null) {
   const nM = comManchas ? manchas.manchas.length : 1;
   const tipo = { Green: 1, Perna: 2, Dobra: 2, Flanco: 2, Grao: 1, Pinta: 1, Dedos: 3, Teia: 3, Barra: 3, Black: 4, Red: 4, Brilho: 4, Linha: 4, Boina: 4, Caule: 4, Lacre: 4, Crista: 4, Bico: 4, BicoS: 4, PenaG: 4, PenaS: 4, Lencol: 4, Furo: 4, Aro: 4, Metal: 4, Pedra: 4, OlhoPedra: 4, OlhoAceso: 4 }[nome] ?? 0;   // o que cada malha vira na fantasia: 1 pele, 2 calça, 3 luva, 4 fica como é
   return new THREE.ShaderMaterial({
-    defines: { TIPO: tipo, ...(pecas ? { PECAS: '' } : nome === 'Green' ? { PELE: '' } : nome === 'Yellow' ? { BARRIGA: '' } : {}), ...(nome === 'Red' ? { OLHO: '' } : nome === 'Black' || nome === 'Brilho' ? { PUPILA: '' } : {}), ...(comManchas ? { MANCHAS: '', NM: nM } : nome === 'Perna' ? { PERNA: '', NM: 1 } : ['Dedos', 'Teia', 'Barra'].includes(nome) ? { PE: '', NM: 1 } : { NM: 1 }) },
+    defines: { TIPO: tipo, ...(pecas ? { PECAS: '' } : nome === 'Green' ? { PELE: '' } : nome === 'Yellow' ? { BARRIGA: '' } : {}), ...(nome === 'Red' ? { OLHO: '' } : nome === 'Black' || nome === 'Brilho' ? { PUPILA: '' } : {}), ...(comManchas ? { MANCHAS: '', NM: nM, ...(manchas.flanco ? { FLANCO: '' } : {}) } : nome === 'Perna' ? { PERNA: '', NM: 1 } : ['Dedos', 'Teia', 'Barra'].includes(nome) ? { PE: '', NM: 1 } : { NM: 1 }) },
     uniforms: {
       ...luzDoCeu, ...pecas, tc: uniformes.tc, tp: uniformes.tp, tf: uniformes.tf,
       dorme: uniformes.dorme, fantasia: uniformes.fantasia, pico: uniformes.pico, corteAgua: uniformes.corteAgua, projCam: uniformes.projCam, tempo: uniformes.tempo, aneis: uniformes.aneis, aneisDir: uniformes.aneisDir, aneisCaixa: uniformes.aneisCaixa, luz: uniformes.luz, lim: uniformes.lim, cl: { value: rgb3(l) }, cs: { value: rgb3(s) }, claro: { value: claro },
+      ...(nome === 'Perna' ? { abre: { value: new THREE.Vector2() } } : {}),
       ml: { value: rgb3(nome === 'Perna' ? 12 : 3) }, ms: { value: rgb3(nome === 'Perna' ? 12 : 1) },
       mc: { value: comManchas ? manchas.manchas.map((m) => new THREE.Vector4(...m)) : [new THREE.Vector4(0, 0, 0, 1)] },
-      esc: { value: comManchas ? manchas.escala : 1 },
+      esc: { value: comManchas ? manchas.escala : 1 }, ...(comManchas && manchas.flanco ? { fl: { value: manchas.flanco.pontos.map((q) => new THREE.Vector3(...q)) }, fr: { value: manchas.flanco.r } } : {}),
     },
     vertexShader: `
       #include <common>
       #include <skinning_pars_vertex>
       varying vec3 vW; varying vec3 vB; varying vec3 vN; uniform float corteAgua; uniform float tempo;
+      #ifdef PERNA
+      attribute vec2 aDentro; varying float vDentro; uniform vec2 abre;
+      #endif
       #ifdef PECAS
       attribute vec3 aLuz; attribute vec3 aSom; attribute vec3 aOnde; attribute vec4 aMov; uniform mat4 osso[3]; uniform vec3 atraso; uniform float bate;
       flat varying vec3 vL; flat varying vec3 vS; flat varying float vClaro; flat varying float vTex;
       #endif
       void main(){
         vB = position;
+        #ifdef PERNA
+        vDentro = aDentro.x - 1.15 * (1.0 - (aDentro.y > 0.0 ? abre.x : abre.y));
+        #endif
         #ifdef PECAS
         // aOnde: osso, brilho, quanto bate como asa; aMov: quanto atrasa (balanço), quanto ondula, fase
         vL = aLuz; vS = aSom; vClaro = aOnde.y; vTex = aMov.w; vec3 q = position; float f = max(0.0, abs(q.x) - 0.15) * aOnde.z * bate;
@@ -631,8 +638,15 @@ export function materialSapo(nome, manchas = null, pecas = null) {
       ${AGUA}
       uniform vec3 luz; uniform vec2 lim; uniform vec3 cl; uniform vec3 cs; uniform float claro;
       uniform vec3 ml; uniform vec3 ms; uniform vec4 mc[NM]; uniform float esc;
+      const vec3 ml12 = vec3(0.161, 0.678, 1.0);
       uniform float corteAgua; uniform mat4 projCam; uniform float fantasia; uniform float dorme; uniform vec3 pico[16];
       varying vec3 vW; varying vec3 vB;
+      #ifdef PERNA
+      varying float vDentro;
+      #endif
+      #ifdef FLANCO
+      uniform vec3 fl[5]; uniform float fr;
+      #endif
       ${LISA}
       ${DESENHO_ROUPA}
       #ifdef PECAS
@@ -671,6 +685,10 @@ export function materialSapo(nome, manchas = null, pecas = null) {
         vec3 u = vB * esc;
         d *= 1.0 + 0.16 * sin(9.0 * u.x + 4.0 * u.z) * sin(7.0 * u.y + 5.0 * u.x);
         if (d < 1.0 || (d < 1.2 && xz)) { a = ml; b = ms; }
+        #ifdef FLANCO
+        // lateral do corpo azul, com filete amarelo: fica atrás da coxa e do cotovelo quando ele senta
+        { vec3 q = vec3(abs(vB.x), vB.yz), e; float k = 9.0; for (int i = 0; i < 4; i++) { e = fl[i + 1] - fl[i]; k = min(k, length(q - fl[i] - e * clamp(dot(q - fl[i], e) / dot(e, e), 0.0, 1.0)) / fr); } if (k < 0.82) { a = ml12; b = ml12; } else if (k < 1.0) { a = vec3(1.0, 0.925, 0.153); b = vec3(1.0, 0.639, 0.0); } }
+        #endif
         // verruguinhas: pontos pequenos na pele (presos à malha, não à tela), claros na mancha e escuros fora dela
         vec3 q = vB * esc * 3.2, qi = floor(q), qf = fract(q) - 0.5;
         float hv = hs3(qi);
@@ -680,12 +698,12 @@ export function materialSapo(nome, manchas = null, pecas = null) {
         // o verde da coxa não pode sumir no verde da grama: pontos escuros espalhados, e a faceta que vira de lado para a
         // câmera escurece inteira (contorno)
         if (dot(n, normalize(cameraPosition - vW)) < 0.5 || bayer(p) < 0.24) a = b;
-        // perna de perereca-de-olho-vermelho: lisa, no verde do corpo; a lateral é uma faixa amarela e a parte de dentro é azul
+        // perna de perereca-de-olho-vermelho: lisa, no verde do corpo. Só a face de dentro da coxa é azul, com um filete amarelo: dobrada, some; esticada, aparece
         // as manchas do dorso continuam na coxa e na batata da perna (onde a peça é grossa), presas à peça
         vec2 pm = vec2(atan(vB.x, vB.z) * 1.1, vB.y * 4.2), pi = floor(pm), pf = fract(pm) - 0.5; float ph = hs2(pi + 3.0);
-        if (ph > 0.5 && length(vB.xz) > 0.055 && length(pf - 0.16 * vec2(ph - 0.5, 0.5 - ph)) < 0.2 + 0.16 * ph) { a = vec3(0.0, 0.529, 0.318); b = vec3(0.114, 0.169, 0.325); }
-        if (n.y < 0.12 || (n.y < 0.2 && xz)) { a = ml; b = ms; if (n.y < -0.6 && bayer(p) < 0.14) { a = vec3(0.114, 0.169, 0.325); b = a; } }
-        else if (n.y < 0.34) { a = vec3(1.0, 0.925, 0.153); b = vec3(1.0, 0.639, 0.0); }
+        if (ph > 0.5 && length(vB.xz) > 0.082 && length(pf - 0.16 * vec2(ph - 0.5, 0.5 - ph)) < 0.2 + 0.16 * ph) { a = vec3(0.0, 0.529, 0.318); b = vec3(0.114, 0.169, 0.325); }
+        if (vDentro > 0.5) { a = ml; b = ms; if (v < lim.x && bayer(p) < 0.2) { a = vec3(0.114, 0.169, 0.325); b = a; } }
+        else if (vDentro > 0.3) { a = vec3(1.0, 0.925, 0.153); b = vec3(1.0, 0.639, 0.0); }
         #endif
         #if TIPO != 4
         if (fantasia > 0.5 && fantasia < 1.5) {
