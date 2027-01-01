@@ -109,7 +109,7 @@ export const bento = nivel(() => criarBicho({ cabeca: [0, 0.6, 0.03], palpebra: 
 /** a pedra onde a Nina se senta: o alto fica em y = 0,34 */
 export const pedestal = nivel(() => criarBicho({}, (b) => { b.p('corpo', C(0.44, 0.62, 0.62, 8), mat4(0, 0.03, 0, 0.3), 'rochedo').p('corpo', C(0.4, 0.45, 0.05, 8), mat4(0, 0.316, 0, 0.3), 'musgoPedra'); }));
 /** o pingente de pedra com o poleiro do Seu Bento, já na posição do jogo: o poleiro em y = 0, o teto para cima */
-export const poleiro = nivel((h = 0.6) => criarBicho({}, (b) => { b.p('corpo', C(0.5, 0.13, h, 7), mat4(0, 0.06 + h / 2, 0, 0.4), 'rochedo').p('corpo', C(0.032, 0.032, 0.36, 6), mat4(0, -0.035, -0.03, 0, 1, 1, 1, 0, 1.57), 'madeira'); }));
+export const poleiro = nivel((h = 0.6) => criarBicho({}, (b) => { b.p('corpo', C(0.5, 0.13, h, 7), mat4(0, 0.06 + h / 2, 0, 0.4), 'rochedo').p('corpo', C(0.1, 0.045, 0.13, 7), mat4(0, 0.015, -0.015, 0.4), 'rochedo').p('corpo', C(0.032, 0.032, 0.36, 6), mat4(0, -0.035, -0.03, 0, 1, 1, 1, 0, 1.57), 'madeira'); }));
 
 /** O Eco: luz dentro dos cristais, com a cara do coaxo do carteiro. modo 0 calado, 1 respondendo, 2 com vergonha. ossos: cabeca (cara), bracoE e bracoD (ondas) */
 export const eco = nivel((modo = 1) => criarBicho({ cabeca: modo === 2 ? [-0.36, 0.3, 0.16] : [0, 0.5, 0.18], boca: [0, 0.425, 0.19], bracoE: [0, 0.62, 0.05], bracoD: [0, 0.62, 0.05] }, (b) => {

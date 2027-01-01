@@ -1,7 +1,7 @@
 // Figuras da wiki e das páginas do site (site/img/), feitas com os modelos e as artes do próprio jogo:
 //   node tools/sapo/fotos-site.mjs <pasta do jogo> <pasta de saída> [retratos,peixes,roupas,lugares]
 // retratos: cada morador sozinho, fundo transparente. peixes: a figura do álbum. roupas: o sapo com cada roupa. lugares: quadros da zona pedida, para escolher.
-// capitulo-3 e capitulo-4 saíram de lugares; capitulo-5 e capitulo-6, da câmera livre de estudio-fotos.mjs. No site as figuras têm no máximo 64 cores.
+// capitulo-3 e capitulo-4 saíram de lugares; capitulo-5 e capitulo-6, da câmera livre de estudio-fotos.mjs. No site as figuras têm no máximo 64 cores e vão em WebP sem perda (site/img/*.webp).
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { abrir } from './bancada.mjs';
 const [raiz = '.', saida = 'site/img', quais = 'retratos,peixes,roupas,lugares', zonas = 'pantano,serra'] = process.argv.slice(2), faz = quais.split(',');
