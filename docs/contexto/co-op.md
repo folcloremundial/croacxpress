@@ -19,6 +19,7 @@
 - O mundo é o do anfitrião. Moedas, roupa e progresso próprio são de cada um.
 - A sala some em 3 horas. O convite de conexão tem o endereço de internet do aparelho e some em 1 minuto.
 - Internet caiu: o convidado volta para a mesma vaga.
+- Código errado: 10 códigos diferentes do mesmo endereço e ele espera 30 minutos. O mesmo código repetido conta uma vez, e quem já estava na partida volta mesmo com a trava (`errouEste` em `api/_comum.js`).
 
 ## Limites conhecidos
 

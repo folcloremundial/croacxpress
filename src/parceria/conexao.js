@@ -54,8 +54,8 @@ export function criarConexao(ao) {
         const { p, usa } = montar(); usa(p.createDataChannel('certo')); usa(p.createDataChannel('agora', { ordered: false, maxRetransmits: 0 })); await p.setLocalDescription(await p.createOffer()); const sdp = await pronto(p); if (v !== vez) return; await pedir('entrar', { codigo: C.codigo, visita: C.visita, sdp }); let r = null;
         for (let i = 0; i < 9 && !r && v === vez; i++) { await dorme(i < 4 ? 1500 : 2500); r = (await pedir('resposta', { codigo: C.codigo, visita: C.visita })).sdp; }
         if (v !== vez) return; if (!r) erro = 'ausente'; else { await p.setRemoteDescription({ type: 'answer', sdp: r }); if (await abre(CUSTA, v)) return; }
-      } catch (e) { if (v !== vez) return; erro = ['sala', 'cheia', 'codigo', 'calma', 'fora', 'rede'].includes(e.message) ? e.message : 'ligar'; }
-      if (v !== vez) return; soltar(); ao('erro', erro); if (['sala', 'cheia', 'codigo'].includes(erro) && !C.jaLigou || n >= (C.jaLigou ? 40 : 3)) { C.viva = false; return ao('erro', 'desistiu'); } await dorme(Math.min(15000, 2500 * n));
+      } catch (e) { if (v !== vez) return; erro = ['sala', 'cheia', 'codigo', 'calma', 'calma_longa', 'fora', 'rede'].includes(e.message) ? e.message : 'ligar'; }
+      if (v !== vez) return; soltar(); ao('erro', erro); if (erro === 'calma_longa' || ['sala', 'cheia', 'codigo'].includes(erro) && !C.jaLigou || n >= (C.jaLigou ? 40 : 3)) { C.viva = false; return ao('erro', 'desistiu'); } await dorme(Math.min(15000, 2500 * n));
     }
   }
   function procurar() { const v = ++vez; C.dormindo = false; ao('procurando'); if (C.anfitriao) esperar(v); else bater(v); }
