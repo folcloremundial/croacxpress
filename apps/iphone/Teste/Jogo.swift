@@ -37,8 +37,13 @@ final class Jogo: XCTestCase {
         anota("site: a página inicial abre", chegou); Thread.sleep(forTimeInterval: 3)
         foto("1-site"); let botao = acha(safari, ["Instalar no iPhone"], 10); anota("site: aparece Instalar no iPhone", botao != nil, botao == nil ? botoes(safari) : ""); anota("site: não aparece o APK", chegou && acha(safari, ["Baixar para Android"], 1) == nil)
         // o botão nasce encostado na barra de baixo do Safari, que fica por cima e pega o toque: rola um pouco, como faz uma pessoa
-        safari.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6)).press(forDuration: 0.1, thenDragTo: safari.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4))); Thread.sleep(forTimeInterval: 2)
-        acha(safari, ["Instalar no iPhone"], 10)?.tap(); ate("site: o botão leva ao passo a passo", 20) { let y = $0["passos"] as? Double ?? 9999; return y < 300 && y > -300 }; foto("2-passo-a-passo")
+        // num Mac lento a página responde antes de ser desenhada, e o toque se perde: enquanto não chegou, rola e toca de novo
+        let chegouNoPasso: ([String: Any]) -> Bool = { let y = $0["passos"] as? Double ?? 9999; return y < 300 && y > -300 }
+        for _ in 0..<5 where !chegouNoPasso(estado()) {
+            safari.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6)).press(forDuration: 0.1, thenDragTo: safari.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4))); Thread.sleep(forTimeInterval: 2)
+            acha(safari, ["Instalar no iPhone"], 10)?.tap(); for _ in 0..<10 where !chegouNoPasso(estado()) { Thread.sleep(forTimeInterval: 1) }
+        }
+        ate("site: o botão leva ao passo a passo", 20, chegouNoPasso); foto("2-passo-a-passo")
 
         _ = pede("zera"); XCUIDevice.shared.system.open(URL(string: "\(site)/#jogar")!)
         ate("Safari: o jogo abre", 240) { $0["pronto"] as? Bool == true }; Thread.sleep(forTimeInterval: 4); foto("3-safari-em-pe")
@@ -61,7 +66,10 @@ final class Jogo: XCTestCase {
             opcao = naFolha(["Add to Home Screen"], 2); for _ in 0..<5 where opcao == nil { if let m = naFolha(["View More", "Show More"], 1) { m.tap() } else { safari.swipeUp() }; opcao = naFolha(["Add to Home Screen"], 3) }
         }
         anota("Compartilhar: Adicionar à Tela de Início", opcao != nil, opcao == nil ? folhas.map { "\($0.state.rawValue)" }.joined(separator: ",") + String(safari.debugDescription.suffix(5000)) : ""); opcao?.tap(); Thread.sleep(forTimeInterval: 6); foto("6-adicionar")
-        let por = opcao == nil ? nil : naFolha(["Add"], 30); anota("o botão Adicionar", por != nil, por == nil ? botoes(safari) : ""); por?.tap(); Thread.sleep(forTimeInterval: 5); XCUIDevice.shared.press(.home); Thread.sleep(forTimeInterval: 2)
+        let por = opcao == nil ? nil : naFolha(["Add"], 30); anota("o botão Adicionar", por != nil, por == nil ? botoes(safari) : ""); 
+        // o botão nasce cinza, até o iPhone ler o nome e o ícone do jogo: só toca quando ele acende, e espera a janela fechar
+        if let b = por { for _ in 0..<60 where !b.isEnabled { Thread.sleep(forTimeInterval: 1) }; anota("o botão Adicionar acende", b.isEnabled); b.tap(); for _ in 0..<20 where b.exists { Thread.sleep(forTimeInterval: 1) } }
+        Thread.sleep(forTimeInterval: 3); XCUIDevice.shared.press(.home); Thread.sleep(forTimeInterval: 2)
         let icone = casa.icons["CroacXpress"].firstMatch; for _ in 0..<3 where !(icone.exists && icone.isHittable) { casa.swipeLeft(); Thread.sleep(forTimeInterval: 1) }
         anota("o ícone está na Tela de Início", icone.exists); foto("7-icone"); guard icone.exists else { return }
 
