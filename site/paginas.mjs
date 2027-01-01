@@ -84,6 +84,14 @@ const quadro = (img, alt, legenda) => `<figure class="quadro"><img src="imagens/
 const fala = (quem, texto) => `<blockquote class="fala"><cite>${quem}</cite>${texto}</blockquote>`;
 // os apps oficiais: os arquivos moram nos Releases do GitHub e os botões apontam direto para eles. Versão nova: muda aqui (apps/LEIA-ME.md)
 const APPS = 'https://github.com/folcloremundial/croacxpress/releases/download/apps-v1.1.0', APK = `${APPS}/CroacXpress.apk`, PC = `${APPS}/CroacXpress-Instalador.exe`;
+// os quatro desenhos de "Instalar no iPhone": um celular simples, sempre o mesmo, com o que importa em destaque
+const CELULAR = (oque, dentro) => `<svg viewBox="0 0 120 120" role="img" aria-label="Desenho: ${oque}" shape-rendering="crispEdges"><rect x="26" y="2" width="68" height="116" fill="#000"/><rect x="24" y="6" width="72" height="108" fill="#000"/><rect x="30" y="10" width="60" height="100" fill="#1d2b53"/><rect x="50" y="5" width="20" height="2" fill="#5f574f"/>${dentro}</svg>`;
+const SAPO = (x, y) => `<g transform="translate(${x} ${y})"><path fill="#008751" d="M2 6h20v12H2zM4 18h16v2H4z"/><path fill="#00e436" d="M2 4h6v4H2zM16 4h6v4h-6zM2 8h20v6H2z"/><path fill="#fff1e8" d="M4 4h2v2H4zM18 4h2v2h-2z"/><path fill="#000" d="M5 5h1v2H5zM18 5h1v2h-1zM7 14h10v1H7z"/><path fill="#29adff" d="M6 0h12v3H6z"/><path fill="#ffec27" d="M11 1h2v2h-2z"/></g>`;
+const SETA = (x, y, c) => `<path fill="${c}" d="M${x} ${y + 8}h4v2h-2v10h12v-10h-2v-2h4v14h-16zM${x + 7} ${y}h2v16h-2zM${x + 5} ${y + 2}h6v2h-6zM${x + 3} ${y + 4}h3v2h-3zM${x + 10} ${y + 4}h3v2h-3z"/>`;
+const JOGO_ABERTO = `<rect x="30" y="10" width="60" height="12" fill="#c2c3c7"/><rect x="36" y="14" width="48" height="4" fill="#fff1e8"/><rect x="30" y="70" width="60" height="40" fill="#008751"/>${SAPO(48, 44)}<rect x="40" y="82" width="40" height="12" fill="#00e436"/><path fill="#1d2b53" d="M56 84l8 4-8 4z"/>`;
+const COMPARTILHAR = `<rect x="30" y="86" width="60" height="24" fill="#c2c3c7"/>${SETA(52, 87, '#1d2b53')}<path fill="#ffec27" d="M44 84h32v2H44zM44 110h32v-2H44zM44 84h2v26h-2zM74 84h2v26h-2zM58 62h4v12h4l-6 7-6-7h4z"/>${SAPO(48, 24)}`;
+const ADICIONAR = `<rect x="30" y="40" width="60" height="70" fill="#c2c3c7"/><path fill="#fff1e8" d="M34 46h52v12H34zM34 78h52v12H34zM34 94h52v12H34z"/><rect x="34" y="62" width="52" height="12" fill="#ffec27"/><path fill="#83769c" d="M38 51h26v2H38zM38 83h30v2H38zM38 99h22v2H38z"/><path fill="#1d2b53" d="M38 67h32v2H38zM74 63h9v1h-9zM74 72h9v1h-9zM74 63h1v10h-1zM82 63h1v10h-1zM78 65h1v6h-1zM76 67h5v1h-5z"/>${SAPO(48, 14)}`;
+const ICONE = `<path fill="#5f574f" d="M36 18h12v12H36zM54 18h12v12H54zM72 18h12v12H72zM36 38h12v12H36zM72 38h12v12H72z"/><rect x="45" y="56" width="30" height="30" fill="#ffec27"/><rect x="47" y="58" width="26" height="26" fill="#1d2b53"/>${SAPO(48, 61)}<path fill="#fff1e8" d="M46 90h28v3H46z"/>`;
 const chamada = (titulo = 'Pronto para a primeira entrega?', [aonde, rotulo] = ['guia', 'Ver o guia'], texto = 'O CroacXpress abre direto no navegador, no celular ou no computador. Os capítulos 1 e 2 são de graça.') => `<section class="chamada">
         <h2>${titulo}</h2>
         <p>${texto}</p>
@@ -108,12 +116,22 @@ const CONTEUDO = {
         <div>
           <p class="lide">Um jogo de aventura em 3D, em pixel grande. Pule, nade, escale, coaxe e entregue cartas de um vale seco até acima das nuvens.</p>
           <div class="botoes"><a class="botao botao-jogar grande" href="${casa}/#jogar">Jogar agora</a><a class="botao botao-claro" href="guia.html">Como jogar</a></div>
-          <div class="botoes baixar"><a class="botao botao-baixar" href="${APK}">Baixar para Android</a><a class="botao botao-baixar" href="${PC}">Baixar para PC</a></div>
-          <p class="miudo"><a href="#instalar">Como instalar</a></p>
+          <div class="botoes baixar"><a class="botao botao-baixar so-iphone" href="#instalar-iphone">Instalar no iPhone</a><a class="botao botao-baixar fora-iphone" href="${APK}">Baixar para Android</a><a class="botao botao-baixar fora-iphone" href="${PC}">Baixar para PC</a></div>
+          <p class="miudo fora-iphone"><a href="#instalar">Como instalar</a></p>
           <ul class="pontos"><li>Capítulos 1 e 2 de graça</li><li>Celular e computador</li><li>Livre para todos os públicos</li></ul>
         </div>
       </div>
-      <h2 id="instalar">Como instalar o aplicativo</h2>
+      <section id="instalar-iphone" class="instalar-iphone">
+        <h2>Como instalar no iPhone e no iPad</h2>
+        <ol class="ilustrados">
+          <li>${CELULAR('o jogo aberto no Safari', JOGO_ABERTO)}<div><h3>Abra o jogo no Safari</h3><p>Toque em <a href="${casa}/#jogar">Abrir o jogo</a> e espere a tela inicial aparecer.</p></div></li>
+          <li>${CELULAR('o botão Compartilhar, um quadrado com uma seta para cima', COMPARTILHAR)}<div><h3>Toque em Compartilhar</h3><p>É o quadrado com uma seta para cima. Se ele não aparecer, toque antes nos três pontinhos ao lado do endereço.</p></div></li>
+          <li>${CELULAR('a opção Adicionar à Tela de Início no menu', ADICIONAR)}<div><h3>Escolha Adicionar à Tela de Início</h3><p>Role o menu para baixo até achar. Se aparecer "Abrir como App da Web", deixe ligado.</p></div></li>
+          <li>${CELULAR('o ícone do CroacXpress na tela do iPhone', ICONE)}<div><h3>Toque em Adicionar</h3><p>O ícone do sapo aparece na tela do aparelho e abre o jogo direto, em tela cheia.</p></div></li>
+        </ol>
+        <p class="aviso"><strong>Já joga no Safari?</strong> O jogo instalado começa do zero. Antes, toque em NUVEM no menu do jogo e guarde o seu progresso. Depois, abra pelo ícone, toque em NUVEM e carregue.</p>
+      </section>
+      <h2 id="instalar">Como instalar no Android e no PC</h2>
       <div class="grade dois">
         <article class="cartao cor-verde"><span class="etiqueta">Android</span>
           <ol><li>Toque em <a href="${APK}">Baixar para Android</a> e abra o arquivo.</li><li>Se o celular avisar que não pode instalar, toque em Configurações e ligue <strong>Permitir desta fonte</strong>.</li><li>Volte e toque em Instalar. O jogo abre deitado, em tela cheia.</li></ol>
@@ -122,7 +140,7 @@ const CONTEUDO = {
           <ol><li>Clique em <a href="${PC}">Baixar para PC</a> e abra o arquivo.</li><li>Se aparecer "O Windows protegeu o computador", clique em <strong>Mais informações</strong> e em <strong>Executar assim mesmo</strong>.</li><li>Siga até o fim. O jogo abre direto, com teclado e mouse.</li></ol>
           <p>O aplicativo do PC começa do zero: para continuar, guarde o progresso na Nuvem e carregue lá.</p></article>
       </div>
-      <div class="texto"><p>Os avisos aparecem porque o jogo não vem de uma loja de aplicativos. Baixe só por esta página, com um adulto por perto. No iPhone, jogue pelo Safari.</p></div>
+      <div class="texto"><p>Os avisos aparecem porque o jogo não vem de uma loja de aplicativos. Baixe só por esta página, com um adulto por perto.</p></div>
       <h2>Escolha um caminho</h2>
       <div class="grade miudos quatro">
         <a class="cartao atalho cor-laranja" href="historia.html"><span class="nome">História</span>${figura('retrato-tartaruga', 'A Dona Tartaruga')}<span class="conta">A chuva sumiu, e só o carteiro novo pode trazê-la de volta.</span></a>

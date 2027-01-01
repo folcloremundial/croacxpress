@@ -73,7 +73,8 @@ jobs:
           profile: pixel_6
           cores: 3
           ram-size: 4096M
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -feature -Vulkan
+          # swangle: com o swiftshader_indirect o simulador caía ao desenhar o 3D (mais da metade das rodadas). Medido em 01/01/2027: swangle passou 6 de 6
+          emulator-options: -no-window -gpu swangle_indirect -noaudio -no-boot-anim -no-snapshot -feature -Vulkan
           script: node apps/teste/android.mjs teste.apk fotos
       - if: always()
         name: O que derrubou o simulador, se ele caiu
