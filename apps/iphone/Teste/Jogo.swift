@@ -120,6 +120,15 @@ final class Jogo: XCTestCase {
         // 2) o aparelho com a versão antiga: a nova é publicada, baixa com o jogo aberto e entra na abertura seguinte, sem ninguém fazer nada
         reabre(); ate("versão antiga: abre pelo ícone", 240) { antiga($0) && aberto($0) }; foto("14-versao-antiga")
         _ = pede("dist?pasta=dist"); reabre(); ate("versão antiga: baixa a nova sozinha", 240) { nova($0) || $0["baixada"] as? Bool == true }
-        reabre(); ate("versão nova: entra sozinha, com o progresso e o Passe", 240) { nova($0) && aberto($0) && $0["marca"] as? String == "fica" && $0["guardouPasse"] as? Bool == true }; Thread.sleep(forTimeInterval: 3); foto("15-versao-nova")
+        // fechado à força logo depois de baixar, o iPhone pode ainda não ter gravado a versão nova: aí ele baixa outra vez e a troca fica para a outra abertura.
+        // Então: fica um pouco no jogo, como uma pessoa, e vale a primeira ou a segunda abertura. Qual foi fica anotado, com o que a página contou
+        Thread.sleep(forTimeInterval: 15)
+        for vez in 1...2 {
+            reabre(); let fim = Date().addingTimeInterval(240); var e: [String: Any] = [:]
+            while Date() < fim { e = estado(); if aberto(e) && (nova(e) || e["baixada"] as? Bool == true) { break }; Thread.sleep(forTimeInterval: 1) }
+            if nova(e) { _ = pede("nota", "aviso|versão nova: entrou na abertura \(vez)|"); break }
+            _ = pede("nota", "aviso|versão nova: ainda a antiga na abertura \(vez)|\(e)"); if vez == 1 { Thread.sleep(forTimeInterval: 15) }
+        }
+        ate("versão nova: entra sozinha, com o progresso e o Passe", 60) { nova($0) && aberto($0) && $0["marca"] as? String == "fica" && $0["guardouPasse"] as? Bool == true }; Thread.sleep(forTimeInterval: 3); foto("15-versao-nova")
     }
 }
