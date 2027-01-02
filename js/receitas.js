@@ -97,11 +97,11 @@ export function criarReceitas(sapo, K) {
   }
   const novas = {}; for (const [id] of doSapo) Object.defineProperty(novas, id, { enumerable: true, get: () => (feitas[id] ??= montar(id)) });
   const extras = {};   // as peças a mais da galinha e do mímico
-  function enfeitar(id) { for (const k in extras) extras[k].partes[0].visible = k === id; if (EXTRAS[id]) (extras[id] ??= montar(id)).partes[0].visible = true; atual = extras[id] ?? null; } let atual = null;
+  function enfeitar(id) { for (const k in extras) extras[k].partes[0].visible = k === id; if (EXTRAS[id]) sapo.corPapo?.(rgb3(6)); if (EXTRAS[id]) (extras[id] ??= montar(id)).partes[0].visible = true; atual = extras[id] ?? null; } let atual = null;
   // cores da roupa para o corpo (uma tabela só: quem está vestido, ou na vitrine, escreve nela)
   function pintar(id) {
     const f = RECEITAS[id], mit = !!f?.molde; for (const k in feitas) feitas[k].partes[0].visible = k === id; if (id && f) novas[id].partes[0].visible = true;
-    vestirCorpo(mit ? id : null); bolsa(!mit && !f?.semBolsa); if (!f) return false;
+    vestirCorpo(mit ? id : null); bolsa(!mit && !f?.semBolsa); sapo.corPapo?.(rgb3(f && !f.rosto ? f.cor.barriga[1] : 15)); if (!f) return false;
     const c = f.cor, P = f.padrao, l = [c.pele, c.barriga, c.perna, c.pe, c.olho, P?.[3] ?? c.pele, f.face ?? c.pele, [f.luz?.cor ?? 7, 7]].flat().slice(0, 15);
     l.forEach((i, k) => rgb3(i).toArray(uniformes.tc.value, k * 3)); uniformes.tp.value.set(P ? ['listras', 'bolas', 'gomos', 'manchas', 'escamas', 'estrelas', 'dorso', 'faixas'].indexOf(P[0]) + 1 : 0, P?.[1] || 1, P?.[2] ?? 0, P?.[4] ?? 0); uniformes.tf.value.set(f.rosto ? 1 : 0, mit ? 1 : 0); return true;
   }

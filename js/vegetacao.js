@@ -10,7 +10,7 @@ import { alcance, apertar } from './material.js';
 
 // o teto do jogo é 92.000 triângulos por quadro (SKILL.md). A planta repetida é a única parte que pode ceder sem ninguém ver: quando o quadro passaria
 // de TETO, ela some um pouco mais perto (o mesmo encolher de sempre); com folga, volta devagar
-const TETO = 89500, SOBRA = 85000, MIN_AP = 0.45;
+const TETO = 88000, SOBRA = 83500, MIN_AP = 0.3;
 const CEL = 8, LEVE = 4, FOLGA = 1.5, BEIRA = 3, ADIANTE = 4;   // FOLGA: quanto a planta passa do quadrado (altura, vento, deitada pelo sapo)
 export function criarRecorte(x0, z0, lado) {
   const N = Math.ceil(lado / CEL), cels = Array.from({ length: N * N }, () => ({ esf: new THREE.Sphere(), y0: Infinity, y1: -Infinity, d: 0, ve: false, quase: false })), larga = new THREE.Sphere();

@@ -1,7 +1,7 @@
 // Estúdio do sapo: o carteiro sozinho num chão liso, fazendo cada movimento numa "esteira" (anda e pula de verdade,
 // mas volta ao centro a cada quadro). Serve para comparar quadro a quadro com as referências do cofre
 // (Referências/Sapo) e para acompanhar a evolução gráfica. Não faz parte do jogo.
-// ?modo=parado|andar|pulinho|pulo|alto|nado|coaxo  &cam=lado|tras|frente|tresq  &pausa=1  &t=segundos (fotos de teste)
+// ?modo=parado|arrastar|andar|pulinho|pulo|alto|nado|coaxo  &cam=lado|tras|frente|tresq  &pausa=1  &t=segundos (fotos de teste)
 import * as THREE from 'three';
 import { carregarSapo } from './sapo.js';
 import { uniformes, PICO8 } from './material.js';
@@ -38,7 +38,7 @@ const seca = { superficie: () => -99, profundidade: () => 0, velocidade: () => (
 const molhada = { superficie: () => NIVEL, profundidade: () => 1.2, velocidade: () => ({ x: 0, z: 0 }), perturbar() {} };
 const col = { apoio: () => -Infinity, empurrar: (x, z) => ({ x, z, bateu: false }), adicionar() {}, todos: [] };
 
-const MODOS = { parado: { f: 0 }, andar: { f: 0.32 }, pulinho: { f: 0.72 }, pulo: { f: 1 }, alto: { f: 0, botao: true }, nado: { f: 0.6, agua: true }, coaxo: { f: 0, coaxo: true } };
+const MODOS = { parado: { f: 0 }, arrastar: { f: 0.17 }, andar: { f: 0.32 }, pulinho: { f: 0.72 }, pulo: { f: 1 }, alto: { f: 0, botao: true }, nado: { f: 0.6, agua: true }, coaxo: { f: 0, coaxo: true } };
 const CAMS = { lado: Math.PI / 2, tras: Math.PI, frente: 0, tresq: Math.PI * 0.75 };
 let modo = MODOS[P.get('modo')] ? P.get('modo') : 'andar', cam = CAMS[P.get('cam')] !== undefined ? P.get('cam') : 'lado';
 const pausa = P.get('pausa') === '1', ALTO_CAM = +(P.get('alto') ?? 0.7);

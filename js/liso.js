@@ -22,6 +22,28 @@ export function alisar(g, graus = 62) {
   g.setAttribute('normal', new THREE.BufferAttribute(N, 4, true)); return g;
 }
 
+/** facetas de picoCAD: as faces que olham quase para o mesmo lado viram um plano só, com UMA direção para a luz. A forma não muda, nenhum triângulo entra
+ *  ou sai: muda só quem divide a mesma cor. Corpo (graus = 0): planos grandes, nas direções de PLANOS, iguais dos dois lados. Peça reta (graus > 0): cada lado dela.
+ *  Troca a malha com índice por uma sem (cada face com os cantos dela) */
+const PLANOS = []; for (let x = -1; x < 2; x++) for (let y = -1; y < 2; y++) for (let z = -1; z < 2; z++) if (x || y || z) PLANOS.push(new THREE.Vector3(x, y, z).normalize());
+export function facetas(g, graus = 24) {
+  if (g.index) { const s = g.toNonIndexed(); g.setIndex(null); for (const k in s.attributes) g.setAttribute(k, s.attributes[k]); }
+  const P = g.attributes.position, nf = P.count / 3, F = [], L = [], D = [], N = new Int8Array(P.count * 4), a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(); let m = 0;
+  for (let i = 0; i < P.count; i++) m = Math.max(m, Math.abs(P.getX(i)), Math.abs(P.getY(i)), Math.abs(P.getZ(i))); const q = 1 / (Math.max(m, 1e-9) * 2e-5), lados = new Map(), canto = (i) => `${Math.round(P.getX(i) * q)},${Math.round(P.getY(i) * q)},${Math.round(P.getZ(i) * q)}`;
+  for (let t = 0; t < nf; t++) { a.fromBufferAttribute(P, t * 3); b.fromBufferAttribute(P, t * 3 + 1).sub(a); c.fromBufferAttribute(P, t * 3 + 2).sub(a); const n = b.cross(c).clone(); L[t] = n.length(); F[t] = n.normalize();
+    const k = [0, 1, 2].map((i) => canto(t * 3 + i)); for (let i = 0; i < 3; i++) { const e = [k[i], k[(i + 1) % 3]].sort().join('|'); (lados.get(e) ?? lados.set(e, []).get(e)).push(t); } }
+  const viz = Array.from({ length: nf }, () => []); for (const l of lados.values()) for (const t of l) for (const o of l) if (o !== t) viz[t].push(o);
+  if (graus) { const lim = Math.cos(graus * Math.PI / 180);
+    for (const s of [...L.keys()].sort((x, y) => L[y] - L[x])) { if (D[s]) continue; const grupo = [s], soma = (D[s] = new THREE.Vector3());   // as faces maiores puxam as pequenas
+      for (let i = 0; i < grupo.length; i++) { const t = grupo[i]; soma.addScaledVector(F[t], L[t]); for (const o of viz[t]) if (!D[o] && F[o].dot(F[s]) > lim) { D[o] = soma; grupo.push(o); } } soma.normalize(); } }
+  else {   // o calombinho da malha some na média dos vizinhos; face sozinha no meio de outro plano entra nele
+    let M = F.map((n) => n.clone()); for (let k = 0; k < 2; k++) M = M.map((n, t) => { const s = n.clone().multiplyScalar(L[t]); for (const o of viz[t]) s.addScaledVector(M[o], L[o]); return s.normalize(); });
+    M.forEach((n, t) => { let r = -2; for (const p of PLANOS) { const d = p.dot(n); if (d > r) { r = d; D[t] = p; } } });
+    for (let k = 0; k < 4; k++) { const novo = D.map((d, t) => { const v = viz[t]; for (const o of v) if (D[o] !== d && v.filter((u) => D[u] === D[o]).length >= 2) return D[o]; return d; }); novo.forEach((d, t) => { D[t] = d; }); } }
+  for (let t = 0; t < nf; t++) for (let i = t * 3; i < t * 3 + 3; i++) { N[i * 4] = Math.round(D[t].x * 127); N[i * 4 + 1] = Math.round(D[t].y * 127); N[i * 4 + 2] = Math.round(D[t].z * 127); }
+  g.setAttribute('aFaceta', new THREE.BufferAttribute(N, 4, true)); return g;
+}
+
 /** caixa de quinas chanfradas, já no tamanho (44 triângulos): lisa, parece arredondada */
 export function caixaMacia(x, y, z, r = 0.3) {
   const h = [x / 2, y / 2, z / 2], b = Math.min(x, y, z) * r, V = [], quad = (a, c, d, e) => V.push(...a, ...c, ...d, ...a, ...d, ...e), s2 = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
