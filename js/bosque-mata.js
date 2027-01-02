@@ -223,8 +223,9 @@ export function criarMata({ cena, col, pecas, P, W, alt, chao, arv, potes, raize
   const M2 = 2, N2 = 106, denso = new Uint8Array(N2 * N2); for (let j = 0; j < N2; j++) for (let i = 0; i < N2; i++) { const u = -106 + (i + 0.5) * M2, v = -106 + (j + 0.5) * M2; denso[j * N2 + i] = naMata(u, v) > 2.8 && daPonte(u, v) > 2.4 ? 1 : 0; }
   const tapa = (u, v, a, b, lim) => { const L = Math.hypot(a - u, b - v), n = Math.ceil(L / M2); let s = 0; for (let k = 1; k < n; k++) { const f = k / n, i = (u + (a - u) * f + 106) >> 1, j = (v + (b - v) * f + 106) >> 1; if (i >= 0 && j >= 0 && i < N2 && j < N2 && denso[j * N2 + i] && ++s * M2 >= lim) return true; } return false; };
   const est = { cu: 1e9, cv: 0, alto: false, vez: 0, ligado: true };
-  /** o quadrado de meio lado m em volta de (u, v) está todo atrás da mata? */
-  const escondido = (u, v, m) => { if (!est.ligado) return false; const lim = est.alto ? 14 : 8; if (Math.hypot(u - est.cu, v - est.cv) < m * 2.2 + 8) return false; for (const [a, b] of [[0, 0], [-m, -m], [m, -m], [-m, m], [m, m]]) if (!tapa(est.cu, est.cv, u + a, v + b, lim)) return false; return true; };
+  /** o quadrado de meio lado m em volta de (u, v) está todo atrás da mata? Antes da primeira olhada a câmera ainda não tem lugar
+   *  (1e9) e cada raio andaria meio bilhão de passos: o jogo congelava dezenas de segundos ao entrar */
+  const escondido = (u, v, m) => { if (!est.ligado || !est.vez) return false; const lim = est.alto ? 14 : 8; if (Math.hypot(u - est.cu, v - est.cv) < m * 2.2 + 8) return false; for (const [a, b] of [[0, 0], [-m, -m], [m, -m], [-m, m], [m, m]]) if (!tapa(est.cu, est.cv, u + a, v + b, lim)) return false; return true; };
   const olhar = (cam) => { const u = cam.position.x - 400, v = cam.position.z, alto = cam.position.y > 8.5; if (Math.hypot(u - est.cu, v - est.cv) < 1.5 && alto === est.alto && est.foi === est.ligado) return false; est.cu = u; est.cv = v; est.alto = alto; est.foi = est.ligado; est.vez++; return true; };
   const celas = new Uint8Array(676);   // os mesmos quadrados de 8 m do recorte das plantas
   function esconder(malhao, recorte, noAlto) {
