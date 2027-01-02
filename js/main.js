@@ -298,9 +298,11 @@ function salvar() {
   if (est.teste || apagando || guarda?.travado || flagrando) return;   // área de teste do Pântano: o jogo salvo fica como estava
   const d = dadosDoSave(); guardar(visita ? saveDaVisita(ler().dados, d) : d); parceria?.salvou();
 }
+/** capítulo que ainda não começou não entra no save */
+const comecada = (c) => (c && Object.keys(c).length ? c : undefined);
 function dadosDoSave() {
   return { passe: passe?.dados(),
-      entregues: CASAS.filter((c) => c.entregue).map((c) => c.id), gotas: mundo.gotas.map((g, i) => (g.pega ? i : -1)).filter((i) => i >= 0), abertos: est.abertos, segredos: est.segredos, lugares: est.lugares, vitrolaVezes: est.vitrolaVezes ?? 0, c2: est.c2, c3: est.c3, c4: est.c4, c5: est.c5, c6: est.c6, f3: est.f3, bosque: bosque.estado(),
+      entregues: CASAS.filter((c) => c.entregue).map((c) => c.id), gotas: mundo.gotas.map((g, i) => (g.pega ? i : -1)).filter((i) => i >= 0), abertos: est.abertos, segredos: est.segredos, lugares: est.lugares, vitrolaVezes: est.vitrolaVezes ?? 0, c2: est.c2, c3: est.c3, c4: est.c4, c5: comecada(est.c5), c6: comecada(est.c6), f3: est.f3, bosque: bosque.estado(),
       peixes: est.peixes, album: est.album, redes: est.redes, fantasia: est.fantasia, chapeus: est.chapeus, chapeu: est.fantasia ? est.chapeuAntes : sapo.chapeu === 'torto' ? est.chapeuReto ?? 'quepe' : sapo.chapeu, castigo: est.castigo ?? undefined, vidaVale: est.vidaAlvo, final: est.final, coroa: !mundo.presente.visible,
       fase: est.fase, faseAntes: est.faseAntes, tutFeito: est.tutFeito ?? 0, ...salvarEconomia(est), ...salvarTesouros(est), ...salvarRetorno(est), relogio: est.relogio, dia: est.dia, ceu: clima.estado(), lar: est.carregando ? { ...est.lar, guardados: [...est.lar.guardados, est.carregando.id] } : est.lar, inv: est.inv, cartasDia: est.cartasDia, cartasProx: est.cartasProx, buff: est.buff, vitrola: est.vitrola, stats: est.stats, trofeus: est.trofeus, viz: est.viz, selos: est.selos, up: est.up, vida: est.vida, fome: est.fome, prog: est.prog, nivelPulo: sapo.nivelPulo, ventosas: sapo.ventosas, mist: est.mist, travessuras: est.travessuras, vistos: est.vistos, meias: vila.meias.map((m) => m.pega), garrafa: vila.garrafa.achada, luzes: mundo.vagalumes.map((v) => v.aceso), coral: mundo.pedrasCoral.map((p) => p.cantou),
   };
@@ -318,12 +320,14 @@ const defaultState = {
 const SAVE_LISTS = ['entregues', 'gotas', 'abertos', 'chapeus', 'peixes', 'cartasDia', 'meias', 'luzes', 'coral'];
 const SAVE_RECORDS = ['album', 'redes', 'inv', 'skins', 'iscas', 'casas', 'folhas', 'segredos', 'lugares', 'c2', 'c3', 'c4', 'c5', 'c6', 'mist', 'vistos', 'prog', 'tut', 'up', 'stats'];
 const registro = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
-function migrarSave(d) {
+/** proprio: é o save deste jogador (e não o mundo emprestado de uma visita) */
+function migrarSave(d, proprio = true) {
   const salvo = { ...defaultState, ...d };
   for (const k of SAVE_LISTS) if (!Array.isArray(salvo[k])) salvo[k] = [...defaultState[k]];
   for (const k of SAVE_RECORDS) salvo[k] = { ...defaultState[k], ...(registro(salvo[k]) ? salvo[k] : {}) };
-  // Saves anteriores ao sistema de skins registravam apenas a fantasia equipada.
-  if (!registro(d.skins) && d.fantasia === 'mimico') salvo.skins.mimico ??= 'antes';
+  // Save de antes das skins: a fantasia de Mímico já era de quem jogava, vestida ou não. Tem de ser aqui: a lista vazia de cima
+  // esconde de carregarEconomia que o save é antigo.
+  if (!registro(d.skins) && (proprio || d.fantasia === 'mimico')) salvo.skins.mimico ??= 'antes';
   salvo.teatro = { ...defaultState.teatro, ...(registro(salvo.teatro) ? salvo.teatro : {}) };
   if (!Array.isArray(salvo.teatro.gestos)) salvo.teatro.gestos = [];
   if (registro(salvo.lar)) salvo.lar = { ...salvo.lar, moveis: Array.isArray(salvo.lar.moveis) ? salvo.lar.moveis : [], guardados: Array.isArray(salvo.lar.guardados) ? salvo.lar.guardados : [] };
@@ -333,7 +337,7 @@ function carregar() {
   let { dados: d, estado, mexido } = ler(); if (mexido) suspeita = 'save'; if (estado === 'antigo' && comGuarda && (suspeita = saveAntigoSuspeito(d))) { apagarTudo(true); d = null; }
   if (d && !registro(d)) d = null;
   if (d) { d = migrarSave(d); guardar(d); }
-  if (visita) d = migrarSave(visita.juntar(d));
+  if (visita) d = migrarSave(visita.juntar(d), false);
   passe = criarPasse({ aberto: depurar && !new URLSearchParams(location.search).has('passe'), doSave: d?.passe }); recibos = criarRecibos({ passe }); est.salvoEstado = estado; carregarTrofeus(est, d); carregarAlto(est, d); carregarViz(est, d); carregarRetorno(est, d);
   if (!d) return false;
   for (const c of CASAS) if (d.entregues?.includes(c.id)) c.entregue = true;
