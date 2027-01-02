@@ -24,6 +24,8 @@
 - Ao salvar, o aparelho diz qual versão viu. Se a nuvem mudou no meio, a resposta é 409 e o jogo pergunta qual manter.
 - Limites: `freio()` por endereço de internet (`api/_comum.js`) e `teto()` por conta (`api/_nuvem.js`).
 
+- O servidor assina o save guardado. Save sem a assinatura dele não é devolvido. Ao salvar, `julgarSave` confere moedas, compras e capítulos pagos.
+
 ## Regras
 
 - **Campo novo no save entra também em `CAMPOS`** de `formato.js`. Sem isso a nuvem recusa o save inteiro. `testar-nuvem.mjs` acusa.

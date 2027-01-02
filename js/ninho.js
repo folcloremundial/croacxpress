@@ -13,6 +13,8 @@ import { criarGenteNinho } from './ninho-gente.js';
 import { criarArremesso } from './serra-arremesso.js';
 import { criarNuvensDoMar } from './ninho-nuvens.js';
 import { criarVivos } from './ninho-vivos.js';
+import { criarDeusSapo } from './deus-sapo.js';
+import { ESTATUA } from './ninho-terras.js';
 import { ILHAS, VENTOS, FITA, NUVEM, LAVADA, CAIXAS, PONTES, DESCE, rumoDe, montarMapa } from './ninho-mapa.js';
 
 export { ILHAS, VENTOS, FITA, NUVEM, PONTES, DESCE };
@@ -45,6 +47,8 @@ export async function criarNinho() {
   const mare = (x, z) => { const a = Math.round((x - X0) / QMAR) * QMAR, b = Math.round((z - Z0) / QMAR) * QMAR; if (a === desl.value.x && b === desl.value.y) return; desl.value.set(a, b); mareMalha.position.set(X0 + a, MAR, Z0 + b); };
 
   const areas = montarMapa({ cena, mat, col, X0, Z0 }), A = areas[0], vivos = criarVivos({ cena, mat, part, X0, Z0 });
+  // o Deus Sapo na Ilha da Chuva: dorme no pedestal e abre os olhos quando alguém chega perto
+  const deus = await criarDeusSapo().catch(() => null); if (deus) { deus.grupo.scale.setScalar(0.46); deus.grupo.position.set(X0 + ESTATUA.x, ESTATUA.y, Z0 + ESTATUA.z); deus.grupo.rotation.y = ESTATUA.rumo; cena.add(deus.grupo); }
 
   // ── os três ventos ──
   const helice = (q, voltas, r, y0, y1, f, n) => rosca(X0 + q.x, Z0 + q.z, voltas, r, y0, y1, f, n);
@@ -175,7 +179,7 @@ export async function criarNinho() {
     /** a chegada: ele fura as nuvens e cai na Varanda, no mesmo arco do mar que devolve */
     emergir(sapo, espera) { autorizarTeleporte(); const p = firme, r = S.chegada.rumo; sapo.x = p.x - Math.sin(r) * 9; sapo.z = p.z - Math.cos(r) * 9; sapo.y = MAR - 1.2; Object.assign(sapo, { estado: 'ar', nadando: false, vx: 0, vy: 0, vz: 0, alto: true, tipoPulo: null, miudo: null, carga: null }); volta = { t: 0, x0: sapo.x, y0: sapo.y, z0: sapo.z, p, T: 2.7, espera, chega: true }; S.base = MAR; },
     passo(dt, sapo) {
-      rel += dt; mare(sapo.x, sapo.z); vivos.passo(dt, sapo); for (const M of nuvens) M.passo(dt); mar.passo(dt, sapo); for (const c of areas.cataventos) if (c.roda.visible = Math.hypot(c.x - sapo.x, c.z - sapo.z) < 45) c.passo(dt); passoPontes(dt, sapo); cartas.rotation.y -= dt * (0.5 + 4.5 * resp.value); { const y = SOPRO.base + (SOPRO.topo - 5 - SOPRO.base) * THREE.MathUtils.smoothstep(resp.value, 0.3, 1); cartas.position.y += (y - cartas.position.y) * (1 - Math.exp(-dt * (y > cartas.position.y ? 2.2 : 0.5))); } const chao = sapo.estado !== 'ar', sopra = respiro(rel); resp.value += (sopra - resp.value) * (1 - Math.exp(-dt * 7)); if ((sopra === 1) !== soprava) { soprava = sopra === 1; if (soprava) eventos.push({ tipo: 'soprou', longe: Math.hypot(X0 + SOPRO.x - sapo.x, Z0 + SOPRO.z - sapo.z) }); }
+      rel += dt; if (deus) { const d = Math.hypot(sapo.x - X0 - ESTATUA.x, sapo.z - Z0 - ESTATUA.z); deus.grupo.visible = d < 90; deus.longe(d > 24); if (d < 8 && Math.abs(sapo.y - ESTATUA.y) < 6) deus.acordar(); if (d < 90) deus.passo(rel, dt); } mare(sapo.x, sapo.z); vivos.passo(dt, sapo); for (const M of nuvens) M.passo(dt); mar.passo(dt, sapo); for (const c of areas.cataventos) if (c.roda.visible = Math.hypot(c.x - sapo.x, c.z - sapo.z) < 45) c.passo(dt); passoPontes(dt, sapo); cartas.rotation.y -= dt * (0.5 + 4.5 * resp.value); { const y = SOPRO.base + (SOPRO.topo - 5 - SOPRO.base) * THREE.MathUtils.smoothstep(resp.value, 0.3, 1); cartas.position.y += (y - cartas.position.y) * (1 - Math.exp(-dt * (y > cartas.position.y ? 2.2 : 0.5))); } const chao = sapo.estado !== 'ar', sopra = respiro(rel); resp.value += (sopra - resp.value) * (1 - Math.exp(-dt * 7)); if ((sopra === 1) !== soprava) { soprava = sopra === 1; if (soprava) eventos.push({ tipo: 'soprou', longe: Math.hypot(X0 + SOPRO.x - sapo.x, Z0 + SOPRO.z - sapo.z) }); }
       if (chao) {
         if (S.aberta) S.fechar(); volta = null; segT = 0; S.base = sapo.sy ?? sapo.y; const q = col.qualApoio(sapo.x, sapo.z, sapo.y);
         // de onde ele caiu é para onde volta: o último chão firme de uma ilha, um passo para dentro da beira

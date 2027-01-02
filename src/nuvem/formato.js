@@ -8,7 +8,7 @@ const T = (n = 40) => (v) => typeof v === 'string' && v.length <= n, B = (v) => 
 export const CAMPOS = {
   entregues: L(), gotas: L(), abertos: L(), segredos: O(), lugares: O(), vitrolaVezes: I(0, 1e9), c2: O(), c3: O(), c4: O(), c5: O(), c6: O(), f3: X, bosque: O(), peixes: X, album: O(), redes: X, fantasia: T(), chapeus: L(), chapeu: T(), vidaVale: L(8), final: B, coroa: B,
   fase: T(), faseAntes: T(), tutFeito: N(0, 100), moedas: I(0, 1e6), moedasP: I(0, 1e6), skins: O(), casas: O(), moradia: T(), folhas: O(), folha: T(), iscas: O(), remessas: O(4), sacos: X, zonasPagas: X, curio: X, teatro: X, bilhete: X, brinc: X, troncos: X, malandro: X, lama: X, cocos: X, retorno: X,
-  relogio: N(0, 1e12), dia: I(0, 1e6), ceu: X, lar: O(), inv: O(), cartasDia: L(), cartasProx: N(0, 1e13), buff: O(), vitrola: X, stats: O(), trofeus: X, viz: X, selos: I(0, 1e5), up: O(20), vida: N(0, 100), fome: N(-1, 1000), prog: O(), nivelPulo: I(1, 5), ventosas: B, mist: O(), travessuras: I(0, 1e9), vistos: O(600), meias: L(), garrafa: B, luzes: L(), coral: L(),
+  relogio: N(0, 1e12), dia: I(0, 1e6), ceu: X, lar: O(), inv: O(), cartasDia: L(), cartasProx: N(0, 1e13), buff: O(), vitrola: X, stats: O(), trofeus: X, viz: X, selos: I(0, 1e5), up: O(20), vida: N(0, 100), fome: N(-1, 1000), prog: O(), nivelPulo: I(1, 5), ventosas: B, mist: O(), travessuras: I(0, 1e9), vistos: O(600), meias: L(), garrafa: B, luzes: L(), coral: L(), castigo: T(16),
 };
 const PROIBIDA = new Set(['__proto__', 'constructor', 'prototype']);
 /** null se o save está em ordem; senão, o nome do que está errado */

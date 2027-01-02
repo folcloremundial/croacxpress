@@ -539,7 +539,7 @@ export const RAMPAS_SAPO = {
   Flanco: [12, 1, 0], Perna: [11, 3, 0], Barra: [15, 9, 0.35], Dedos: [9, 4, 0.35], Teia: [4, 2, 0.1], Labio: [7, 15, 0.35], Pinta: [7, 15, 0.35],
   Alca: [4, 2, 0], Bolsa: [4, 2, 0.35], Tampa: [9, 4, 0.6], Costura: [15, 4, 0.35], Correia: [2, 0, 0], Fivela: [10, 9, 0.5],
   Bolso: [4, 2, 0.22], Argola: [10, 9, 0.5], Carta: [7, 6, 0.4], Lacre: [8, 2, 0], Selo: [12, 1, 0],
-  Pedra: [6, 5, 0], OlhoPedra: [5, 0, 0], OlhoAceso: [10, 9, 0.35],
+  Pedra: [6, 5, 0],
   FolhaV: [11, 3, 0.35], BordaV: [3, 1, 0], AvessoV: [8, 2, 0], PetalaV: [14, 8, 0.35], AsaV: [7, 12, 0.35], CorpoV: [12, 1, 0],
   Boina: [5, 0, 0], Caule: [3, 1, 0], Crista: [8, 2, 0.2], Bico: [10, 9, 0.2], BicoS: [9, 4, 0.1], PenaG: [7, 6, 0.2], PenaS: [15, 6, 0.1], Lencol: [7, 6, 0.1], Furo: [0, 0, 9], Aro: [9, 4, 0.2], Metal: [6, 5, 0.2],
   Ret0: [8, 2, 0.2], Ret1: [14, 2, 0.2], Ret2: [10, 9, 0.2], Ret3: [12, 1, 0.2], Ret4: [11, 3, 0.2], Ret5: [7, 6, 0.2], Ponto: [15, 4, 0.35], Pompom: [7, 6, 0.35],
@@ -583,7 +583,7 @@ export function materialSapo(nome, manchas = null, pecas = null) {
   const [l, s, claro] = RAMPAS_SAPO[nome] ?? [11, 3, 0];
   const comManchas = nome === 'Green' && manchas;
   const nM = comManchas ? manchas.manchas.length : 1;
-  const tipo = { Green: 1, Perna: 2, Dobra: 2, Flanco: 2, Grao: 1, Pinta: 1, Dedos: 3, Teia: 3, Barra: 3, Black: 4, Red: 4, Brilho: 4, Linha: 4, Boina: 4, Caule: 4, Lacre: 4, Crista: 4, Bico: 4, BicoS: 4, PenaG: 4, PenaS: 4, Lencol: 4, Furo: 4, Aro: 4, Metal: 4, Pedra: 4, OlhoPedra: 4, OlhoAceso: 4 }[nome] ?? 0;   // o que cada malha vira na fantasia: 1 pele, 2 calça, 3 luva, 4 fica como é
+  const tipo = { Green: 1, Perna: 2, Dobra: 2, Flanco: 2, Grao: 1, Pinta: 1, Dedos: 3, Teia: 3, Barra: 3, Black: 4, Red: 4, Brilho: 4, Linha: 4, Boina: 4, Caule: 4, Lacre: 4, Crista: 4, Bico: 4, BicoS: 4, PenaG: 4, PenaS: 4, Lencol: 4, Furo: 4, Aro: 4, Metal: 4, Pedra: 4 }[nome] ?? 0;   // o que cada malha vira na fantasia: 1 pele, 2 calça, 3 luva, 4 fica como é
   return new THREE.ShaderMaterial({
     name: nome, defines: { TIPO: tipo, ...(pecas ? { PECAS: '' } : nome === 'Green' ? { PELE: '' } : nome === 'Yellow' ? { BARRIGA: '' } : {}), ...(nome === 'Red' ? { OLHO: '' } : nome === 'Black' || nome === 'Brilho' ? { PUPILA: '' } : {}), ...(comManchas ? { MANCHAS: '', NM: nM, ...(manchas.flanco ? { FLANCO: '' } : {}) } : nome === 'Perna' ? { PERNA: '', NM: 1 } : ['Dedos', 'Teia', 'Barra'].includes(nome) ? { PE: '', NM: 1 } : { NM: 1 }) },
     uniforms: {

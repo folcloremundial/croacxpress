@@ -6,7 +6,7 @@ import { build, transform } from 'esbuild';
 import { cp, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { chavePublica } from './api/_selo.js';
+import { assinarJogo, chavePublica } from './api/_selo.js';
 import { construirComPartes } from './construir-partes.mjs';
 import { casaDoJogo, montarSite, rodape, topo } from './site/paginas.mjs';
 // --portal: o pacote dos portais (itch.io e parecidos) sai em dist-portal/, sem AdSense (só vale no domínio aprovado), sem compra, sem nuvem e sem service worker. O site oficial não muda
@@ -124,6 +124,8 @@ if (!PORTAL) {
     let t = await readFile(para(f), 'utf8'); for (const [, q] of [...t.matchAll(/(?:src|href)="((?:js\/)?[\w-]+\.(?:js|css))"/g)]) t = t.replaceAll(`"${q}"`, `"${await batizar(q)}"`); await writeFile(para(f), t);
   }
   if (!COM_NOME.has('js/main.js')) throw new Error('index.html: não achei o main.js');
+  // a assinatura desta versão (api/_selo.js, jogoOficial): o servidor reconhece o jogo oficial por ela
+  { const selo = assinarJogo(resumoDe(await readFile(para(COM_NOME.get('js/main.js'))), 64)), f = para('index.html'), t = await readFile(f, 'utf8'); if (selo) { const n = t.replace('</head>', `  <meta name="croac-jogo" content="${selo}">\n</head>`); if (n === t) throw new Error('index.html: não achei o </head>'); await writeFile(f, n); } }
 }
 
 // jogo sem internet: a lista fechada desta versão, com o resumo de cada arquivo (sw.js). ads.txt e licencas.txt ficam só na rede

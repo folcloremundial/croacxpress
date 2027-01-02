@@ -19,7 +19,7 @@ Na sessão em nuvem o Playwright e o Chromium já vêm prontos: não instale de 
 | Página, build, CSP | `testar-site.mjs`, `ci-site.mjs dist`, `testar-legal.mjs`, `testar-anuncios.mjs` |
 | Pagamento, Passe, VIP | `testar-pagamentos.mjs`, `testar-passe.mjs`, `testar-vip.mjs`, `testar-codigo-compras.mjs` |
 | Save | `testar-nuvem.mjs`, `testar-saves.mjs`, `salvo.mjs .` |
-| Segurança, cabeçalhos, chaves | `ci-seguranca.mjs`, `testar-seguranca.mjs`, `testar-trapaca.mjs`, `testar-vigia.mjs` |
+| Segurança, cabeçalhos, chaves | `ci-seguranca.mjs`, `testar-seguranca.mjs`, `testar-trapaca.mjs`, `testar-vigia.mjs`, `testar-antitrapaca.mjs`, `testar-antitrapaca-jogo.mjs` |
 | Textos e tamanho de tela | `testar-textos.mjs`, `testar-idioma.mjs`, `testar-pilulas.mjs`, `testar-deitado.mjs` |
 | Controles e som | `testar-pc-audio.mjs`, `testar-trilhas.mjs` |
 | Visual e peso | `ci-fotos.mjs .`, `ci-inspetor.mjs .`, `testar-teto.mjs`, `testar-celular.mjs` |

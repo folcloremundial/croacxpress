@@ -2,7 +2,7 @@
 // sem tela nem rede (testadas em tools/sapo/testar-parceria.mjs).
 
 /** do dono do aparelho: nunca viaja, e o convidado grava só isto no jogo dele. Todo o resto é o mundo */
-export const PESSOAL = ['passe', 'moedas', 'moedasP', 'skins', 'casas', 'moradia', 'folhas', 'folha', 'iscas', 'remessas', 'peixes', 'album', 'redes', 'fantasia', 'chapeus', 'chapeu', 'lar', 'inv', 'buff', 'stats', 'trofeus', 'selos', 'up', 'vida', 'fome', 'prog', 'tutFeito'];
+export const PESSOAL = ['passe', 'moedas', 'moedasP', 'skins', 'casas', 'moradia', 'folhas', 'folha', 'iscas', 'remessas', 'peixes', 'album', 'redes', 'fantasia', 'chapeus', 'chapeu', 'lar', 'inv', 'buff', 'stats', 'trofeus', 'selos', 'up', 'vida', 'fome', 'prog', 'tutFeito', 'castigo'];
 const DO_RELOGIO = ['relogio', 'dia', 'ceu'], SO_LEVA = ['nivelPulo', 'ventosas'];   // o relógio anda sozinho; o pulo do anfitrião só é emprestado (a história pede)
 const NUNCA = new Set(['__proto__', 'constructor', 'prototype', ...PESSOAL]);
 const objeto = (v) => !!v && typeof v === 'object' && !Array.isArray(v), copia = (v) => (v === undefined ? undefined : structuredClone(v));

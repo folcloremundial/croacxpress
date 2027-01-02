@@ -1,12 +1,13 @@
 // O save na nuvem dentro do caderno (Redis). O e-mail nunca é guardado aberto: vira o SHA-256 dele. Diferente do passe, aqui tudo falha FECHADO:
 // sem caderno ninguém entra, ninguém lê e ninguém grava.
-//   save:v1:<e-mail>        { v: versão, d: save }        24 meses desde a última gravação
+//   save:v1:<e-mail>        { v: versão, d: save e lacre }  24 meses desde a última gravação
 //   codigo:<e-mail>:<apar.> { h: código cifrado, n: erros } 10 minutos, 5 tentativas, uso único, só no aparelho que pediu
 //   sessao:<chave>          o e-mail de quem confirmou     180 dias; no aparelho fica só o cookie, que a página não lê
 //   sessoes:<e-mail>        as sessões abertas: 3; a quarta derruba a mais antiga
 import { createHash, createHmac, randomBytes, randomInt } from 'node:crypto';
 import { Falha, barrado, errou, origem } from './_comum.js';
 import { contar, mandar, nome, segredoDoCaderno, temRegistro } from './_registro.js';
+import { lacrar, lacreBate } from './_selo.js';
 import { emailLimpo } from '../src/nuvem/formato.js';
 export const MINUTOS = 10, TENTATIVAS = 5, SESSOES = 3, DIAS_SESSAO = 180, MESES = 24;
 const sha = (t) => createHash('sha256').update(t).digest('hex'), HEX = /^[0-9a-f]{64}$/;
@@ -44,10 +45,10 @@ export const semSessao = (req) => cabecalho(req, '', 0);
 // ── o save ──
 export const GRAVA = "--grava\nif (redis.call('HGET',KEYS[1],'v') or '')~=ARGV[1] then return 0 end redis.call('HSET',KEYS[1],'v',ARGV[2],'d',ARGV[3]) redis.call('EXPIRE',KEYS[1],ARGV[4]) return 1";
 const chaveSave = (conta) => `save:v1:${conta}`;
-/** { versao, updatedAt, resumo, dados } ou null */
-export async function lerSave(conta) { const t = await caderno('HGET', nome(chaveSave(conta)), 'd'); if (!t) return null; try { return JSON.parse(t); } catch { throw new Falha('nuvem_fora', 503); } }
+/** { versao, updatedAt, resumo, dados, lacre, ancora, recibos } ou null. rasgado: o conteúdo não bate com o lacre do servidor; ele não é entregue a ninguém */
+export async function lerSave(conta) { const t = await caderno('HGET', nome(chaveSave(conta)), 'd'); if (!t) return null; let s; try { s = JSON.parse(t); } catch { throw new Falha('nuvem_fora', 503); } if (!lacreBate(s, conta)) s.rasgado = true; return s; }
 /** só grava por cima da versão que a pessoa viu. Devolve o que ficou guardado, ou null se a nuvem mudou no meio */
-export async function gravarSave(conta, vista, dados, resumo) { const agora = Date.now(), s = { versao: `${agora.toString(36)}-${randomBytes(4).toString('hex')}`, updatedAt: agora, resumo, dados }; return (await lua(GRAVA, [chaveSave(conta)], vista ?? '', s.versao, JSON.stringify(s), MESES * 30 * 86400)) === 1 ? s : null; }
+export async function gravarSave(conta, vista, dados, resumo, mais = {}) { const agora = Date.now(), versao = `${agora.toString(36)}-${randomBytes(4).toString('hex')}`, s = { versao, updatedAt: agora, resumo, dados, lacre: lacrar(conta, versao, dados), ...mais }; return (await lua(GRAVA, [chaveSave(conta)], vista ?? '', s.versao, JSON.stringify(s), MESES * 30 * 86400)) === 1 ? s : null; }
 /** apaga o save e encerra a sessão em todos os aparelhos */
 export const apagarConta = (conta) => lua(FECHA, [`sessoes:${conta}`, chaveSave(conta)], nome('sessao:'));
 

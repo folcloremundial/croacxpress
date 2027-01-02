@@ -133,6 +133,7 @@ export function criarMundo(cena) {
   const pecas = [], brotos = [];
   // ── árvores: tronco + copa em blocos (seca no começo, volta a ficar verde) ──
   const arvore = (x, z, esc = 1) => {
+    if (z < DEUS.z + 1 && Math.hypot(x - DEUS.x, z - DEUS.z) < 10) x = DEUS.x + (x < DEUS.x ? -9.5 : 9.5);   // nenhuma copa atrás do Deus Sapo: a silhueta dele é contra o céu
     const y = altura(x, z) - 0.2, rg = () => regiao(x, z), giro = sorte() * 6;
     { const m = mat4(x, y + 2.1, z, giro, esc), t = (n) => peca(new THREE.CylinderGeometry(0.28, 0.47, 4.2, n, 1, true), m, R.tronco, R.tronco, rg); pecas.push(comLonge(peca(new THREE.CylinderGeometry(0.28, 0.45, 4.2, 6, 1, true), m, R.tronco, R.tronco, rg), t(4), t(3))); }
     const tr = col.adicionar({ x, z, r: 0.42 * esc + 0.04, base: y, topo: y + 4.2 * esc, tipo: 'arvore', casca: { n: 6, giro, y0: y + 2.1 - 2.1 * esc, y1: y + 2.1 + 2.1 * esc, r0: 0.45 * esc, r1: 0.28 * esc } });   // casca: o desenho do tronco, para as patas de quem sobe

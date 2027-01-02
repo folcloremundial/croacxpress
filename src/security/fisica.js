@@ -5,6 +5,7 @@
 // - relógio: o tempo do jogo contra o do aparelho.
 // Um caso isolado e pequeno nunca tranca: tudo soma e esvazia sozinho.
 import { FISICA, tempoNoAr } from '../config/fisica.js';
+import { AR, GRUDADO, LIVRE, SOLTO } from './julgamento.js';
 
 let salto = false, impulso = false;
 /** o jogo mudou o sapo de lugar (ou está carregando ele): save, troca de área, VIAJAR, PULAR PARA, volta de queda, rede, tobogã. Vale só para o passo atual */
@@ -26,9 +27,13 @@ export const TETO = Object.freeze({
 export function criarVigia({ sapo: s, pegar }) {
   const V = { max: { vh: 0, vy: 0, media: 0, sobra: 0, empurrao: 0, pulo: 0 } }, M = V.max; let a = null, sobra = 0, empurrao = 0, rapido = 0, dist = 0, tempo = 0, janelas = 0, altos = 0;
   const marca = (k, v) => { if (v > M[k]) M[k] = v; };
-  V.passo = (dt) => {
+  // os últimos segundos do caminho, para o servidor refazer a conta (julgamento.js) quando algo impossível acontecer. Nunca sai daqui sem isso
+  const trilha = []; V.caminho = () => trilha.slice(); const c2 = (v) => Math.round(v * 100) / 100;
+  /** extra: o que mais o leva agora (PLANANDO, NADANDO, LEVADO, ESCALANDO) */
+  V.passo = (dt, extra = 0) => {
     const livre = salto, solto = impulso; salto = impulso = false; if (!(dt > 0)) return;
-    const { x, y, z, vx, vy, vz } = s, ar = s.estado === 'ar', b = a; if (!Number.isFinite(x + y + z + vx + vy + vz)) { a = null; return; }
+    const { x, y, z, vx, vy, vz } = s; if (trilha.push([Date.now(), Math.round(dt * 1e4) / 1e4, c2(x), c2(y), c2(z), (s.estado === 'ar' ? AR : 0) | (livre ? LIVRE : 0) | (solto ? SOLTO : 0) | (s.grudado ? GRUDADO : 0) | extra]) > 320) trilha.shift();
+    const ar = s.estado === 'ar', b = a; if (!Number.isFinite(x + y + z + vx + vy + vz)) { a = null; return; }
     V.de = b; const vh = Math.hypot(vx, vz), v = Math.hypot(Math.min(vh, TETO.vh * 1.5), Math.min(vy, TETO.vy)), B = s.sobre, E = s.embalo, leva = Math.min(TETO.leva, Math.max(B ? Math.hypot(B.vx ?? 0, B.vz ?? 0) || 0 : 0, E ? Math.hypot(E.x, E.z) || 0 : 0));   // o tronco ou a Régia Real que carrega o sapo, nunca acima do teto
     a = { x, y, z, vy, v, ar, preso: !!s.grudado, leva };
     if (livre || !b) { dist = tempo = janelas = 0; return; }

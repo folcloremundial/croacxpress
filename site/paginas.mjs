@@ -194,6 +194,7 @@ const CONTEUDO = {
           <li><strong>Comprei e não apareceu:</strong> toque em Já comprei, na tela de pagamento, e digite o e-mail da compra. Mais em <a href="suporte.html#compras">Suporte, compras</a>.</li>
           <li><strong>Quero o dinheiro de volta:</strong> são 7 dias corridos a partir da compra, sem precisar explicar o motivo. Escreva do e-mail usado na compra.</li>
           <li><strong>O progresso sumiu:</strong> ele fica no navegador em que você jogou. Veja como <a href="suporte.html#progresso">trazer da nuvem</a>.</li>
+          <li id="revisao"><strong>O Croac me avisou ou me deu um castigo, e foi engano:</strong> escreva "Pedido de revisão" no assunto e mande o código de 8 letras e números que aparece na tela dele. Uma pessoa confere. O que foi comprado nunca é tirado.</li>
           <li><strong>Reclamação sobre dados pessoais:</strong> a <a href="privacidade.html">Política de Privacidade</a> lista os seus direitos.</li>
         </ul>
         ${ADULTO}`,

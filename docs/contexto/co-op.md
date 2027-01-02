@@ -21,6 +21,8 @@
 - Internet caiu: o convidado volta para a mesma vaga.
 - Código errado: 10 códigos diferentes do mesmo endereço e ele espera 30 minutos. O mesmo código repetido conta uma vez, e quem já estava na partida volta mesmo com a trava (`errouEste` em `api/_comum.js`).
 
+- O anfitrião confere o amigo (`src/parceria/fiscal.js`): posição, velocidade, pulo, língua e cartas. O impossível é ignorado, sem derrubar ninguém.
+
 ## Limites conhecidos
 
 - Algumas redes (empresa, escola, certas operadoras) bloqueiam ligação direta. Não há servidor intermediário, porque isso custaria dinheiro: o jogo avisa que não deu.

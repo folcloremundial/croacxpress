@@ -307,6 +307,11 @@ export function criarSom() {
   s.quebra = () => { chiado(3200, 0.18, 0.12, 1.5); tom('square', 1400, 500, 0.12, 0.05); tom('square', 2100, 900, 0.08, 0.04, 0.05); };
   s.patinho = () => { tom('square', 1300, 1700, 0.07, 0.07); tom('square', 1700, 1100, 0.12, 0.06, 0.07); };
   s.eco = () => { s.coaxar(); setTimeout(() => s.coaxar(), 420); setTimeout(() => s.coaxar(), 840); };
+  /** trovão ao longe, para a tela do Croac: cresce devagar em um segundo e fica baixo. Nunca é susto */
+  s.trovaoLonge = () => {
+    if (!ctx || mudo) return; const t = ctx.currentTime, src = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(); src.buffer = chuvisco ??= ruido(3); src.loop = true; f.type = 'lowpass'; f.frequency.value = 150;
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.16, t + 1); g.gain.linearRampToValueAtTime(0.09, t + 1.5); g.gain.linearRampToValueAtTime(0.13, t + 2); g.gain.linearRampToValueAtTime(0.0001, t + 3.6); src.connect(f); f.connect(g); g.connect(fx); src.start(t); src.stop(t + 3.7);
+  };
   s.trovao = () => { chiado(120, 1.6, 0.4, 0.5); tom('sine', 70, 40, 1.4, 0.25); };
   /** som do lugar: chuva cheia, garoa, vento (0 a 1), o riacho por perto e a água batendo na margem. abafado: dentro de casa a chuva bate no telhado */
   s.ambiente = (chuva, riacho, garoa = 0, vento = 0, margem = 0) => {

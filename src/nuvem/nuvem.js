@@ -1,6 +1,7 @@
 // O save na nuvem, do lado do aparelho. Quem decide é o servidor (api/_rotas/save-nuvem.js): aqui só se pede. A sessão mora num cookie que a página não lê.
 // O automático continua no aparelho; a nuvem só muda quando a pessoa toca em SALVAR.
 import { CAMPOS, defeito, resumoDe } from './formato.js';
+import { assinatura } from './assinatura.js';
 const LUGAR = 'croacxpress-nuvem';   // { a: código deste aparelho, e: último e-mail confirmado, v: versão da nuvem que este aparelho gravou ou trouxe }
 export function criarNuvem() {
   let R = {}; try { const o = JSON.parse(localStorage.getItem(LUGAR)); if (o && typeof o === 'object') R = o; } catch {}
@@ -16,7 +17,10 @@ export function criarNuvem() {
   N.entrar = async (email, codigo) => { await pedir('entrar', { aparelho: aparelho(), email, codigo }); if (R.e !== email) delete R.v; R.e = email; guarda(); N.entrou = true; };
   /** a nuvem tem um save que não saiu deste aparelho nem veio para ele? */
   N.estranha = () => !!N.nuvem && N.nuvem.versao !== R.v;
-  N.salvar = async (salvo) => { const dados = Object.fromEntries(Object.entries(salvo).filter(([k]) => Object.hasOwn(CAMPOS, k))); await pedir('salvar', { email: N.email(), vista: N.nuvem?.versao ?? null, dados }); R.v = N.nuvem.versao; guarda(); };
+  N.salvar = async (salvo, { passe, recibos } = {}) => { const dados = Object.fromEntries(Object.entries(salvo).filter(([k]) => Object.hasOwn(CAMPOS, k))); const d = await pedir('salvar', { aparelho: aparelho(), email: N.email(), vista: N.nuvem?.versao ?? null, de: R.v, dados, passe, recibos, app: await assinatura() }); R.v = N.nuvem.versao; guarda(); return d; };
+  // o anti-trapaça (src/security/trato.js)
+  N.trato = async () => (await pedir('trato', { aparelho: aparelho(), app: await assinatura() })).trato; N.viu = () => pedir('viu', { email: N.email() });
+  N.flagra = async (tipo, prova) => !!(await pedir('flagra', { aparelho: aparelho(), email: N.email(), tipo, prova, app: await assinatura() })).confirmado;
   /** traz o save e confere de novo aqui antes de deixar trocar o do aparelho */
   N.carregar = async () => { const { dados } = await pedir('carregar', { email: N.email() }); if (defeito(dados)) throw new Error('save_invalido'); return dados; };
   N.trouxe = () => { R.v = N.nuvem.versao; guarda(); };

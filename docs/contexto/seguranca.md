@@ -8,6 +8,9 @@ Ler antes de mexer em limite, trava, cabeçalho, registro de erros, cópia dos s
 | Limite por endereço (`freio`), trava de palpite errado (`barrado`, `errou`), pedido que não se repete (`chaveDoPedido`) | `api/_comum.js` |
 | Código por e-mail: 10 minutos, 5 tentativas por código | `api/_nuvem.js`, `usarCodigo` |
 | Endereços-armadilha (`/wp-admin`, `/.env`...) | `vercel.json` (`rewrites`) e `api/armadilha.js` |
+| Anti-trapaça: as contas (funções puras, servem ao jogo e ao servidor) | `src/security/julgamento.js` |
+| Anti-trapaça: degraus, castigo, 90 dias, perdão | `api/_trapaca.js`, `api/_selo.js` (build oficial), `/api/painel?ver=trapacas` |
+| Anti-trapaça no aparelho | `src/security/antiCheat.js`, `fisica.js`, `trato.js`; aviso em `telaCroac.js` e `deusSapo.js`; nuvem e quepe em `js/castigo.js` e `js/chapeus.js` |
 | Erros do jogo | `js/avisos.js` → `api/_rotas/erro.js` → `/api/painel`, `errosDoJogo` |
 | Compra guardada e conferida de novo | `src/passe/passe.js`, `src/loja/recibos.js` |
 | Cópia diária dos saves | `.github/workflows/copia-saves.yml`, `tools/sapo/copia-saves.mjs` |
@@ -19,6 +22,14 @@ Ler antes de mexer em limite, trava, cabeçalho, registro de erros, cópia dos s
 - Não bloquear país nem VPN.
 - Aviso da Stripe e do Mercado Pago: só marca como tratado depois de registrar. Se falhar no meio, a loja manda de novo.
 - Mudou a CSP? `ci-seguranca.mjs` compara com o main.
+
+## Anti-trapaça
+- Na dúvida, não é trapaça. Só o servidor anota, e só o que é impossível com muita sobra. Lag, celular lento e internet caindo nunca contam.
+- 1ª e 2ª vez: aviso do Croac e confisco só do que foi trapaceado. 3ª: castigo na conta, que só sai pelo painel e com a volta ao jogo oficial.
+- Jogo que não é o oficial é agravante, nunca prova sozinha. Capítulo pago só conta com duas provas: jogo modificado e nenhuma compra.
+- Nunca tirar o que foi comprado com dinheiro. Nenhuma palavra que humilhe, nenhum aviso para os outros.
+- O relógio do save pode ser o do amigo (co-op): relógio que voltou não é prova. Vale o teto mais generoso.
+- Cada anotação guarda só tipo, data e se o jogo era o oficial, e some em 90 dias.
 
 ## Limites
 | Onde | Por endereço | Por e-mail |
@@ -39,4 +50,5 @@ tem 500 mil comandos por mês: esse é o teto do jogo, não a velocidade.
 4. O que já existe no banco não é trocado, a não ser com `--por-cima`.
 
 ## Testes
-`testar-protecao.mjs` (servidor, cópia e carga), `testar-volta-pagamento.mjs`, `ci-seguranca.mjs`, `testar-pagamentos.mjs`.
+`testar-protecao.mjs` (servidor, cópia e carga), `testar-volta-pagamento.mjs`, `ci-seguranca.mjs`, `testar-pagamentos.mjs`, `testar-antitrapaca.mjs` (servidor) e
+`testar-antitrapaca-jogo.mjs` (robô no navegador; partes `degraus`, `nuvem`, `lento`, uma por vez).

@@ -13,10 +13,10 @@ const selo = (v) => { f64[0] = typeof v === 'number' ? v : -1.5; let h = Math.im
 
 /** o número vira par (valor, selo). cabe(novo, velho): o que uma gravação de verdade pode fazer */
 function proteger(o, campo, falha, cabe) {
-  let v = o[campo], s = selo(v);
+  let v = o[campo], s = selo(v), bom = v ^ sal;   // bom: o último valor honesto, para a conta que vai ao servidor
   Object.defineProperty(o, campo, { enumerable: true, configurable: false,
-    get() { if (selo(v) !== s) falha(); return v; },
-    set(n) { if (selo(v) !== s || (cabe && !cabe(n, v ?? 0))) falha(); v = n; s = selo(n); } });
+    get() { if (selo(v) !== s) falha(v, (bom ^ sal) | 0); return v; },
+    set(n) { if (selo(v) !== s) falha(v, (bom ^ sal) | 0); else if (cabe && !cabe(n, v ?? 0)) falha(n, v ?? 0); v = n; s = selo(n); bom = n ^ sal; } });
 }
 
 let roupas = null;
@@ -38,12 +38,12 @@ function avisarCriador(tipo) {
   try { fetch(ALERTA_WEBHOOK, { method: 'POST', keepalive: true, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ content: texto, tipo, dominio: location.hostname, quando: new Date().toISOString() }) }).catch(() => {}); } catch {}
 }
 
-/** K: { est, sapo, conferirSave, aoTravar(tipo) }. Chamar depois de carregar o save */
+/** K: { est, sapo, conferirSave, aoTravar(tipo, prova) }. Chamar depois de carregar o save */
 export function criarGuarda(K) {
   const { est, sapo } = K, Q = { travado: null }; let relogio = 0;
   sal = crypto.getRandomValues(new Uint32Array(1))[0];
-  Q.travar = (tipo) => { if (Q.travado) return; Q.travado = tipo; clearInterval(relogio); avisarCriador(tipo); K.aoTravar(tipo); };
-  const cai = (t) => () => Q.travar(t), ganho = (n, v) => n - v <= Math.max(1000, est.malandro?.levou ?? 0);   // o Pindaíba devolve de uma vez tudo que levou
+  Q.travar = (tipo, prova = null) => { if (Q.travado) return; Q.travado = tipo; clearInterval(relogio); avisarCriador(tipo); K.aoTravar(tipo, prova); };
+  const cai = (t) => (para, de) => Q.travar(t, t === 'moedas' ? { de, para, devolve: est.malandro?.levou ?? 0 } : null), ganho = (n, v) => n - v <= Math.max(1000, est.malandro?.levou ?? 0);   // o Pindaíba devolve de uma vez tudo que levou
   proteger(est, 'moedas', cai('moedas'), ganho); proteger(est, 'moedasP', cai('moedas'), ganho);
   for (const c of ['stamina', 'folegoMax', 'carga', 'megaFator', 'nivelPulo']) proteger(sapo, c, cai('folego'), c === 'carga' ? (n) => n === null || n <= 1.001 : null);
   selarRoupas(est);

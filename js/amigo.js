@@ -5,7 +5,8 @@ import { carregarSapo } from './sapo.js';
 import { semEstilo } from './graficos.js';
 import { materialMundo, uniformes } from './material.js';
 import { FANTASIAS, acessorios, chapeuVitoria, gorroCururu, capaceteObra } from './fantasias.js';
-import { capaceteCorrida, gorroNuvem, boneCarteiro, oculosMergulho } from './chapeus.js';
+import { capaceteCorrida, gorroNuvem, boneCarteiro, oculosMergulho, quepeTorto } from './chapeus.js';
+import { criarNuvemDoCastigo } from './castigo.js';
 import { montarSkins } from './skins.js';
 import { criarReceitas } from './receitas.js';
 import { criarFolha, TEM_FOLHA } from './folha.js';
@@ -28,7 +29,7 @@ export async function criarAmigo(K) {
   for (const o of [sapo.corpo, sombra, fita]) o.visible = false; fita.visible = false; folha.folha.visible = false; folha.folha.position.copy(FOLHA); sapo.corpo.add(folha.folha);
 
   /** os guarda-roupas só são montados quando ele veste a primeira fantasia ou chapéu diferente */
-  function roupas() { return E ??= noLugarDele(() => { const e = { enfeites: acessorios(sapo), novas: montarSkins(sapo), receitas: criarReceitas(sapo), chapeus: [chapeuVitoria(sapo), gorroCururu(sapo), capaceteObra(sapo), capaceteCorrida(sapo), gorroNuvem(sapo), boneCarteiro(sapo), oculosMergulho(sapo), ...(K.chapeus?.(sapo) ?? [])] }; for (const o of Object.values(e.enfeites)) o.visible = false; for (const k in e.novas) for (const g of e.novas[k].partes) g.visible = false; return e; }); }
+  function roupas() { return E ??= noLugarDele(() => { const e = { enfeites: acessorios(sapo), novas: montarSkins(sapo), receitas: criarReceitas(sapo), chapeus: [chapeuVitoria(sapo), gorroCururu(sapo), capaceteObra(sapo), capaceteCorrida(sapo), gorroNuvem(sapo), boneCarteiro(sapo), oculosMergulho(sapo), quepeTorto(sapo), ...(K.chapeus?.(sapo) ?? [])] }; for (const o of Object.values(e.enfeites)) o.visible = false; for (const k in e.novas) for (const g of e.novas[k].partes) g.visible = false; return e; }); }
   function vestir(f, c) {
     f = FANTASIAS[f] ? f : null; c = typeof c === 'string' ? c : null; if (f !== vestida) { const tem = !!f || !!E; vestida = f; sapo.alca(!f); chapeuV = undefined; if (tem) { const e = roupas(); noLugarDele(() => { uniformes.fantasia.value = FANTASIAS[f]?.tinta ?? 0; for (const [k, o] of Object.entries(e.enfeites)) o.visible = k === f; for (const k in e.novas) for (const g of e.novas[k].partes) g.visible = k === f; e.receitas.pintar(e.receitas.tem(f) ? f : null); e.receitas.enfeitar(f); }); sapo.corpo.traverse(daCor); } }
     if (c !== chapeuV) { chapeuV = c; if (c && c !== 'quepe' && c !== 'flor' && c !== 'coroa') roupas(); noLugarDele(() => sapo.vestir(f ? null : c)); }
@@ -36,7 +37,7 @@ export async function criarAmigo(K) {
   function mudarDeCena(c) { if (cena === c) return; cena = c; for (const o of [sapo.corpo, sombra, fita]) c.add(o); if (sapo.pernas) c.add(sapo.pernas); }
   A.irPara = (c) => { if (cena) mudarDeCena(c); };
   A.objetos = () => [sapo.corpo, sombra, fita, ...(sapo.pernas ? [sapo.pernas] : [])];
-  const mostrar = (v) => { A.visivel = v; sapo.corpo.visible = sombra.visible = v; if (sapo.pernas) sapo.pernas.visible = v; if (!v) { fita.visible = false; lingua = null; } };
+  let nuvem = null; const mostrar = (v) => { if (!v) nuvem?.some(); A.visivel = v; sapo.corpo.visible = sombra.visible = v; if (sapo.pernas) sapo.pernas.visible = v; if (!v) { fita.visible = false; lingua = null; } };
   A.sumir = () => { amostras = []; mostrar(false); };
   /** uma notícia do outro aparelho */
   A.chegou = (d) => { const u = amostras.at(-1); if (u && (u.z !== d.z || u.d !== d.d || Math.hypot(u.x - d.x, u.y - d.y, u.z3 - d.z3) > LONGE)) { amostras = []; A.saltou = true; } amostras.push(d); if (amostras.length > 12) amostras.shift(); };
@@ -67,6 +68,7 @@ export async function criarAmigo(K) {
     const u = amostras.at(-1); if (!u || !aqui) { if (A.visivel) mostrar(false); return; } t += dt; mudarDeCena(K.cenaAtual()); if (!A.visivel) { mostrar(true); A.saltou = true; }
     vestir(u.s.f, u.s.c); posar(dt); noLugarDele(() => sapo.seguir(dt, K.mundo())); sapo.eventos.length = 0; aLingua(dt); const s = sapo, m = s.marcha; A.x = m.x; A.y = s.y; A.z = m.z;
     if (E) noLugarDele(() => { const ar = s.estado === 'ar' && !s.nadando, n = E.receitas.tem(vestida) ? E.receitas.novas[vestida] : E.novas[vestida]; E.receitas.passoExtra(dt, ar); n?.passo(dt, ar); for (const c of E.chapeus) c.passo(dt, s, t); });
+    if (u.s.n === 1 && desenha) (nuvem ??= criarNuvemDoCastigo(K.emitir ?? (() => {}))).passo(dt, s, cena, false); else if (nuvem?.visivel) nuvem.some();
     sombra.position.set(A.x, s.chaoY + 0.03, A.z); sombra.scale.setScalar(THREE.MathUtils.clamp(1 - (s.y - s.chaoY) * 0.12, 0.35, 1)); sombra.visible = desenha && !s.nadando && s.estado !== 'escala'; s.corpo.visible = desenha; if (s.pernas) s.pernas.visible = desenha; if (!desenha) fita.visible = false;
   };
   A.triangulos = () => { let n = 0; for (const r of A.objetos()) r.traverseVisible((o) => { if (o.isMesh) n += (o.geometry.index?.count ?? o.geometry.attributes.position.count) / 3; }); return Math.round(n); };
