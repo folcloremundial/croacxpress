@@ -131,7 +131,8 @@ export async function carregarSapo(cena, url, manchas) {
       o.geometry = g; o.bind(new THREE.Skeleton([osBone], [new THREE.Matrix4()]), new THREE.Matrix4()); }
   }
   s.osso = (nome) => { let h = null; raiz.traverse((b) => { if (b.isBone && b.name === nome) h = b; }); return h; };
-  s.partes = partes; s.gesto = null;   // gesto: jeito próprio de pular e de ficar parado das skins míticas (só desenho, chamado em animar)
+  s.partes = partes; s.encena = null; s.gesto = null;   // encena: as ferramentas que gravam o sapo para o site mexem nos ossos aqui, depois da pose pronta; devolve as patas soltas do chão
+    // gesto: jeito próprio de pular e de ficar parado das skins míticas (só desenho, chamado em animar)
   s.baseCabeca = () => {
     corpo.updateMatrixWorld(true); const cx = new THREE.Box3(), v = new THREE.Vector3(), inv = corpo.matrixWorld.clone().invert();
     for (const m of partes.Quepe ?? []) { m.skeleton?.update(); const n = m.geometry.attributes.position.count; for (let i = 0; i < n; i++) cx.expandByPoint(m.getVertexPosition(i, v).applyMatrix4(m.matrixWorld).applyMatrix4(inv)); }
@@ -1425,7 +1426,7 @@ export async function carregarSapo(cena, url, manchas) {
     // dedos: soltos no ar (depois que o pé larga o chão) e na água, apoiados no resto. Só desenho, nenhum osso muda
     { const solto = s.nadando || (s.estado === 'ar' && !MA.on && (s.soltouPe || !s.lancado)) && !s.grudado ? 1 : 0; s.peLivre = relax.w > 0.05 ? 1 : dt > 0 && s.peLivre != null ? THREE.MathUtils.damp(s.peLivre, solto, solto ? 16 : 45, dt) : solto; }
     pernas?.segurar(s.plana && pl.w > 0.6 ? _cabo : null); s.plana = null; s.pendura = null;   // vale por um quadro: quem guia (serra-gancho.js) avisa de novo
-    pernas?.atualizar(corpo, s.peLivre, true, mundoAtual?.col?.sobPata && !s.nadando && s.estado !== 'escala' && s.estado !== 'banho' && !s.grudado ? pisoEm : null, MA.on ? MA.solta : null, s.grudado || s.noTronco);
+    pernas?.atualizar(corpo, s.peLivre, true, mundoAtual?.col?.sobPata && !s.nadando && s.estado !== 'escala' && s.estado !== 'banho' && !s.grudado ? pisoEm : null, s.encena?.() ?? (MA.on ? MA.solta : null), s.grudado || s.noTronco);
   }
   /** outro sistema manda no sapo (banho): põe na posição e só anima. chao = altura que a câmera segue */
   s.posar = (dt, x, y, z, estado = 'chao', chao = null) => { autorizarTeleporte(); s.x = x; s.y = s.sy = y; s.z = z; s.chaoY = chao ?? (estado === 'ar' ? s.chaoY : y); s.yTopo = y; s.vx = s.vz = 0; s.estado = estado; s.perigo = false; s.sobre = null; animar(dt); };
