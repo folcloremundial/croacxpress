@@ -44,6 +44,9 @@
     ouve(b, 'click', async () => { let t = 'Copiado!'; try { await navigator.clipboard.writeText(b.dataset.copia); } catch { t = 'Não deu para copiar'; } b.style.minWidth = `${b.offsetWidth}px`; b.textContent = aviso.textContent = t; setTimeout(() => { b.textContent = antes; aviso.textContent = ''; }, 1800); }); }
 
   if (calmo.matches) return;
+  /** toca uma fila de quadros: pinta(k) a cada quadro novo, n quadros em ms */
+  const toca = (n, ms, pinta, fim) => { let t0 = 0, k = -1; pede((t) => { t0 ||= t; const q = Math.floor((t - t0) / ms * n); if (q >= n) { fim?.(); return false; } if (q > k) pinta(k = q); return true; }); };
+  const traz = async (n) => { const i = new Image(); i.src = figura(n); await i.decode(); return i; };
   // a troca de página: indo para o jogo (que não tem a transição) ela é dispensada; cancelada no meio, a página só troca, sem reclamar
   const quieta = (e, pula) => { const v = e.viewTransition; if (!v) return; for (const p of [v.ready, v.finished, v.updateCallbackDone]) p?.catch(() => {}); if (pula) v.skipTransition(); };
   ouve(window, 'pageswap', (e) => quieta(e, !/\.html$/.test(new URL(e.activation?.entry?.url ?? location).pathname))); ouve(window, 'pagereveal', (e) => quieta(e));
@@ -52,9 +55,17 @@
   // ── a abertura em camadas: a imagem pronta aparece primeiro; quando as camadas chegam, tomam o lugar dela sem nada sair do lugar ──
   const cena = D.querySelector('.cena');
   if (cena) {
-    const FUNDO = { ceu: 1, morros: 6, cartas: 10, sapo: 13, frente: 19 }; let camadas = [], x = 0, y = 0, ax = 0, ay = 0, dedo = null;
+    const FUNDO = { ceu: 1, morros: 6, cartas: 10, sapo: 13, frente: 19 }; let camadas = [], tela, fila = {}, ocupado, x = 0, y = 0, ax = 0, ay = 0, dedo = null;
     const monta = async () => { const n = largo.matches ? 'largo' : 'celular', l = Object.keys(FUNDO).map((c) => { const i = new Image(); i.src = figura(`abre-${n}-${c}`); i.alt = ''; i.className = `camada c-${c}`; return i; });
-      try { await Promise.all(l.map((i) => i.decode())); } catch { return; } camadas.forEach((i) => i.remove()); camadas = l; cena.append(...l); if (!cena.querySelector('.lumes')) novo('div', 'lumes', cena).innerHTML = '<i></i>'.repeat(7); cena.classList.add('montada'); pede(anda); };
+      try { await Promise.all(l.map((i) => i.decode())); } catch { return; } camadas.forEach((i) => i.remove());
+      // a camada do sapo vira uma telinha: os gestos trocam só o pedaço dela que se mexe (JANELA), no mesmo lugar
+      const s = l[3]; tela = D.createElement('canvas'); tela.className = s.className; tela.width = s.naturalWidth; tela.height = s.naturalHeight; tela.getContext('2d').drawImage(s, 0, 0); l[3] = tela; fila = {}; ocupado = false;
+      camadas = l; cena.append(...l); Promise.all(['quepe', 'coaxo'].map(async (g) => { fila[g] = await traz(`abre-${n}-${g}`); })).then(() => setTimeout(gesto, 500, 'quepe'), () => {}); if (!cena.querySelector('.lumes')) novo('div', 'lumes', cena).innerHTML = '<i></i>'.repeat(7); cena.classList.add('montada'); pede(anda); };
+    const JANELA = { 200: [59, 71, 80, 70], 580: [87, 131, 151, 133] };   // quem dá estes números é tools/sapo/gravar-abertura-site.mjs
+    const gesto = (g) => { const f = fila[g], c = tela, [x, y, w, h] = JANELA[c.width], q = c.getContext('2d'), n = f && f.naturalWidth / w; if (!f || ocupado) return; ocupado = true;
+      const pinta = (k) => { q.clearRect(x, y, w, h); q.drawImage(f, k * w, 0, w, h, x, y, w, h); }; toca(n, g === 'quepe' ? 1500 : 850, pinta, () => { pinta(0); ocupado = false; }); };
+    const coaxa = (e) => { if (!tela) return; const r = tela.getBoundingClientRect(), [x, y, w, h] = JANELA[tela.width], a = (e.clientX - r.left) / r.width * tela.width - x, b = (e.clientY - r.top) / r.height * tela.height - y; if (a > 0 && a < w && b > 0 && b < h) { if (!dentro) gesto('coaxo'); dentro = e.pointerType === 'mouse'; } else dentro = false; }; let dentro = false;
+    ouve(cena, 'pointermove', (e) => e.pointerType === 'mouse' && coaxa(e)); ouve(cena, 'pointerdown', (e) => { dentro = false; coaxa(e); });
     const anda = () => { x += (ax - x) * 0.09; y += (ay - y) * 0.16; const p = devicePixelRatio || 1, fim = Math.abs(ax - x) + Math.abs(ay - y) < 0.004; if (fim) { x = ax; y = ay; }
       for (const i of camadas) { const f = FUNDO[i.className.slice(9)]; i.style.transform = `translate3d(${Math.round(-x * f * p) / p}px,${Math.round(y * (19 - f) * p) / p}px,0)`; } return !fim; };
     ouve(window, 'scroll', () => { const r = cena.getBoundingClientRect(); if (r.bottom > 0) { ay = entre(0, 1, (70 - r.top) / r.height); pede(anda); } });
@@ -67,13 +78,20 @@
   // ── a barra de leitura no alto, com o sapinho pulando em cima ──
   const topo = D.querySelector('.topo');
   if (topo) {
-    const t = novo('span', 'trilho', topo), barra = novo('i', '', t), sapo = novo('b', '', t); t.setAttribute('aria-hidden', 'true'); let alvo = 0, px = 0, lado = 1, L = 0, A = 1;
-    const mede = () => { L = innerWidth - 32; A = H.scrollHeight - innerHeight; t.hidden = A < 200; rola(); };
+    const t = novo('span', 'trilho', topo), barra = novo('i', '', t), sapo = novo('b', '', t); t.setAttribute('aria-hidden', 'true'); let alvo = 0, bx = 0, px = 0, de = 0, ate = 0, t0 = 0, L = 0, A = 1;
+    const mede = () => { L = innerWidth - 42; A = H.scrollHeight - innerHeight; t.hidden = A < 200; rola(); };
     const rola = () => { alvo = entre(0, 1, scrollY / A) * L; pede(corre); };
-    const corre = () => { const d = alvo - px; if (Math.abs(d) > 0.5) lado = d > 0 ? 1 : -1; px += entre(-9, 9, d * 0.2); const fim = Math.abs(alvo - px) < 0.4; if (fim) px = alvo;
-      barra.style.transform = `scaleX(${px / L})`; sapo.style.transform = `translate3d(${Math.round(px)}px,${fim ? 0 : -Math.round(Math.abs(Math.sin(px / 9)) * 6)}px,0) scaleX(${lado})`; return !fim; };
+    // a barra acompanha a leitura; o sapinho espera juntar um trecho e dá um pulo até lá (se você rolou muito de uma vez, o pulo é maior)
+    const corre = (q) => { const d = alvo - px, falta = alvo - bx; bx = Math.abs(falta) < 0.4 ? alvo : bx + falta * 0.2; barra.style.transform = `scaleX(${bx / L})`;
+      if (!t0 && Math.abs(d) >= (alvo < 1 || alvo > L - 1 ? 1 : Math.max(26, L / 14))) { t0 = q; de = px; ate = alvo; sapo.style.scale = d < 0 ? '-1 1' : ''; }
+      if (t0) { const u = entre(0, 1, (q - t0) / 420), v = entre(0, 1, (u - 0.2) / 0.62); px = de + (ate - de) * v; if (u === 1) { t0 = 0; px = ate; } sapo.style.backgroundPositionX = `${-42 * (u === 1 ? 0 : Math.floor(u * 14))}px`; sapo.style.transform = `translate3d(${Math.round(px)}px,${-Math.round(Math.sin(Math.PI * v) * entre(8, 16, Math.abs(ate - de) / 6))}px,0)`; if (u === 1) pede(corre); return true; }
+      return bx !== alvo; };
     ouve(window, 'scroll', rola); new ResizeObserver(mede).observe(D.body);
   }
+
+  // ── o sapo do rodapé acena com a carta; com o mouse em cima (ou um toque), coaxa. E o da cortina já fica guardado para a próxima página ──
+  const pe = D.querySelector('.rodape'); if (pe) { const s = novo('span', 'acena', pe); s.setAttribute('aria-hidden', 'true'); const c = () => s.classList.add('coaxa'); ouve(s, 'pointerenter', c); ouve(s, 'pointerdown', c); ouve(s, 'animationend', () => s.classList.remove('coaxa')); }
+  for (const n of ['sapo-cortina', 'sapo-coaxo']) traz(n).catch(() => {});
 
   // ── o que entra na tela: o bloco se abre em xadrez e os cartões chegam em fila, uma vez só. Primeiro se esconde fora da tela, depois aparece ──
   if (window.IntersectionObserver) {

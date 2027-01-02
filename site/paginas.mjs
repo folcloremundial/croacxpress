@@ -35,6 +35,7 @@ export function topo(atual, portal = false) {
       <details class="gaveta"><summary class="botao botao-menu" aria-label="Menu">${icone('menu', 'fechado')}${icone('fechar', 'aberto')}</summary><nav class="menu" aria-label="Páginas do site">${lista}</nav></details>
     </div>
   </header>
+  <i class="salto" aria-hidden="true"></i>
   <nav class="menu lateral" aria-label="Páginas do site">${lista}</nav>`;
 }
 

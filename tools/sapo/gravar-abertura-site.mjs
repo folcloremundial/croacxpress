@@ -1,12 +1,13 @@
 // Grava a imagem de abertura do site (site/img/abre-*.webp) em camadas, com os modelos, as luzes e o Vale do próprio jogo. Nada é desenhado à mão.
 //   node tools/sapo/gravar-abertura-site.mjs [pasta do jogo] [pasta de saída] [celular,largo]
 // Camadas: ceu (céu e lua), morros (o Vale do outro lado da lagoa), cartas (no vento), sapo (na vitória-régia) e frente (taboas). abre-<tamanho>.webp é a cena achatada.
-// Junto saem as beiradas das seções (beira-grama, beira-taboas, beira-agua: emendam de lado) e o sapinho da barra do topo.
+// Junto saem as beiradas das seções (beira-grama, beira-taboas, beira-agua: emendam de lado).
 // Cada ponto do desenho vale 2 pixels na tela: quem amplia é o site, com image-rendering: pixelated.
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { abrir } from './bancada.mjs';
+import { QUADROS, gestos } from './gestos-sapo.mjs';
 const [raiz = '.', saida = 'site/img', quais = 'celular,largo'] = process.argv.slice(2);
 mkdirSync(saida, { recursive: true });
 const CENAS = {   // w, h: pontos do desenho. fov: abertura do sapo. sx, sy: onde o sapo fica (-1 a 1). lua: onde a lua fica. giro: para onde a câmera do Vale olha
@@ -14,7 +15,7 @@ const CENAS = {   // w, h: pontos do desenho. fov: abertura do sapo. sx, sy: ond
   largo: { w: 580, h: 290, d: 3.0, sx: -0.5, sy: -0.26, lua: [-0.36, 0.3], ceuFov: 27, giro: 4.47, valeFov: 31, sobe: 1.6, cartas: [[-0.86, 0.62, 1, 1], [0.1, 0.66, 0.9, 2], [0.3, 0.12, 0.7, 3], [0.36, 0.8, 0.6, 4], [0.72, 0.5, 0.7, 5], [-0.62, 0.84, 0.55, 6]], taboas: [[-1.0, 1.25, 0], [-0.93, 0.9, 1], [-0.85, 0.6, 2], [0.86, 0.75, 2], [0.94, 1.05, 0], [1.02, 1.3, 1]] },
 };
 const { p, erros, fechar } = await abrir(raiz, { virtual: true, desenhar: false, dpr: 1, tela: { width: 600, height: 300 }, salvo: { fase: 'fim', final: true, vidaVale: [1, 1, 1, 1], tutFeito: 2, fome: 95, vida: 3, c2: { fase: 'fim' }, ceu: { h: 22, d: 2, c: 'limpo', r: 300 } }, opcoes: { grafico: 3, graficoAuto: false } });
-const fotos = await p.evaluate(async (CENAS) => {
+const fotos = await p.evaluate(async ([CENAS, src, QUADROS]) => {
   const I = (f) => import(`./js/${f}.js`), J = __jogo, M = __motor, R = M.renderer, s = J.sapo, THREE = await import('three'), { materialMundo, uniformes, R: COR } = await I('material'), { peca, juntar, mat4 } = await I('geo'), { taboaParada } = await I('taboas'), { touceira } = await I('natureza'), { malhaVitoria, TOPO_V } = await I('vitoria'), { criarCeuNoite, uCeu } = await I('ceu-noite');
   J.irParaJogo?.(); __quadros(60); J.est.vidaAlvo = [1, 1, 1, 1, 0]; s.colocar(-6, 52); s.vestir('quepe'); for (let i = 0; i < 200; i++) { __quadros(1); J.est.falas.length = 0; J.est.aviso = null; }
   const noite = uniformes.grade.value.clone(), deDia = (f) => { uniformes.grade.value.set(0, 0, 0, 0); const u = f(); uniformes.grade.value.copy(noite); return u; };   // o sapo e as cartas ficam com a cor cheia, para saltar do escuro
@@ -24,6 +25,9 @@ const fotos = await p.evaluate(async (CENAS) => {
     for (let y = 0; y < H; y++) for (let x = 0; x < W * 4; x++) im.data[(H - 1 - y) * W * 4 + x] = (x & 3) === 3 ? (px[y * W * 4 + x] > 127 ? 255 : 0) : px[y * W * 4 + x]; g.putImageData(im, 0, 0); return c.toDataURL('image/png'); };
   const envelope = juntar([peca(B(0.3, 0.2, 0.012), mat4(), COR.nuvemViva), ...[-1, 1].map((q) => peca(B(0.186, 0.016, 0.016), mat4(q * 0.072, 0.04, 0, 0, 1, 1, 1, 0, q * 0.62), COR.pedra)), peca(new THREE.CylinderGeometry(0.03, 0.03, 0.02, 8), mat4(0, 0, 0, 0, 1, 1, 1, PI / 2), COR.caixa)]);
   const pe = new THREE.Vector3().setFromMatrixPosition(s.corpo.matrixWorld), pai = s.corpo.parent, pernas = pai.getObjectByName('pernasSapo');
+  // na abertura o sapo fica como no menu: sem o contorno e sem o tom aceso que ele ganha na grama (contorno.js)
+  const { RAMPAS_SAPO } = await I('material'); for (const g of [s.corpo, pernas]) g.traverse((m) => { if (!m.isMesh) return; m.onAfterRender = () => {}; const c = RAMPAS_SAPO[m.material.name]; if (c && m.material.uniforms?.claro) m.material.uniforms.claro.value = c[2]; });
+  const G = (0, eval)(`(${src})`)(THREE, s, uniformes, null);
   for (const [nome, k] of Object.entries(CENAS)) {
     const cam = new THREE.PerspectiveCamera(k.ceuFov, k.w / k.h, 0.1, 400);
     // céu: a abóbada da noite estrelada do jogo, com a lua no lugar pedido
@@ -35,7 +39,7 @@ const fotos = await p.evaluate(async (CENAS) => {
     const r = s.rumo - 0.72, alvo = [pe.x, pe.y + 0.3, pe.z], mira = (c) => { c.fov = 24; c.near = 0.1; c.aspect = k.w / k.h; c.updateProjectionMatrix(); c.position.set(alvo[0] + sin(r) * k.d, pe.y + 0.42, alvo[2] + cos(r) * k.d); c.lookAt(...alvo); c.setViewOffset(k.w, k.h, -k.sx * k.w / 2, k.sy * k.h / 2, k.w, k.h); };
     { const cena = new THREE.Scene(); cena.add(s.corpo, pernas);
       for (const [x, y, z, a, e] of [[0.07, 0.345, -0.26, 0.2, 0.42], [-0.04, 0.365, -0.29, -0.16, 0.44], [0.05, 0.385, -0.35, 0.42, 0.42]]) { const m = new THREE.Mesh(envelope, mat); m.position.set(pe.x + x * cos(s.rumo) + z * sin(s.rumo), pe.y + y, pe.z - x * sin(s.rumo) + z * cos(s.rumo)); m.rotation.set(-0.35, s.rumo - 0.5, a, 'YXZ'); m.scale.setScalar(e); cena.add(m); }   // a bolsa cheia
-      for (const [x, z, raio, flor, tipo, g] of [[0, 0, 0.78, 0, 0, 2.4 + r], [0.72, 0.52, 0.3, 1, 1, 4.6 + r], [-0.86, 0.3, 0.26, 0, 2, 1]]) { const m = malhaVitoria(raio, flor, tipo), a = r; m.position.set(pe.x + x * cos(a) + z * sin(a), pe.y - TOPO_V, pe.z - x * sin(a) + z * cos(a)); m.rotation.y = g; cena.add(m); } mira(cam); const sol = uniformes.luz.value.clone(); uniformes.luz.value.set(sin(r - 0.9), 1.1, cos(r - 0.9)).normalize(); uniformes.corteAgua.value = -9999; fora[`${nome}-sapo`] = deDia(() => foto(cena, cam, k.w, k.h)); uniformes.luz.value.copy(sol); pai.add(s.corpo, pernas); cam.clearViewOffset(); }
+      for (const [x, z, raio, flor, tipo, g] of [[0, 0, 0.78, 0, 0, 2.4 + r], [0.72, 0.52, 0.3, 1, 1, 4.6 + r], [-0.86, 0.3, 0.26, 0, 2, 1]]) { const m = malhaVitoria(raio, flor, tipo), a = r; m.position.set(pe.x + x * cos(a) + z * sin(a), pe.y - TOPO_V, pe.z - x * sin(a) + z * cos(a)); m.rotation.y = g; cena.add(m); } mira(cam); const sol = uniformes.luz.value.clone(); uniformes.luz.value.set(sin(r - 0.9), 1.1, cos(r - 0.9)).normalize(); uniformes.corteAgua.value = -9999; fora[`${nome}-sapo`] = deDia(() => foto(cena, cam, k.w, k.h)); for (const t of ['quepe', 'coaxo']) for (let i = 1; i < QUADROS[t]; i++) { G.quadro(t, i, QUADROS[t], 'R'); fora[`${nome}-${t}-${i}`] = deDia(() => foto(cena, cam, k.w, k.h)); } G.posa(null); uniformes.luz.value.copy(sol); pai.add(s.corpo, pernas); cam.clearViewOffset(); }
     // cartas soltas no vento e as taboas da frente: câmera reta
     const reta = new THREE.OrthographicCamera(-k.w / k.h, k.w / k.h, 1, -1, 0.1, 50), X = 15, Z = 60, Y = 3; reta.position.set(X, Y, Z + 10); reta.lookAt(X, Y, Z);
     { const cena = new THREE.Scene(); for (const [x, y, e, f] of k.cartas) { const m = new THREE.Mesh(envelope, mat); m.position.set(X + x * k.w / k.h, Y + y, Z); m.rotation.set(-0.5 + 0.35 * cos(f * 2), 0.5 * sin(f * 3), 0.5 * sin(f * 1.7), 'YXZ'); m.scale.setScalar(e * 0.62); cena.add(m); } fora[`${nome}-cartas`] = deDia(() => foto(cena, reta, k.w, k.h)); }
@@ -46,15 +50,14 @@ const fotos = await p.evaluate(async (CENAS) => {
   const capim = [0, 1, 2].map((q) => touceira([[0.6 + q, 0.04, 1.15, 0.06, 0.5], [2.7 + q, 0.05, 0.9, 0.06, 0.7], [4.4 + q, 0.05, 1.05, 0.055, 0.6], [5.6 + q, 0.05, 0.7, 0.055, 0.9]], [COR.capimPe, COR.capimPe], [COR.capimPonta, COR.capimVivo], [COR.capimMeio, COR.capimMeio]));
   fora['beira-grama'] = deDia(() => faixa(18, (poe) => { for (let i = 0; i < 26; i++) poe(capim[i % 3], (i + 0.5) / 26, (i % 2) * -0.5, 0.5 + 0.32 * abs(sin(i * 2.4)), i * 1.7); }));
   fora['beira-taboas'] = deDia(() => faixa(44, (poe) => { for (let i = 0; i < 11; i++) { const l = [], h = 0.45 + 0.42 * abs(sin(i * 2.1 + 0.6)); taboaParada((g, m, a, b = a) => l.push(peca(g, m, a, b)), mat4(0, 0, 0, 0, 1, 1, 1, 0.03, 0.06 * sin(i * 3)), h, { e: 0.5 }); poe(juntar(l), (i + 0.5) / 11, -0.2); } for (let i = 0; i < 18; i++) poe(capim[i % 3], (i + 0.3) / 18, 0.3, 0.3 + 0.2 * abs(sin(i * 1.9)), i); }));
-  { const cena = new THREE.Scene(), c = new THREE.OrthographicCamera(-0.54, 0.45, 0.56, 0, 0.1, 20), a = s.rumo - PI / 2; cena.add(s.corpo, pernas); c.position.set(pe.x + sin(a) * 5, pe.y, pe.z + cos(a) * 5); c.lookAt(pe.x, pe.y, pe.z); const sol = uniformes.luz.value.clone(); uniformes.luz.value.set(sin(a + 0.5), 1.2, cos(a + 0.5)).normalize(); uniformes.corteAgua.value = -9999; fora.sapinho = deDia(() => foto(cena, c, 32, 18)); uniformes.luz.value.copy(sol); pai.add(s.corpo, pernas); }
   return fora;
-}, Object.fromEntries(quais.split(',').map((q) => [q, CENAS[q]])));
+}, [Object.fromEntries(quais.split(',').map((q) => [q, CENAS[q]])), gestos.toString(), QUADROS]);
 if (erros.length) console.log('ERROS', erros.slice(0, 4)); await fechar();
 const tmp = `${tmpdir()}/abre-${process.pid}`; mkdirSync(tmp); for (const k in fotos) writeFileSync(`${tmp}/${k}.png`, Buffer.from(fotos[k].split(',')[1], 'base64'));
 // 16 cores, nada no meio do caminho; a cena achatada junta as camadas na ordem
 console.log(execFileSync('python3', ['-', tmp, saida, quais], { input: `
 import sys, os
-from PIL import Image
+from PIL import Image, ImageChops
 pal = [tuple(int(h[i:i+2], 16) for i in (0, 2, 4)) for h in '000000 1d2b53 7e2553 008751 ab5236 5f574f c2c3c7 fff1e8 ff004d ffa300 ffec27 00e436 29adff 83769c ff77a8 ffccaa'.split()]
 perto = {}
 def cor(p):
@@ -64,7 +67,7 @@ def cor(p):
     return perto[q]
 def pontos(i): return [i.getpixel((x, y)) for y in range(i.height) for x in range(i.width)]
 tmp, sai, quais = sys.argv[1:4]
-for n in ('beira-grama', 'beira-taboas', 'sapinho'):
+for n in ('beira-grama', 'beira-taboas'):
     i = Image.open(f'{tmp}/{n}.png').convert('RGBA'); i.putdata([cor(p) for p in pontos(i)]); a = f'{sai}/{n}.webp'; i.save(a, lossless=True, quality=100, method=6); print(a, i.size, os.path.getsize(a))
 # a beira d'água: três ondas que se repetem a cada 32 pontos
 onda = [0, 0, 1, 1, 2, 2, 3, 3, 3, 3, 2, 2, 1, 1, 0, 0]; i = Image.new('RGBA', (32, 16))
@@ -79,6 +82,18 @@ for n in quais.split(','):
         i = Image.open(f'{tmp}/{n}-{c}.png').convert('RGBA'); i.putdata([cor(p) for p in pontos(i)])
         junto = i.copy() if junto is None else Image.alpha_composite(junto, i)
         a = f'{sai}/abre-{n}-{c}.webp'; i.save(a, lossless=True, quality=100, method=6); print(a, i.size, os.path.getsize(a))
+    # os gestos do sapo da abertura: só o pedaço da camada que muda, numa fila de quadros. O site abre uma janela nesse pedaço e toca a fila por cima
+    base = Image.open(f'{tmp}/{n}-sapo.png').convert('RGBA'); base.putdata([cor(p) for p in pontos(base)]); F, cx = {}, None
+    for t, q in (('quepe', ${QUADROS.quepe}), ('coaxo', ${QUADROS.coaxo})):
+        F[t] = [base]
+        for k in range(1, q):
+            i = Image.open(f'{tmp}/{n}-{t}-{k}.png').convert('RGBA'); i.putdata([cor(p) for p in pontos(i)]); F[t].append(i); d = ImageChops.difference(i, base); b = Image.merge('RGB', d.split()[:3]).getbbox(); b2 = d.split()[3].getbbox()
+            for b in (b, b2):
+                if b: cx = b if cx is None else (min(cx[0], b[0]), min(cx[1], b[1]), max(cx[2], b[2]), max(cx[3], b[3]))
+    for t in F:
+        w, h = cx[2] - cx[0], cx[3] - cx[1]; f = Image.new('RGBA', (w * len(F[t]), h))
+        for k, i in enumerate(F[t]): f.paste(i.crop(cx), (k * w, 0))
+        a = f'{sai}/abre-{n}-{t}.webp'; f.save(a, lossless=True, quality=100, method=6); print(a, 'janela', cx, f.size, os.path.getsize(a))
     if n == 'largo': junto.convert('RGB').crop((0, 0, 550, 288)).resize((1100, 576), 0).quantize(16).save(f'{sai}/abre-largo.png', optimize=True)   # a prévia das redes sociais
     a = f'{sai}/abre-{n}.webp'; junto.convert('RGB').resize((junto.width * 2, junto.height * 2), 0).save(a, lossless=True, quality=100, method=6); print(a, junto.size, os.path.getsize(a), 'cores', len(junto.getcolors(999)))
 ` }).toString()); process.exit(0);
