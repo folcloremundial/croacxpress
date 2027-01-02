@@ -137,6 +137,26 @@ function bauDeCartas() {
   const M = ROT.z(-0.16).multiply(ROT.x(0.12)); b.caixa([0.27, 0.72, F / 2 + 0.05], [0.24, 0.2, 0.014], 7, 6, null, null, 'normal', M); for (const s of [-1, 1]) b.caixa([0.27 + s * 0.055, 0.74 - s * 0.009, F / 2 + 0.062], [0.13, 0.012, 0.008], 6, 13, null, null, 'normal', ROT.z(-0.16 + s * 0.6)); b.esfera([0.27, 0.71, F / 2 + 0.064], 0.026, 6, 4, [1, 1, 0.5], 8, 2);   // a carta que escapou da tampa
   return b.geometria();
 }
+// ── os três móveis dos mistérios (misterios.js): não se vendem, só se ganham ──
+const PREMIOS_CASA = {
+  lampiao: { nome: 'LAMPIÃO DE NAVIO', min: [-0.62, 0, -0.5], max: [0.72, 2.62, 0.5], funcao: 'luz', geo() {
+    const b = construtor(); b.cil([0, 0, 0], 0.5, 0.12, 12, 4, 2, [2, 1], P_ANEIS(0, 0, 6, 0.1)); for (let k = 0; k < 4; k++) b.cil([0, 0.12 + k * 0.085, 0], 0.4 - k * 0.055, 0.085, 11, k % 2 ? 15 : 9, 4, [4, 2], P_LISTRAS(1, 12, 0.18, 0.1));   // a base e o rolo de corda
+    b.cil([0, 0.1, 0], 0.095, 2.35, 7, 4, 2, [2, 1], P_LISTRAS(1, 5, 0.09, 0.05), 0.075); b.cil([0, 2.44, 0], 0.11, 0.07, 7, 10, 9); b.esfera([0, 2.55, 0], 0.075, 7, 5, [1, 1, 1], 10, 9); for (const y of [0.9, 1.7]) b.cil([0, y, 0], 0.1, 0.05, 7, 10, 9);
+    b.cil([0, 2.28, 0], 0.05, 0.55, 6, 4, 2, null, null, 0.04, 'normal', ROT.z(-Math.PI / 2)); b.cil([0.03, 1.95, 0], 0.035, 0.46, 5, 9, 4, null, null, null, 'normal', ROT.z(-0.9)); b.cil([0.46, 2.16, 0], 0.016, 0.12, 5, 6, 5);
+    const x = 0.46, y = 1.42; b.cil([x, y + 0.62, 0], 0.2, 0.14, 8, 8, 2, null, null, 0.04); b.cil([x, y + 0.57, 0], 0.22, 0.05, 8, 10, 9); b.cil([x, y + 0.14, 0], 0.15, 0.43, 8, 10, 9, [7, 10], P_PINTAS(0.16, 0.05, 3, 0.5), 0.135, 'chapado'); b.cil([x, y + 0.08, 0], 0.22, 0.06, 8, 10, 9); b.cil([x, y, 0], 0.1, 0.08, 8, 9, 4, null, null, 0.16);
+    b.cil([x, y + 0.16, 0.0], 0.05, 0.22, 6, 9, 8, null, null, 0.01, 'chapado'); for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3; b.caixa([x + Math.cos(a) * 0.175, y + 0.35, Math.sin(a) * 0.175], [0.026, 0.44, 0.026], 9, 4); } for (const s of [-1, 1]) b.esfera([x, y + 0.36, s * 0.165], 0.03, 5, 4, [1, 1, 0.5], 7, 10, null, null, false, 'chapado');
+    b.caixa([-0.36, 0.44, 0.24], [0.16, 0.72, 0.035], 15, 4, [4, 2], P_LISTRAS(0, 9, 0.1, 0.04), 'normal', ROT.z(0.22)); b.caixa([-0.295, 0.2, 0.27], [0.18, 0.08, 0.04], 8, 2, null, null, 'normal', ROT.z(0.22)); return b.geometria(); } },   // a pá de remo encostada
+  abajur: { nome: 'COGUMELO-ABAJUR', min: [-0.72, 0, -0.72], max: [0.72, 1.72, 0.72], funcao: 'luz', geo() {
+    const b = construtor(); b.cil([0, 0, 0], 0.55, 0.09, 12, 3, 1, [1, 0], P_PINTAS(0.2, 0.07, 2)); for (let k = 0; k < 7; k++) b.esfera([Math.cos(k * 0.9) * 0.44, 0.08, Math.sin(k * 0.9) * 0.44], 0.1, 6, 4, [1.2, 0.7, 1], k % 2 ? 11 : 3, k % 2 ? 3 : 1);
+    b.cil([0, 0.06, 0], 0.27, 0.92, 10, 7, 15, [15, 14], P_LISTRAS(1, 4, 0.08, 0.12), 0.2); b.cil([0, 0.34, 0], 0.285, 0.13, 10, 14, 2, [10, 9], P_LISTRAS(0, 6, 0.2)); b.caixa([0.15, 0.2, 0.27], [0.13, 0.32, 0.05], 14, 2, [10, 9], P_LISTRAS(1, 5, 0.18), 'normal', ROT.x(-0.1));   // o cachecol
+    for (const s of [-1, 1]) { b.caixa([s * 0.085, 0.66, 0.222], [0.07, 0.022, 0.02], 0, 0, null, null, 'chapado', ROT.z(s * 0.3)); b.caixa([s * 0.15, 0.6, 0.2], [0.05, 0.028, 0.02], 14, 14, null, null, 'chapado'); } b.esfera([0, 0.63, 0.245], 0.045, 7, 5, [1, 1, 1], 8, 2); b.caixa([0, 0.555, 0.228], [0.06, 0.018, 0.02], 8, 2, null, null, 'chapado');
+    b.cil([0, 0.95, 0], 0.26, 0.09, 12, 15, 4, [4, 2], P_RAIOS(0, 0, 14, 0.1), 0.7); b.esfera([0, 1.02, 0], 0.7, 14, 5, [1, 0.92, 1], 10, 9, [7, 10], P_PINTAS(0.42, 0.13, 5, 0.75), true, 'claro');
+    for (const [x, z, h, r] of [[0.48, 0.28, 0.24, 0.13], [-0.5, 0.2, 0.17, 0.1]]) { b.cil([x, 0.05, z], 0.05, h, 6, 7, 15); b.esfera([x, 0.04 + h, z], r, 8, 3, [1, 0.8, 1], 10, 9, [7, 10], P_PINTAS(0.12, 0.035, 1), true, 'claro'); } return b.geometria(); } },
+  pufe: { nome: 'PUFE DE TRICÔ', min: [-0.86, 0, -0.86], max: [0.86, 0.86, 0.86], funcao: 'sentar', geo() {
+    const b = construtor(), N = 14; for (let k = 0; k < N; k++) { const a = k / N * Math.PI * 2; for (let j = 0; j < 5; j++) { const e = -0.95 + j * 0.44, r = 0.5 + Math.cos(e) * 0.27, y = 0.4 + Math.sin(e) * 0.36; b.esfera([Math.cos(a + j * 0.1) * r, y, Math.sin(a + j * 0.1) * r], 0.175, 6, 4, [1, 0.72, 1], k % 7 === 3 ? 10 : 14, k % 7 === 3 ? 9 : 2, k % 7 === 3 ? null : [14, 8], k % 7 === 3 ? null : P_LISTRAS(1, 9, 0.14, 0.08)); } }   // gomos de ponto trançado
+    b.cil([0, 0.05, 0], 0.62, 0.64, 14, 14, 2); b.cil([0, 0.62, 0], 0.6, 0.12, 14, 14, 8, [7, 15], P_ANEIS(0, 0, 5, 0.16), 0.42); b.esfera([0, 0.75, 0], 0.11, 8, 5, [1, 0.6, 1], 10, 9);
+    for (const s of [-1, 1]) { b.cil([0.3, 0.6, -0.2], 0.022, 0.62, 5, 4, 2, null, null, null, 'normal', ROT.z(s * 0.5).multiply(ROT.x(-0.3))); } for (let k = 0; k < 5; k++) b.cil([0.5 + k * 0.045, 0.012, 0.62 + 0.05 * Math.sin(k * 2)], 0.02, 0.09, 4, 14, 8, null, null, null, 'normal', ROT.x(Math.PI / 2).multiply(ROT.z(0.8 * Math.cos(k * 2)))); return b.geometria(); } },
+};
 // ── relevo dos móveis: peças pequenas coladas na superfície de cada um (acha o ponto por raio na própria malha), na mesma
 // malha e dentro da pegada de sempre (nem preço, nem encaixe, nem colisão mudam) ──
 function criarAdorno(pos, d) {
@@ -328,6 +348,7 @@ export async function criarCasa(cena, col) {
   const info = {};
   for (const it of idx.moveis) info[it.id] = { ...it, grupo: 'movel' };
   for (const it of idx.comidas) info[it.id] = { ...it, grupo: 'comida' };
+  for (const [id, { geo: _, ...d }] of Object.entries(PREMIOS_CASA)) info[id] = { id, ...d, preco: 0, grupo: 'movel', premio: true };
   const geos = {}; let servindo = null, cardapio = null;
   // prato das míticas (comidas.js): a mesma malha com outra tinta e o enfeite do tema espetado em cima, na altura certa de cada prato
   const TOPOS = {
@@ -352,8 +373,8 @@ export async function criarCasa(cena, col) {
   function geo(id) {
     if (servindo && info[id].grupo === 'comida') return pratoMitico(id);
     if (geos[id]) return geos[id];
-    const d = info[id], g = id === 'bau' ? bauDeCartas() : new THREE.BufferGeometry(), a = d.off, n = d.n;
-    if (id !== 'bau') {
+    const d = info[id], g = id === 'bau' ? bauDeCartas() : d.premio ? PREMIOS_CASA[id].geo() : new THREE.BufferGeometry(), a = d.off, n = d.n;
+    if (id !== 'bau' && !d.premio) {
     g.setAttribute('position', new THREE.BufferAttribute(P.slice(a * 3, (a + n) * 3), 3));
     g.setAttribute('aCor', new THREE.BufferAttribute(Float32Array.from(A.subarray(a * 4, (a + n) * 4)), 4));
     g.setAttribute('aTipo', new THREE.BufferAttribute(Float32Array.from(T.subarray(a, a + n)), 1));

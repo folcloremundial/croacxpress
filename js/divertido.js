@@ -9,7 +9,7 @@ import { sonhoMapa, sonhoSol, sonhoLua } from './sonho.js';
 import { criarRede, criarCochilo, DESCANSA } from './rede.js';
 import { criarPesca, PEIXES, RARO, precoDe } from './pesca.js';
 import { FANTASIAS, acessorios, chapeuVitoria, gorroCururu, capaceteObra } from './fantasias.js';
-import { CHAPEUS_NOMES, capaceteCorrida, gorroNuvem, boneCarteiro, oculosMergulho, quepeTorto } from './chapeus.js';
+import { CHAPEUS_NOMES, capaceteCorrida, gorroNuvem, boneCarteiro, oculosMergulho, quepeTorto, chapeusDeMisterio } from './chapeus.js';
 import { montarSkins, PULOS as PULOS_4, MANIAS_NOVAS as MANIAS_4 } from './skins.js';
 import { criarEfeitos } from './efeitos.js';
 import { criarEspeciais } from './especiais.js';
@@ -73,7 +73,7 @@ export function criarDivertido(K) {
   D.abrirAlbum = () => K.abrirPainel({ titulo: `ÁLBUM DE PEIXES ${Object.keys(est.album).length}/${Object.keys(PEIXES).length}`, rodape: 'CHUVA E NOITE: MAIS RAROS',
     montar: () => Object.entries(PEIXES).map(([id, P]) => { const m = est.album[id], onde = { lagoa: 'LAGOA', riacho: 'RIACHO', pantano: 'PÂNTANO' }[P.agua]; return { id, arte: id, agua: P.agua, vulto: !m, cm: m, frase: m ? P.frase : null, nome: m ? P.nome : '? ? ?', lado: onde, detalhe: m ? `RECORDE ${m} CM - ${RARO[P.raro].nome}` : `MORA: ${onde} - ${RARO[P.raro].nome}` }; }) });
   // ── fantasias ──
-  const enfeites = acessorios(sapo), vitoria = chapeuVitoria(sapo), gorro = gorroCururu(sapo), capacete = capaceteObra(sapo), corrida = capaceteCorrida(sapo), nuvem = gorroNuvem(sapo), bone = boneCarteiro(sapo), oculos = oculosMergulho(sapo), torto = quepeTorto(sapo), novas = montarSkins(sapo), receitas = criarReceitas(sapo), efeitos = criarEfeitos(sapo, receitas), especiais = criarEspeciais(sapo, receitas), mitico = criarMitico(sapo, { emitir: K.emitir, cena: K.cenaAtual, altura: K.altura, molhado: (x, z) => !est.dentro && est.zona === 'vale' && K.ag.profundidade(x, z) > 0.05 }); const comidas = criarComidas({ sapo, som, avisar, emitir: K.emitir, conjuntos: K.insetos, casa: K.casa });
+  const enfeites = acessorios(sapo), vitoria = chapeuVitoria(sapo), gorro = gorroCururu(sapo), capacete = capaceteObra(sapo), corrida = capaceteCorrida(sapo), nuvem = gorroNuvem(sapo), bone = boneCarteiro(sapo), oculos = oculosMergulho(sapo), torto = quepeTorto(sapo), achados = chapeusDeMisterio(sapo), novas = montarSkins(sapo), receitas = criarReceitas(sapo), efeitos = criarEfeitos(sapo, receitas), especiais = criarEspeciais(sapo, receitas), mitico = criarMitico(sapo, { emitir: K.emitir, cena: K.cenaAtual, altura: K.altura, molhado: (x, z) => !est.dentro && est.zona === 'vale' && K.ag.profundidade(x, z) > 0.05 }); const comidas = criarComidas({ sapo, som, avisar, emitir: K.emitir, conjuntos: K.insetos, casa: K.casa });
   // a vitrine (loja e guarda-roupa) chama isto duas vezes por quadro: a skin à mostra e, depois, a vestida. Por isso só liga e desliga o que
   // aparece no retrato. O tema (cartões, pegadas e brilho no chão do mapa, comida dos insetos) fica com a skin vestida: trocá-lo aqui apagava as
   // pegadas e o brilho no chão da mítica vestida e trocava a malha de todos os insetos duas vezes por quadro. A moldura da loja vem de P.desenha
@@ -135,7 +135,7 @@ export function criarDivertido(K) {
   D.lugares = () => daqui();
   D.cancelar = () => { rede.cancelar(); pesca.sair(); sapo.puxa = 0; };
   D.sempre = (dt) => { rede.balanca(dt, [...redes.vale, ...redes.pantano], est.t); manias(dt); parado = Math.hypot(sapo.vx, sapo.vz) < 0.15 && sapo.estado === 'chao' ? parado + dt : 0; if ((busca -= dt) <= 0) { busca = 0.25; acharRedes(); temAgua = parado > 0.35 && !D.agora() && !est.falas.length && est.zona !== 'patio' && est.fase !== 'tutorial' ? pesca.lugar() : null; } }; let parado = 0, busca = 0, temAgua = null;
-  D.chapeu = (dt) => { vitoria.passo(dt, sapo, est.t); gorro.passo(dt); capacete.passo(dt, sapo); corrida.passo(dt); nuvem.passo(dt); bone.passo(dt); oculos.passo(dt); torto.passo(dt); passoSkin(dt); };
+  D.chapeu = (dt) => { vitoria.passo(dt, sapo, est.t); gorro.passo(dt); capacete.passo(dt, sapo); corrida.passo(dt); nuvem.passo(dt); bone.passo(dt); oculos.passo(dt); torto.passo(dt); for (const c of achados) c.passo(dt); passoSkin(dt); };
   D.passo = (dt, entrada) => {
     if (abrirLojaAoEntrar && est.jaComecou && !est.painel) {
       abrirLojaAoEntrar = false;

@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { alisar } from './liso.js';
 import { materialSapo } from './material.js';
 
-export const CHAPEUS_NOMES = { quepe: ['QUEPE DE CARTEIRO', 'O UNIFORME DE SEMPRE'], flor: ['FLOR NA CABEÇA', 'PRESENTE DE UM VIZINHO'], coroa: ['COROA', 'REI SAPO!'], vitoria: ['VITÓRIA-RÉGIA', 'AS LIBÉLULAS ADORAM'], gorro: ['GORRO DO CURURU', 'O POMPOM É TEIMOSO'], capacete: ['CAPACETE DE OBRA', 'TRÊS TRONCOS DEPOIS'], corrida: ['CAPACETE DE CORRIDA', 'A BANDEIRA CHEGA DEPOIS'], bone: ['BONÉ DE CARTEIRO', 'PRESENTE DA DONA NENA'], mergulho: ['ÓCULOS DE MERGULHO', 'PRESENTE DO TIO OTTO'], nuvem: ['GORRO DE NUVEM', 'PARADO, ELE GAROA'] };
+export const CHAPEUS_NOMES = { quepe: ['QUEPE DE CARTEIRO', 'O UNIFORME DE SEMPRE'], flor: ['FLOR NA CABEÇA', 'PRESENTE DE UM VIZINHO'], coroa: ['COROA', 'REI SAPO!'], vitoria: ['VITÓRIA-RÉGIA', 'AS LIBÉLULAS ADORAM'], gorro: ['GORRO DO CURURU', 'O POMPOM É TEIMOSO'], capacete: ['CAPACETE DE OBRA', 'TRÊS TRONCOS DEPOIS'], corrida: ['CAPACETE DE CORRIDA', 'A BANDEIRA CHEGA DEPOIS'], bone: ['BONÉ DE CARTEIRO', 'PRESENTE DA DONA NENA'], mergulho: ['ÓCULOS DE MERGULHO', 'PRESENTE DO TIO OTTO'], nuvem: ['GORRO DE NUVEM', 'PARADO, ELE GAROA'], cartola: ['CARTOLA DO RATINHO', 'DE DOMINGO, TAMANHO RATO'], antigo: ['QUEPE ANTIGO', 'DO PRIMEIRO CARTEIRO'], estrela: ['PONTA DE ESTRELA', 'FAÇA UM PEDIDO'] };
 
 const B = (a, b, c) => new THREE.BoxGeometry(a, b, c), C = (a, b, h, n) => new THREE.CylinderGeometry(a, b, h, n);
 /** junta as peças por cor: por(geometria, cor, x, y, z, giros, tamanhos); malhas() entrega uma malha por cor */
@@ -99,3 +99,38 @@ export function quepeTorto(sapo) {
     carta.rotation.set(x, 0, -0.3 + x * 0.6 + 0.05 * Math.sin(t * 2.1)); dist.rotation.z = 0.3 + z + 0.1 * Math.sin(t * 1.6);
   } };
 }
+
+/** os três chapéus dos mistérios (misterios.js). Cada um balança numa mola: dobra para trás quando ele acelera, pula com o pulo e assenta */
+const mola = (sapo, casa, { k = 150, a = 7, lim = 0.35, f }) => { let x = 0, z = 0, wx = 0, wz = 0, vf = 0, vy = 0, rum = sapo.rumo ?? 0, t = 0; return (dt) => {
+  if (!casa.visible || dt <= 0) return; t += dt; const v = Math.hypot(sapo.vx ?? 0, sapo.vz ?? 0), alt = sapo.estado === 'ar' ? sapo.vy ?? 0 : 0, r = sapo.rumo ?? 0, dr = Math.atan2(Math.sin(r - rum), Math.cos(r - rum)); wx += -(v - vf) * 0.5 - (alt - vy) * 0.22; wz += dr * 1.9; vf = v; vy = alt; rum = r;
+  const n = Math.max(1, Math.ceil(dt / 0.008)), h = dt / n; for (let i = 0; i < n; i++) { wx += (-x * k - wx * a) * h; x += wx * h; wz += (-z * k - wz * a) * h; z += wz * h; } x = Math.max(-lim, Math.min(lim, x)); z = Math.max(-lim, Math.min(lim, z)); f(x, z, t, Math.min(1, v / 5)); }; };
+/** Cartola do Ratinho: pequenina, de lado, fita vermelha com fivela, um queijinho na fita e uma pena que treme */
+export function cartolaRatinho(sapo) {
+  const q = pilha(); q(C(0.152, 0.146, 0.018, 14), 'Aba', 0, 0.012, 0); for (let k = 0; k < 14; k++) { const a = k * 0.4488; q(B(0.066, 0.013, 0.022), 'Alca', Math.sin(a) * 0.148, 0.021, Math.cos(a) * 0.148, 0, a); }   // a aba, com o debrum virado
+  q(C(0.112, 0.094, 0.165, 12), 'Boina', 0, 0.102, 0)(C(0.1, 0.112, 0.014, 12), 'Aba', 0, 0.19, 0)(C(0.101, 0.096, 0.04, 12), 'Ret0', 0, 0.042, 0)(B(0.048, 0.044, 0.014), 'Fivela', 0, 0.042, 0.096)(B(0.026, 0.022, 0.016), 'Aba', 0, 0.042, 0.097);
+  q(new THREE.CylinderGeometry(0.036, 0.036, 0.026, 3), 'Coroa', -0.078, 0.064, 0.07, Math.PI / 2, -0.85, 0.3)(new THREE.IcosahedronGeometry(0.008, 0), 'Fivela', -0.09, 0.07, 0.09)(new THREE.IcosahedronGeometry(0.006, 0), 'Fivela', -0.074, 0.056, 0.098);
+  const g = q.malhas(), pena = new THREE.Group(), p = pilha(); p(C(0.004, 0.006, 0.17, 4), 'Ret5', 0, 0.085, 0); for (let k = 0; k < 6; k++) for (const s of [-1, 1]) p(B(0.008, 0.012, 0.042 - k * 0.003), 'PenaG', 0, 0.055 + k * 0.021, s * 0.02, s * -0.6); pena.add(p.malhas()); pena.position.set(0.094, 0.045, -0.02); g.add(pena);
+  g.rotation.set(-0.1, 0, -0.2); g.position.set(0.055, 0.012, 0.02); const casa = veste(sapo, 'cartola', g, 0, -0.01);
+  return { g, pena, passo: mola(sapo, casa, { f: (x, z, t, v) => { g.rotation.set(-0.1 + x * 0.3, 0, -0.2 + z * 0.3); pena.rotation.set(-0.25 + x - v * 0.35, 0, -0.2 + z + 0.05 * Math.sin(t * (2 + v * 9))); } }) };
+}
+/** Quepe Antigo: lona desbotada, cinta de couro, aba gasta com um canto comido, a corneta do correio no distintivo e um remendo costurado */
+export function quepeAntigo(sapo) {
+  const q = pilha(); q(C(0.2, 0.207, 0.058, 14), 'Bolsa', 0, 0.029, 0, 0, 0, 0, 1, 1, 1.06)(C(0.262, 0.203, 0.086, 14), 'Costura', 0, 0.1, 0, 0, 0, 0, 1, 1, 1.06)(C(0.232, 0.262, 0.03, 14), 'Costura', 0, 0.157, 0, 0, 0, 0, 1, 1, 1.06)(C(0.2, 0.226, 0.01, 14), 'Ponto', 0, 0.176, 0, 0, 0, 0, 1, 1, 1.06);
+  for (let k = 0; k < 14; k++) { const a = k * 0.4488 + 0.22; q(B(0.03, 0.007, 0.008), 'Bico', Math.sin(a) * 0.206, 0.045, Math.cos(a) * 0.218, 0, a); }   // a costura da cinta
+  for (let k = 0; k < 9; k++) { const u = (k - 4) / 4, w = Math.sqrt(1 - u * u * 0.8) * (k === 7 ? 0.72 : 1); q(B(0.046, 0.013, 0.13 * w), 'Correia', u * 0.165, 0.004 - 0.05 * u * u, 0.2 + 0.05 * w - 0.03 * u * u, 0.32, 0, -u * 0.5); }
+  const R0 = 0.228; q(new THREE.TorusGeometry(0.03, 0.0085, 5, 12), 'Distintivo', -0.005, 0.1, R0, -0.55)(C(0.025, 0.008, 0.034, 7), 'Distintivo', 0.044, 0.114, R0 + 0.006, 0, 0, -1.15)(C(0.007, 0.007, 0.026, 5), 'Distintivo', -0.045, 0.106, R0 + 0.004, 0, 0, 1.3); for (const s of [-1, 1]) q(B(0.007, 0.034, 0.006), 'Ret0', s * 0.01, 0.058, R0 - 0.014, -0.3, 0, s * 0.3);   // a corneta e a fitinha
+  q(B(0.062, 0.052, 0.01), 'Ret3', 0.17, 0.108, 0.152, -0.45, 0.85, 0.12); for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) q(B(0.01, 0.01, 0.01), 'Ret5', 0.17 + a * 0.016, 0.108 + b * 0.02, 0.16 - a * 0.018, -0.45, 0.85, 0.12);
+  const g = q.malhas(), carta = new THREE.Group(), c = pilha(); c(B(0.1, 0.07, 0.009), 'Ret5', 0, 0.03, 0)(B(0.108, 0.078, 0.005), 'Ponto', 0, 0.03, -0.004)(B(0.02, 0.022, 0.006), 'Ret0', 0.032, 0.046, 0.005); carta.add(c.malhas()); carta.position.set(-0.19, 0.055, 0.075); carta.rotation.set(0, -1.15, 0.2); g.add(carta);   // um selo velho preso na cinta
+  g.rotation.set(-0.1, 0, 0.05); const casa = veste(sapo, 'antigo', g, 0, -0.01);
+  return { g, carta, passo: mola(sapo, casa, { k: 190, a: 9, f: (x, z) => { carta.rotation.x = x * 0.7; carta.rotation.z = 0.2 + z * 0.8; } }) };
+}
+/** Ponta de Estrela: uma tiara com a estrela numa molinha e duas faíscas dando a volta nela */
+export function pontaEstrela(sapo) {
+  const q = pilha(); for (let k = 0; k < 15; k++) { const a = -1.5 + k * 0.2143; q(B(0.048, 0.02, 0.032), k % 3 === 1 ? 'Ret2' : 'Quepe', Math.sin(a) * 0.214, 0.008 + Math.cos(a) * 0.05 + 0.006, Math.cos(a) * 0.03 - 0.0, 0, 0, -a * 0.35); } q(C(0.03, 0.036, 0.022, 8), 'Distintivo', 0, 0.072, 0.03);
+  const g = q.malhas(), ponta = new THREE.Group(), m = pilha(); for (let k = 0; k < 9; k++) m(new THREE.TorusGeometry(0.014, 0.0035, 4, 7), 'Metal', 0, 0.006 + k * 0.0085, 0, Math.PI / 2 + 0.22); ponta.add(m.malhas());
+  const e = new THREE.Group(), s = pilha(), P = [], v = (k) => { const a = k * Math.PI / 5, r = k % 2 ? 0.05 : 0.108; return [Math.sin(a) * r, Math.cos(a) * r, 0]; }; for (let k = 0; k < 10; k++) { const a = v(k), b = v((k + 1) % 10); P.push(0, 0, 0.042, ...b, ...a, 0, 0, -0.042, ...a, ...b); } const eg = new THREE.BufferGeometry(); eg.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); s(eg, 'Coroa', 0, 0, 0); for (const l of [-1, 1]) s(B(0.012, 0.02, 0.008), 'Black', l * 0.022, 0.006, 0.036)(B(0.014, 0.008, 0.006), 'Ret1', l * 0.038, -0.012, 0.029); s(B(0.014, 0.006, 0.006), 'Ret0', 0, -0.014, 0.037); e.add(s.malhas()); e.position.y = 0.17; ponta.add(e); ponta.position.set(0, 0.078, 0.03); g.add(ponta);
+  const faisca = pilha()(new THREE.OctahedronGeometry(0.015, 0), 'Coroa', 0, 0, 0, 0, 0, 0, 0.6, 1.3, 0.6).malhas(), F = [0, 1].map(() => { const o = faisca.clone(); g.add(o); return o; });
+  const casa = veste(sapo, 'estrela', g, 0, -0.03);
+  return { g, ponta, passo: mola(sapo, casa, { k: 95, a: 4, lim: 0.6, f: (x, z, t) => { ponta.rotation.set(x, 0, z); e.rotation.set(x * 0.5, 0.25 * Math.sin(t * 1.3), z * 0.5); F.forEach((o, i) => { const a = t * 1.9 + i * Math.PI; o.position.set(Math.cos(a) * 0.17, 0.25 + 0.035 * Math.sin(t * 2.3 + i * 2), 0.03 + Math.sin(a) * 0.1); o.rotation.y = t * 3; }); } }) };
+}
+export const chapeusDeMisterio = (sapo) => [cartolaRatinho(sapo), quepeAntigo(sapo), pontaEstrela(sapo)];

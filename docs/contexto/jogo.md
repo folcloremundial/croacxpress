@@ -30,6 +30,15 @@
 
 Os mapas 2 a 6 são montados só quando o jogador entra (`js/sob-demanda.js`, `js/partes.js`, `parte-*.js`). Capítulos 3 a 6 pedem o Passe.
 
+## Direção por pistas (no lugar da seta)
+
+- `js/pistas-dados.js`: endereços, placas, os 9 mistérios, regras da bússola e da névoa do mapa (sem three.js). `js/pistas.js`: a lógica. `js/misterios-cena.js`: as peças 3D e as figuras. `js/bussola.js`: bússola, carta e mapa na tela.
+- A carta da vez fica a mesma até ser entregue (`pistas.escolher`). A seta e a luz amarela só existem no MODO FÁCIL (`opc.facil`).
+- Um mistério só entra na bússola depois da primeira pista; no máximo 2 por vez; a faixa estreita com as pistas (`larguraMisterio`).
+- O progresso fica em `est.mist` (`feitos`, `pistas`, `fixo`, `mapa`, `mapaB`) e vale para os dois no co-op. O mapa é um texto curto por linha porque o co-op descarta textos com mais de 80 letras.
+- Brilho e vaga-lume de `pistas.js` usam um acaso próprio: gastar `Math.random` ali muda o pulinho do sapo.
+- Teste: `node tools/sapo/testar-direcao.mjs . [cap1|cap2|facil|regras|misterios]` (sem parte, roda todas).
+
 ## Armadilhas
 
 - A cena é desenhada numa grade pequena e ampliada (pixel grande). Medida de tela é em pixels dessa grade, não do aparelho (`js/tela.js`).

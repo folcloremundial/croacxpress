@@ -5,7 +5,7 @@ import { carregarSapo } from './sapo.js';
 import { semEstilo } from './graficos.js';
 import { materialMundo, uniformes } from './material.js';
 import { FANTASIAS, acessorios, chapeuVitoria, gorroCururu, capaceteObra } from './fantasias.js';
-import { capaceteCorrida, gorroNuvem, boneCarteiro, oculosMergulho, quepeTorto } from './chapeus.js';
+import { capaceteCorrida, gorroNuvem, boneCarteiro, oculosMergulho, quepeTorto, chapeusDeMisterio } from './chapeus.js';
 import { criarNuvemDoCastigo } from './castigo.js';
 import { montarSkins } from './skins.js';
 import { criarReceitas } from './receitas.js';
@@ -29,7 +29,7 @@ export async function criarAmigo(K) {
   for (const o of [sapo.corpo, sombra, fita]) o.visible = false; fita.visible = false; folha.folha.visible = false; folha.folha.position.copy(FOLHA); sapo.corpo.add(folha.folha);
 
   /** os guarda-roupas só são montados quando ele veste a primeira fantasia ou chapéu diferente */
-  function roupas() { return E ??= noLugarDele(() => { const e = { enfeites: acessorios(sapo), novas: montarSkins(sapo), receitas: criarReceitas(sapo), chapeus: [chapeuVitoria(sapo), gorroCururu(sapo), capaceteObra(sapo), capaceteCorrida(sapo), gorroNuvem(sapo), boneCarteiro(sapo), oculosMergulho(sapo), quepeTorto(sapo), ...(K.chapeus?.(sapo) ?? [])] }; for (const o of Object.values(e.enfeites)) o.visible = false; for (const k in e.novas) for (const g of e.novas[k].partes) g.visible = false; return e; }); }
+  function roupas() { return E ??= noLugarDele(() => { const e = { enfeites: acessorios(sapo), novas: montarSkins(sapo), receitas: criarReceitas(sapo), chapeus: [chapeuVitoria(sapo), gorroCururu(sapo), capaceteObra(sapo), capaceteCorrida(sapo), gorroNuvem(sapo), boneCarteiro(sapo), oculosMergulho(sapo), quepeTorto(sapo), ...chapeusDeMisterio(sapo), ...(K.chapeus?.(sapo) ?? [])] }; for (const o of Object.values(e.enfeites)) o.visible = false; for (const k in e.novas) for (const g of e.novas[k].partes) g.visible = false; return e; }); }
   function vestir(f, c) {
     f = FANTASIAS[f] ? f : null; c = typeof c === 'string' ? c : null; if (f !== vestida) { const tem = !!f || !!E; vestida = f; sapo.alca(!f); chapeuV = undefined; if (tem) { const e = roupas(); noLugarDele(() => { uniformes.fantasia.value = FANTASIAS[f]?.tinta ?? 0; for (const [k, o] of Object.entries(e.enfeites)) o.visible = k === f; for (const k in e.novas) for (const g of e.novas[k].partes) g.visible = k === f; e.receitas.pintar(e.receitas.tem(f) ? f : null); e.receitas.enfeitar(f); }); sapo.corpo.traverse(daCor); } }
     if (c !== chapeuV) { chapeuV = c; if (c && c !== 'quepe' && c !== 'flor' && c !== 'coroa') roupas(); noLugarDele(() => sapo.vestir(f ? null : c)); }

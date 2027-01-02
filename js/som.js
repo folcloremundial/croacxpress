@@ -306,6 +306,20 @@ export function criarSom() {
   s.farfalhar = () => { chiado(4200, 0.14, 0.035, 0.8); chiado(2600, 0.1, 0.025, 1.2); };
   s.quebra = () => { chiado(3200, 0.18, 0.12, 1.5); tom('square', 1400, 500, 0.12, 0.05); tom('square', 2100, 900, 0.08, 0.04, 0.05); };
   s.patinho = () => { tom('square', 1300, 1700, 0.07, 0.07); tom('square', 1700, 1100, 0.12, 0.06, 0.07); };
+  // ── direção por pistas: a voz de cada morador (mais alta quanto mais perto) e os barulhos dos mistérios. Nada de susto: tudo baixo e redondo ──
+  const CHAMADO = {
+    lesma: (v) => [0, 2, 4, 2, 7].forEach((n, i) => tom('sine', 392 * 2 ** (n / 12) * 0.97, 392 * 2 ** (n / 12), 0.3, 0.055 * v, i * 0.24)), tatu: (v) => [0, 0.16, 0.5, 0.62].forEach((a, i) => chiado(1500 + i * 130, 0.09, 0.075 * v, 2.2, a)),
+    tartaruga: (v) => [[196, 185, 0], [220, 196, 0.55], [165, 156, 1.1]].forEach(([a, b, t]) => tom('triangle', a * 1.5, b * 1.5, 0.45, 0.06 * v, t)), grilos: (v) => { for (let k = 0; k < 9; k++) tom('square', 3900 + (k % 3) * 120, 4100, 0.035, 0.016 * v, k * 0.06 + (k > 4 ? 0.22 : 0)); },
+    coruja: (v) => { tom('sine', 470, 440, 0.2, 0.09 * v); tom('sine', 480, 330, 0.55, 0.1 * v, 0.3); }, mariposa: (v) => { for (let k = 0; k < 7; k++) chiado(900 + k * 60, 0.05, 0.05 * v, 1.5, k * 0.07); tom('sine', 620, 560, 0.3, 0.035 * v, 0.55); }, aranha: (v) => [0, 0.14, 0.28, 0.5, 0.64, 0.78].forEach((a, i) => tom('triangle', i % 2 ? 1900 : 2300, 1700, 0.03, 0.05 * v, a)),
+    preguica: (v) => { chiado(260, 0.8, 0.12 * v, 1.2); tom('triangle', 120, 170, 0.7, 0.05 * v); chiado(700, 0.7, 0.04 * v, 1.5, 0.95); },
+  };
+  s.chamado = (id, v = 1) => CHAMADO[id]?.(v);
+  const BARULHO = {
+    toc: (v) => [0, 0.2, 0.4].forEach((a) => { tom('triangle', 520, 260, 0.06, 0.13 * v, a); chiado(900, 0.03, 0.06 * v, 2, a); }), glub: (v) => [0, 0.22, 0.38].forEach((a, i) => tom('sine', 230 + i * 50, 480 + i * 70, 0.11, 0.1 * v, a)), eco: (v) => [0, 0.5, 0.95].forEach((a, i) => { tom('triangle', 300, 220, 0.2, 0.09 * v / (i + 1), a); tom('triangle', 360, 250, 0.16, 0.07 * v / (i + 1), a + 0.17); }),
+    range: (v) => { tom('sawtooth', 190, 320, 0.5, 0.022 * v); tom('sawtooth', 330, 210, 0.6, 0.02 * v, 0.6); tom('triangle', 880, 870, 0.3, 0.03 * v, 1.2); }, atchim: () => {},
+  };
+  s.misterio = (id, v = 1) => BARULHO[id]?.(v); s.atchim = (v = 1) => { tom('triangle', 420, 760, 0.28, 0.07 * v); chiado(2600, 0.22, 0.11 * v, 0.7, 0.32); tom('triangle', 700, 360, 0.16, 0.06 * v, 0.32); };
+  s.pista = () => [659, 831, 988].forEach((f, i) => tom('triangle', f, f, 0.16, 0.08, i * 0.09)); s.guia = () => [1047, 1319, 1175, 1568].forEach((f, i) => tom('sine', f, f * 1.01, 0.14, 0.05, i * 0.08));
   s.eco = () => { s.coaxar(); setTimeout(() => s.coaxar(), 420); setTimeout(() => s.coaxar(), 840); };
   /** trovão ao longe, para a tela do Croac: cresce devagar em um segundo e fica baixo. Nunca é susto */
   s.trovaoLonge = () => {

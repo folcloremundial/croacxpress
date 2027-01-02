@@ -1,5 +1,6 @@
 // Interface em pixel: fonte própria 3×5 (com acentos), contadores, bússola da próxima carta, botões, falas e menu de
 // chapéus. Desenhada num canvas 2D na mesma resolução lógica da cena; só cores do PICO-8.
+import { desenharBussola, larguraBussola, semBussola, ALTO } from './bussola.js';
 import { ICONES9, icone9, iconeNhac } from './icones.js';
 import { css } from './material.js';
 import { desenharAquario, figuraPeixe, W as W_PEIXE, H as H_PEIXE } from './peixes-arte.js';
@@ -445,7 +446,12 @@ export function criarUi(tela) {
     if (est.dica?.perto) C.ocupa('dica', Math.round(est.dica.sx) - 8, Math.round(est.dica.sy) - 19, 17, 21);
     let teto = 2 + MG.c;   // daqui para cima os balões não sobem: é a linha da missão e do indicador
     if (m) teto = 3 + MG.c + 11 + 3;
-    // guia da próxima entrega: nome e distância no alto; na tela, uma cartinha pulando em cima da caixa de correio
+    // direção por pistas: a bússola no alto, no meio; se não couber entre a missão e os botões, desce uma linha
+    if (est.bussola && !est.pesca && !est.naRede && !est.painel) {
+      const w = larguraBussola(W), meio = ((W - w) / 2) | 0, L1 = 3 + MG.c, v = C.vaga(meio, L1, w, ALTO, { y0: L1, y1: L1 + ALTO }) ?? C.vaga(meio, L1, w, ALTO, { y0: L1, y1: H * 0.4 }) ?? { x: meio, y: L1 + 28 };
+      C.ocupa('bussola', v.x, v.y, w, ALTO); teto = Math.max(teto, v.y + ALTO + 3); desenharBussola(g, est.bussola, v.x, v.y, w, est.t, icone);
+    } else semBussola();
+    // guia da próxima entrega (só no MODO FÁCIL): nome e distância no alto; na tela, uma cartinha pulando em cima da caixa de correio
     // (embaixo dela, a luz amarela no mundo); fora da tela, uma ponta de seta na borda apontando o caminho
     if (est.alvo) {
       const a = est.alvo, s1 = a.nome, s2 = `${a.dist}M`, w = largura(s1) + largura(s2) + 24, meio = ((W - w) / 2) | 0, L1 = 3 + MG.c;

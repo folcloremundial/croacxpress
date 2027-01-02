@@ -1,6 +1,6 @@
 // Opções do jogo (menu de som, jogabilidade e câmera), guardadas no aparelho.
 const CHAVE = 'correio-do-brejo-opcoes';
-export const PADRAO = { musica: 5, efeitos: 8, vozes: 8, vibrar: true, texto: 1, mira: 1, botoes: 1, analogico: 1, travado: true, rolar: false, sens: 3, inverter: false, distancia: 1, segue: true, grafico: null, graficoAuto: true, estilo: 0 };   // grafico null: ainda não escolhido (o jogo decide pelo aparelho)
+export const PADRAO = { musica: 5, efeitos: 8, vozes: 8, vibrar: true, texto: 1, mira: 1, botoes: 1, analogico: 1, travado: true, rolar: false, facil: false, bussola: true, sens: 3, inverter: false, distancia: 1, segue: true, grafico: null, graficoAuto: true, estilo: 0 };   // grafico null: ainda não escolhido (o jogo decide pelo aparelho)
 export function carregarOpcoes() {
   let o = {}; try { o = JSON.parse(localStorage.getItem(CHAVE) ?? '{}') ?? {}; } catch {}
   const r = { ...PADRAO, ...o }, vale = (v) => Number.isInteger(v) && v >= 0 && v < 4; if (!vale(r.grafico)) r.grafico = null; if (!vale(r.estilo)) r.estilo = 0; return r;
@@ -21,6 +21,8 @@ export const TELAS = {
     { id: 'vozes', rot: 'VOZES', val: (o) => `${o.vozes}/10`, muda: (o, l) => { o.vozes = Math.max(0, Math.min(10, o.vozes + l)); } },
   ],
   jogabilidade: [
+    { id: 'facil', rot: 'MODO FÁCIL (SETA)', val: (o) => SN(o.facil), muda: (o) => { o.facil = !o.facil; } },
+    { id: 'bussola', rot: 'BÚSSOLA', val: (o) => SN(o.bussola), muda: (o) => { o.bussola = !o.bussola; } },
     { id: 'vibrar', rot: 'VIBRAÇÃO', val: (o) => SN(o.vibrar), muda: (o) => { o.vibrar = !o.vibrar; } },
     { id: 'texto', rot: 'TEXTO DAS FALAS', val: (o) => NIVEL[o.texto], muda: (o, l) => { o.texto = (o.texto + (l || 1) + 3) % 3; } },
     { id: 'mira', rot: 'AJUDA NA MIRA', val: (o) => POUCA[o.mira], muda: (o, l) => { o.mira = (o.mira + (l || 1) + 3) % 3; } },

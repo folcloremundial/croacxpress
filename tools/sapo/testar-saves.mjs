@@ -30,7 +30,8 @@ if (gravar) for (const [k, d] of Object.entries(SAVES)) await writeFile(new URL(
 const FORA = ['ceu', 'relogio', 'cartasProx', 'fome'];
 const MATA = '{"areas":[],"cartas":[],"levando":null,"sacos":[],"segredos":[],"festa":false}';   // a Mata do Bosque (Etapa 5) nasce vazia nos saves antigos
 const ANEL = '{"areas":[],"sacos":[],"segredos":[],"corrida":null}';   // o anel do Pântano (Etapa 6), ainda sem nada feito
-const limpa = (d) => { const o = JSON.parse(JSON.stringify(d)); for (const k of FORA) delete o[k]; delete o.c2?.bal; if (JSON.stringify(o.c2?.mata) === MATA) delete o.c2.mata; if (JSON.stringify(o.c3?.anel) === ANEL) delete o.c3.anel; return JSON.parse(JSON.stringify(o).replace(/"\d{4}-\d\d-\d\d"/g, '"DIA"')); };   // bal: o tempo dos balões de fala, sorteado
+const MIST = ['feitos', 'vez', 'fixo', 'leva', 'mapa', 'mapaB', 'pistas'];   // a direção por pistas: os mistérios novos nascem sem pista, e o mapa abre onde o carteiro já esteve
+const limpa = (d) => { const o = JSON.parse(JSON.stringify(d)); for (const k of FORA) delete o[k]; delete o.c2?.bal; if (JSON.stringify(o.c2?.mata) === MATA) delete o.c2.mata; if (JSON.stringify(o.c3?.anel) === ANEL) delete o.c3.anel; if (o.mist?.feitos?.length === 0 && JSON.stringify(o.mist.pistas) === '{}') for (const k of MIST) delete o.mist[k]; return JSON.parse(JSON.stringify(o).replace(/"\d{4}-\d\d-\d\d"/g, '"DIA"')); };   // bal: o tempo dos balões de fala, sorteado
 function difs(a, b, onde = '') {
   if (typeof a !== typeof b || a === null || b === null || typeof a !== 'object') return JSON.stringify(a) === JSON.stringify(b) ? [] : [`${onde}: era ${JSON.stringify(a)?.slice(0, 120)}, veio ${JSON.stringify(b)?.slice(0, 120)}`];
   return [...new Set([...Object.keys(a), ...Object.keys(b)])].flatMap((k) => difs(a[k], b[k], onde ? `${onde}.${k}` : k));
