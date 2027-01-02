@@ -26,6 +26,7 @@ const FUNDO_FRAG = `
   uniform vec3 pal[16]; uniform vec2 res; uniform float hz; uniform float tempo; uniform vec2 sol; uniform float un;
   ${BAYER}
   float hash(vec2 p){ return hs2(p); }
+  float risco(vec2 p, vec2 a, vec2 b){ vec2 e = b - a, q = p - a; return length(q - e * clamp(dot(q, e) / dot(e, e), 0.0, 1.0)); }
   // céu, montanhas e margem em (x, y) de tela; devolve o índice da cor do PICO-8
   int ceu(vec2 p, bool comSol){
     float ar = res.x / un;   // largura da tela em unidades de altura (posições acompanham a tela em pé ou deitada)
@@ -72,12 +73,15 @@ const FUNDO_FRAG = `
     // montanhas de longe (lilás) e de perto (ameixa), com contorno aceso pelo sol
     #define MONTE(x) (0.045 + 0.028 * sin((x) * 4.1 + 0.5) + 0.016 * abs(sin((x) * 9.3 + 2.0)) + 0.006 * sin((x) * 23.0))
     float hl = MONTE(u);
-    // a estátua do Deus Sapo no pico da esquerda: corpo redondo e os dois olhos
-    float u0 = -0.3 * ar;
-    vec2 ds = vec2(u - u0, v - MONTE(u0) + 0.004);
-    bool estatua = (length(ds * vec2(1.0, 1.6)) < 0.03 && ds.y > -0.01) || length(ds - vec2(-0.014, 0.021)) < 0.008 || length(ds - vec2(0.014, 0.021)) < 0.008;
+    // o Deus Sapo no pico da esquerda: montanha sentada, joelhos para os lados, cabeça baixa nos ombros e as árvores secas no lugar da coroa
+    float u0 = -0.3 * ar; vec2 ds = (vec2(u - u0, v - MONTE(u0) + 0.006)) / 1.25, da = vec2(abs(ds.x), ds.y);
+    bool estatua = false; if (da.x < 0.06 && ds.y > -0.012 && ds.y < 0.13) {
+      estatua = length(da * vec2(1.0, 0.92) - vec2(0.0, 0.018)) < 0.027 || length((da - vec2(0.03, 0.009)) * vec2(0.78, 1.0)) < 0.0125 || length((da - vec2(0.0, 0.047)) * vec2(0.52, 1.0)) < 0.0105 || length(da - vec2(0.0135, 0.0555)) < 0.0062;
+      float gs = min(min(risco(da, vec2(0.014, 0.058), vec2(0.026, 0.083)), risco(da, vec2(0.026, 0.083), vec2(0.0285, 0.108))), min(risco(da, vec2(0.024, 0.079), vec2(0.039, 0.095)), min(risco(da, vec2(0.006, 0.056), vec2(0.0095, 0.08)), risco(da, vec2(0.02, 0.054), vec2(0.036, 0.069))))); estatua = estatua || gs < (ds.y < 0.08 ? 0.0019 : 0.0013);
+    }
     if (v < hl || estatua) c = (v > hl - 0.004 && !estatua && comSol) ? 14 : (b < 0.25 ? 2 : 13);
-    if (estatua && length(ds - vec2(0.014, 0.021)) < 0.004 && sin(tempo * 0.7) > 0.96) c = 10;   // o olho brilha de vez em quando
+    if (estatua && v >= hl) c = ds.y < 0.014 && b < 0.5 ? 13 : 2;   // os pés somem na névoa
+    { float r = length(da - vec2(0.0135, 0.0535)), pulsa = 0.5 + 0.5 * sin(tempo * 0.55); if (v >= hl && r < 0.0034) c = pulsa > 0.12 ? 12 : 13; else if (estatua && r < 0.004 + 0.0055 * pulsa && b < 0.42 * pulsa) c = 12; }   // os olhos azuis acendem e apagam devagar
     float hp = 0.022 + 0.014 * sin(u * 5.7 + 1.0) + 0.008 * sin(u * 13.0 + 3.0);
     if (v < hp) c = (v > hp - 0.004 && comSol) ? 9 : 2;
     // a outra margem: mato escuro, árvores e a vila com as janelas acesas

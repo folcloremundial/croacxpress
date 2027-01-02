@@ -1,4 +1,4 @@
-// O Croac aparece: o Deus Sapo, de pedra e coroa, bravo, com o céu fechando e o trovão lá longe. Nada pula na tela, nada pisca forte e nenhum som começa alto: o céu
+// O Croac aparece: o Deus Sapo, o Guardião da Névoa, acorda com o céu fechando e o trovão lá longe. Nada pula na tela, nada pisca forte e nenhum som começa alto: o céu
 // escurece em dois segundos e o trovão cresce devagar (som.trovaoLonge). O que foi trapaceado vai embora pulando, como sapinhos. 1ª e 2ª vez: aviso. 3ª: o castigo.
 import * as THREE from 'three';
 import { criarSapoMenu } from '../../js/menu-sapo.js';
@@ -8,7 +8,7 @@ import { quepeTorto } from '../../js/chapeus.js';
 import { criarDeusSapo } from './deusSapo.js';
 
 const lin = (h) => new THREE.Color().setHex(h, THREE.LinearSRGBColorSpace), cor = (h) => new THREE.MeshBasicMaterial({ color: lin(h) }), liso = (a, b, x) => { const u = Math.max(0, Math.min(1, (x - a) / (b - a))); return u * u * (3 - 2 * u); };
-/** onde fica o carteirinho: ao pé do trono, do lado de fora do cartão */
+/** onde fica o carteirinho: ao pé dele, do lado de fora do cartão */
 const CARTEIRO = [-0.74, 3.0];
 /** o quepe torto do castigo na cabeça do boneco do menu, que não é o sapo do jogo */
 function quepeDoCastigo(c) {
@@ -48,7 +48,7 @@ function fujao(tipo) {
 let palco = null;
 async function montar(manchas) {
   if (palco) return palco; const cena = new THREE.Scene(), g = new THREE.Group(), camera = new THREE.PerspectiveCamera(40, 1, 0.1, 60), C = ceu(); cena.add(C.m, g);
-  const rei = await criarDeusSapo(cena, manchas), [CX, CZ] = CARTEIRO, c = await criarSapoMenu(cena, g, manchas); c.por(CX, 0, CZ, 2.75); c.atualizar(0); const torto = quepeDoCastigo(c);
+  const rei = await criarDeusSapo(cena), [CX, CZ] = CARTEIRO, c = await criarSapoMenu(cena, g, manchas); c.por(CX, 0, CZ, 2.75); c.atualizar(0); const torto = quepeDoCastigo(c);
   for (const [x, z, r, h] of [[-9, -14, 5, 3.2], [-3, -16, 6, 2.2], [5, -15, 6, 3.0], [12, -16, 6, 2.4]]) { const m = new THREE.Mesh(new THREE.ConeGeometry(r, h, 5), cor(0x1d2b53)), n = new THREE.Mesh(new THREE.ConeGeometry(r * 0.28, h * 0.28, 5), cor(0x83769c)); m.position.set(x, h / 2, z); n.position.set(x, h * 0.87, z + 0.02); m.rotation.y = n.rotation.y = x; g.add(m, n); }
   const nuvens = [[-4.6, 5.3, -5, 1], [3.4, 5.5, -5.4, -1], [-0.6, 6.2, -6, 1], [7.4, 4.9, -6.4, -1], [-8.2, 4.7, -6.4, 1]].map(([x, y, z, l], k) => { const n = nuvem(k + 1); n.scale.setScalar(2.1); g.add(n); return { n, x, y, z, l }; }), R = raio(); R.visible = false; g.add(R);
   const chuva = criarNuvemDoCastigo(() => {});
@@ -78,7 +78,7 @@ export function abrirCroac(K) {
     const chove = pend.n >= 3 && t > 3; B.torto.visivel(chove); if (chove) { const q = { x: CX - 0.06, y: -0.82, z: CZ, chaoY: 0, topo: (v) => v.set(CX, 0.8, CZ) }; B.chuva.passo(dt, q, cena, false); B.chuva.objetos()[0].scale.multiplyScalar(0.62); } else B.chuva.some();
     passoFujoes(dt); camera.aspect = l / a; camera.updateProjectionMatrix();
     // câmera baixa, quase no chão, olhando para cima: é ele que enche a tela. Chega um palmo mais perto enquanto ele julga
-    const d = (emPe ? Math.max(6.9, 2.5 / (Math.tan(20 * Math.PI / 180) * camera.aspect)) : 6.9) - 0.45 * liso(0, 5, t); camera.position.set(0.25, 0.95, d); camera.lookAt(0, 2.08, 0); camera.setViewOffset(l, a, emPe ? 0 : l * 0.27, emPe ? a * 0.2 : 0, l, a);
+    const d = (emPe ? Math.max(7.5, 2.6 / (Math.tan(20 * Math.PI / 180) * camera.aspect)) : 7.5) - 0.45 * liso(0, 5, t); camera.position.set(0.25, 0.95, d); camera.lookAt(0, 2.16, 0); camera.setViewOffset(l, a, emPe ? 0 : l * 0.27, emPe ? a * 0.2 : 0, l, a);
     renderer.setRenderTarget(null); renderer.setScissorTest(false); renderer.setViewport(0, 0, l, a); renderer.clear(); renderer.render(cena, camera); [u.fantasia.value, u.dorme.value, u.corteAgua.value] = ant; u.luz.value.copy(sol); g.drawImage(renderer.domElement, 0, 0, W, H);
   }
   // cada um salta do pé do Croac e vai embora em pulinhos, um atrás do outro

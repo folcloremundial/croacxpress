@@ -539,8 +539,7 @@ export const RAMPAS_SAPO = {
   Flanco: [12, 1, 0], Perna: [11, 3, 0], Barra: [15, 9, 0.35], Dedos: [9, 4, 0.35], Teia: [4, 2, 0.1], Labio: [7, 15, 0.35], Pinta: [7, 15, 0.35],
   Alca: [4, 2, 0], Bolsa: [4, 2, 0.35], Tampa: [9, 4, 0.6], Costura: [15, 4, 0.35], Correia: [2, 0, 0], Fivela: [10, 9, 0.5],
   Bolso: [4, 2, 0.22], Argola: [10, 9, 0.5], Carta: [7, 6, 0.4], Lacre: [8, 2, 0], Selo: [12, 1, 0],
-  PedraRei: [6, 5, 0.1], PedraPerna: [6, 5, 0.1], OuroRei: [15, 5, 0.1], PedraTrono: [13, 1, 0],   // o Deus Sapo de perto (src/security/deusSapo.js): pedra antiga com musgo, rachadura e ouro
-  Pedra: [6, 5, 0], OlhoPedra: [5, 0, 0], OlhoAceso: [10, 9, 0.35],
+  Pedra: [6, 5, 0],
   FolhaV: [11, 3, 0.35], BordaV: [3, 1, 0], AvessoV: [8, 2, 0], PetalaV: [14, 8, 0.35], AsaV: [7, 12, 0.35], CorpoV: [12, 1, 0],
   Boina: [5, 0, 0], Caule: [3, 1, 0], Crista: [8, 2, 0.2], Bico: [10, 9, 0.2], BicoS: [9, 4, 0.1], PenaG: [7, 6, 0.2], PenaS: [15, 6, 0.1], Lencol: [7, 6, 0.1], Furo: [0, 0, 9], Aro: [9, 4, 0.2], Metal: [6, 5, 0.2],
   Ret0: [8, 2, 0.2], Ret1: [14, 2, 0.2], Ret2: [10, 9, 0.2], Ret3: [12, 1, 0.2], Ret4: [11, 3, 0.2], Ret5: [7, 6, 0.2], Ponto: [15, 4, 0.35], Pompom: [7, 6, 0.35],
@@ -584,9 +583,9 @@ export function materialSapo(nome, manchas = null, pecas = null) {
   const [l, s, claro] = RAMPAS_SAPO[nome] ?? [11, 3, 0];
   const comManchas = nome === 'Green' && manchas;
   const nM = comManchas ? manchas.manchas.length : 1;
-  const tipo = { Green: 1, Perna: 2, Dobra: 2, Flanco: 2, Grao: 1, Pinta: 1, Dedos: 3, Teia: 3, Barra: 3, Black: 4, Red: 4, Brilho: 4, Linha: 4, Boina: 4, Caule: 4, Lacre: 4, Crista: 4, Bico: 4, BicoS: 4, PenaG: 4, PenaS: 4, Lencol: 4, Furo: 4, Aro: 4, Metal: 4, Pedra: 4, PedraRei: 4, PedraPerna: 4, OuroRei: 4, PedraTrono: 4, OlhoPedra: 4, OlhoAceso: 4 }[nome] ?? 0;   // o que cada malha vira na fantasia: 1 pele, 2 calça, 3 luva, 4 fica como é
+  const tipo = { Green: 1, Perna: 2, Dobra: 2, Flanco: 2, Grao: 1, Pinta: 1, Dedos: 3, Teia: 3, Barra: 3, Black: 4, Red: 4, Brilho: 4, Linha: 4, Boina: 4, Caule: 4, Lacre: 4, Crista: 4, Bico: 4, BicoS: 4, PenaG: 4, PenaS: 4, Lencol: 4, Furo: 4, Aro: 4, Metal: 4, Pedra: 4 }[nome] ?? 0;   // o que cada malha vira na fantasia: 1 pele, 2 calça, 3 luva, 4 fica como é
   return new THREE.ShaderMaterial({
-    name: nome, defines: { TIPO: tipo, ...(pecas ? { PECAS: '' } : nome === 'Green' ? { PELE: '' } : nome === 'Yellow' ? { BARRIGA: '' } : {}), ...(nome === 'Red' ? { OLHO: '' } : nome === 'Black' || nome === 'Brilho' ? { PUPILA: '' } : {}), ...(comManchas ? { MANCHAS: '', NM: nM, ...(manchas.flanco ? { FLANCO: '' } : {}) } : nome === 'PedraRei' || nome === 'PedraPerna' || nome === 'OuroRei' || nome === 'PedraTrono' ? { ANTIGA: ['PedraRei', 'PedraPerna', 'OuroRei', 'PedraTrono'].indexOf(nome), NM: 1 } : nome === 'Perna' ? { PERNA: '', NM: 1 } : ['Dedos', 'Teia', 'Barra'].includes(nome) ? { PE: '', NM: 1 } : { NM: 1 }) },
+    name: nome, defines: { TIPO: tipo, ...(pecas ? { PECAS: '' } : nome === 'Green' ? { PELE: '' } : nome === 'Yellow' ? { BARRIGA: '' } : {}), ...(nome === 'Red' ? { OLHO: '' } : nome === 'Black' || nome === 'Brilho' ? { PUPILA: '' } : {}), ...(comManchas ? { MANCHAS: '', NM: nM, ...(manchas.flanco ? { FLANCO: '' } : {}) } : nome === 'Perna' ? { PERNA: '', NM: 1 } : ['Dedos', 'Teia', 'Barra'].includes(nome) ? { PE: '', NM: 1 } : { NM: 1 }) },
     uniforms: {
       ...luzDoCeu, ...pecas, tc: uniformes.tc, tp: uniformes.tp, tf: uniformes.tf,
       dorme: uniformes.dorme, fantasia: uniformes.fantasia, pico: uniformes.pico, corteAgua: uniformes.corteAgua, projCam: uniformes.projCam, tempo: uniformes.tempo, aneis: uniformes.aneis, aneisDir: uniformes.aneisDir, aneisCaixa: uniformes.aneisCaixa, luz: uniformes.luz, lim: uniformes.lim, cl: { value: rgb3(l) }, cs: { value: rgb3(s) }, claro: { value: claro },
@@ -785,26 +784,6 @@ export function materialSapo(nome, manchas = null, pecas = null) {
         if (dorme > 0.5) {   // pálpebra: a cor da pele, com o risco do olho fechado
           bool br = fantasia > 0.5 && fantasia < 3.5; a = br ? vec3(1.0, 0.945, 0.91) : vec3(0.0, 0.894, 0.212); b = br ? vec3(0.761, 0.765, 0.78) : vec3(0.0, 0.529, 0.318); if (fantasia > 4.5 && tf.x < 0.5) { a = tc[12]; b = tc[13]; }
           if (abs(vB.z - 0.0119 + 60.0 * (vB.y + 0.0105) * (vB.y + 0.0105)) < 0.00032) { a = vec3(0.0); b = a; }
-        }
-        #endif
-        #ifdef ANTIGA
-        {   // em pixel grande e preso à pedra: musgo por cima, rachadura fina e veio de ouro
-          #if ANTIGA == 1
-          vec3 q = floor(vec3(vB.x, vB.y * 0.3, vB.z) * 46.0) / 46.0;
-          #else
-          vec3 q = floor(vB * 50.0 * 46.0) / 46.0;
-          #endif
-          float g = ruido(q.xz * 9.0 + q.y * 5.0) * 0.65 + ruido(q.yx * 17.0 + q.z * 11.0) * 0.35;
-          #if ANTIGA == 2
-          // placas de ouro no peito, como uma couraça; a boca fica de pedra clara
-          if (vB.y > -0.0092 && n.y < 0.3) { float fx = fract(vW.y * 3.4); a = fx > 0.82 ? vec3(0.671, 0.322, 0.212) : vec3(1.0, 0.925, 0.153); b = fx > 0.82 ? a : vec3(1.0, 0.639, 0.0); v += 0.2; }
-          else if (g > 0.68) a = vec3(0.761, 0.765, 0.78);
-          #elif ANTIGA == 3
-          if (fract(vB.y * 2.2) < 0.05) { a = vec3(0.0); b = a; } else if (n.y * 0.5 + (g - 0.5) * 1.6 > 0.42) { a = vec3(0.0, 0.529, 0.318); b = vec3(0.114, 0.169, 0.325); }
-          #else
-          float m = n.y * 0.62 + (g - 0.5) * 1.35; if (abs(ruido(q.xy * 7.0 + q.z * 6.0 + 3.0) - 0.5) < 0.035) { a = vec3(0.514, 0.463, 0.612); b = vec3(0.0); v -= 0.15; }
-          if (m > 0.5) { a = m > 0.9 && g > 0.7 ? vec3(0.0, 0.894, 0.212) : vec3(0.0, 0.529, 0.318); b = vec3(0.373, 0.341, 0.31); }   // sombra nunca azul-escura: é a cor do céu, e o braço sumia nele
-          #endif
         }
         #endif
         vec3 c = v > lim.x ? a : (v > lim.y ? (xz ? b : a) : b);

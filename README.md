@@ -31,8 +31,8 @@ esta pasta é a do site público.
 - `js/ui.js`: fonte de pixel 3×5 com acentos, contadores, bússola, botões, falas.
 - `js/som.js`: sons sintetizados e as vozes de sílabas de cada bicho (tom fixo por personagem).
 - `assets/sapo-carteiro.glb`: sapo (base Quaternius Frog, CC0) + bolsa e chapéus; `assets/manchas.json`: manchas da pele.
-- `assets/deus-sapo.glb`: a estátua do Deus Sapo no Vale (base Quaternius Frog, CC0). Arquivo só dela: não depende do sapo carteiro.
   Gerados por `tools/sapo/montar_glb.py` e `tools/sapo/manchas.py`. Fonte e licença: `lib/sapo/FONTES.md`.
+- `assets/deus-sapo.glb`: o Deus Sapo, o Guardião da Névoa. Modelo próprio, esculpido por código em `tools/sapo/deus-sapo/esculpir.mjs` (nada vem do sapo carteiro); pintura, olhos, névoa e movimento em `js/deus-sapo.js`. É o mesmo no Vale, no Ninho e nos avisos.
 
 ## Chão, plantas e patas no relevo
 

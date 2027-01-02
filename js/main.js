@@ -28,7 +28,7 @@ import { criarMalhaAgua } from './aguaMalha.js';
 import { chapeuFolha, NOME_FOLHA } from './chapeu-folha.js';
 import { chapeuReal, NOME_REAL } from './chapeu-real.js';
 import { juntarSoltos, juntarFolhas, aoDesenhar } from './juntos.js';
-import { versaoLonge } from './geo.js';
+import { criarDeusSapo } from './deus-sapo.js';
 import { criarMundo, CASAS, CORREIO, PRESENTE_COROA, DEUS } from './mundo.js';
 import { criarInsetos } from './insetos.js';
 import { criarVila } from './vila.js';
@@ -224,25 +224,17 @@ const FAIXA_MENU = (() => { let i = Math.floor(Math.random() * 4); try { const v
 sapo.colocar(NASCER.x, NASCER.z); sapo.rumo = Math.PI; sapo.rumoAlvo = Math.PI;
 cam.alvo.set(sapo.x, sapo.y + 0.6, sapo.z);
 
-// o Deus Sapo: estátua de pedra de coroa no alto das montanhas; quando é convocado,
-// os olhos acendem e ele fala
+// o Deus Sapo: o Guardião da Névoa dorme no alto das montanhas (deus-sapo.js). Quando é convocado, ergue a cabeça devagar, as pálpebras de pedra abrem e os olhos acendem em azul
 const deus = await (async () => {
-  const g = await abrirGlb(new GLTFLoader(), 'assets/deus-sapo.glb'), raiz = g.scene, olhos = [];   // arquivo só dele: mexer no sapo carteiro não mexe na estátua
-  raiz.traverse((o) => {
-    if (!o.isMesh) return;
-    const n = o.material.name, ac = ['Bolsa', 'Tampa', 'Costura', 'Correia', 'Fivela', 'Bolso', 'Argola', 'Carta', 'Lacre', 'Selo', 'Alca', 'Quepe', 'Aba', 'Distintivo', 'Petala', 'Miolo'];
-    if (ac.includes(n)) { o.visible = false; return; }
-    o.material = materialSapo(n === 'Black' ? 'OlhoPedra' : ['Coroa', 'Gema', 'GemaAzul'].includes(n) ? n : 'Pedra'); o.frustumCulled = false;
-    if (n === 'Black') olhos.push(o);
-  });
-  const y = altura(DEUS.x, DEUS.z), grupo = new THREE.Group();
-  raiz.scale.setScalar(0.3 * 4); grupo.add(raiz); grupo.position.set(DEUS.x, y + 0.6, DEUS.z); grupo.rotation.y = Math.atan2(CORREIO.x - DEUS.x, CORREIO.z - DEUS.z); cena.add(grupo);
+  const D = await criarDeusSapo(), y = altura(DEUS.x, DEUS.z), { grupo } = D;
+  grupo.scale.setScalar(0.87); grupo.position.set(DEUS.x, y + 0.6, DEUS.z); grupo.rotation.y = Math.atan2(CORREIO.x - DEUS.x, CORREIO.z - DEUS.z); cena.add(grupo);
   const base = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 3.0, 0.8, 8), materialSapo('Pedra')); base.position.set(DEUS.x, y + 0.2, DEUS.z); cena.add(base);
-  mundo.col.adicionar({ x: DEUS.x, z: DEUS.z, r: 2.6, base: y - 0.5, topo: y + 4.5, tipo: 'deus' });
+  // a colisão segue o corpo: pedestal, joelhos, tronco e cabeça (que fica à frente), em degraus por onde dá para subir
+  const frente = (d) => ({ x: DEUS.x + Math.sin(grupo.rotation.y) * d, z: DEUS.z + Math.cos(grupo.rotation.y) * d });
+  for (const [d, r, topo] of [[0, 2.7, 0.6], [0.05, 2.35, 2.0], [-0.2, 1.75, 3.25], [0.45, 1.25, 4.5]]) mundo.col.adicionar({ ...frente(d), r, base: y - 3, topo: y + topo, tipo: 'deus' });
   // de longe, a estátua com menos triângulos; coberta pela névoa, nem é desenhada
-  const partes = []; grupo.traverse((o) => { if (!o.isMesh) return; const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); partes.push({ o, perto: o.geometry, longe: o.name === 'Frog_1' ? versaoLonge(g, g.boundingSphere.radius / 11) : o.geometry }); });
-  let foi = false; aoDesenhar(cena, (cam) => { if (cam.isOrthographicCamera) return; const d = Math.hypot(cam.position.x - DEUS.x, cam.position.z - DEUS.z), l = d > (foi ? 38 : 42); if (l !== foi) { foi = l; for (const q of partes) q.o.geometry = l ? q.longe : q.perto; } grupo.visible = d < uniformes.nevoaD.value.y + 5; });
-  return { grupo, olhos, y, acordar() { for (const o of olhos) o.material = materialSapo('OlhoAceso'); } };
+  let foi = false, antes = 0; aoDesenhar(cena, (cam) => { if (cam.isOrthographicCamera) return; const d = Math.hypot(cam.position.x - DEUS.x, cam.position.z - DEUS.z), t = uniformes.tempo.value; foi = d > (foi ? 38 : 42); D.longe(foi); grupo.visible = d < uniformes.nevoaD.value.y + 5; if (t !== antes) D.passo(t, Math.min(0.1, Math.max(0, t - antes))); antes = t; });
+  return { grupo, y, acordar: D.acordar, dormir: D.dormir };
 })();
 
 // eventos cômicos aleatórios e segredos do vale (eventos.js)
@@ -362,7 +354,7 @@ function carregar() {
   if (d.fase) est.fase = d.fase; if (typeof d.fome === 'number') est.fome = d.fome;
   (d.luzes ?? []).forEach((a, i) => { if (a && mundo.vagalumes[i]) acender(mundo.vagalumes[i], true); });
   (d.coral ?? []).forEach((a, i) => { if (a && mundo.pedrasCoral[i]) mundo.pedrasCoral[i].cantou = true; });
-  if (['pedidos', 'voltar', 'fim'].includes(est.fase)) deus.acordar();
+  if (['pedidos', 'voltar', 'fim'].includes(est.fase)) deus.acordar(true);
   return true;
 }
 const comGuarda = !depurar || new URLSearchParams(location.search).get('guarda') === '1';   // a bancada mexe em moedas e fôlego de propósito
@@ -427,7 +419,7 @@ function aplicarMundo(d, mudou) {
   if (est.mist.poco >= 2 && est.final) vila.poco.agua.visible = true;
   if (tem('meias')) d.meias.forEach((v, i) => { if (v && vila.meias[i]) { vila.meias[i].pega = true; vila.meias[i].m.visible = false; } }); if (tem('garrafa') && d.garrafa) { vila.garrafa.achada = true; vila.garrafa.m.visible = false; }
   if (tem('luzes')) d.luzes.forEach((v, i) => { if (v && mundo.vagalumes[i] && !mundo.vagalumes[i].aceso) acender(mundo.vagalumes[i]); }); if (tem('coral')) d.coral.forEach((v, i) => { if (v && mundo.pedrasCoral[i]) mundo.pedrasCoral[i].cantou = true; });
-  if (tem('fase') && d.fase !== 'tutorial' && typeof d.fase === 'string') { est.fase = d.fase; if (d.fase !== antes && ['pedidos', 'voltar', 'fim'].includes(d.fase)) deus.acordar(); } if (tem('faseAntes')) est.faseAntes = d.faseAntes;
+  if (tem('fase') && d.fase !== 'tutorial' && typeof d.fase === 'string') { est.fase = d.fase; if (d.fase !== antes && ['pedidos', 'voltar', 'fim'].includes(d.fase)) deus.acordar(true); } if (tem('faseAntes')) est.faseAntes = d.faseAntes;
 }
 /** o relógio do mundo é o do anfitrião. O poder que o convidado comeu continua durando o mesmo tempo */
 function acertarHora(h) {
@@ -518,7 +510,7 @@ if (depurar) window.__vigia = vigia;
 if (TESTES) { const q = new URLSearchParams(location.search), h = parseFloat(q.get('hora')), k = parseFloat(q.get('ritmo'));
   if (CLIMAS.includes(q.get('clima'))) { clima.mudar(q.get('clima')); clima.preso = true; if (clima.nome === 'pos') clima.arcoTem = true; clima.saltar(); }
   if (h >= 0 && h < 24) clima.irParaHora(h); if (k > 0) clima.ritmo = Math.min(200, k); }
-if (depurar) window.__jogo = { entregas, efx, missao: () => missao(), podePlanar: () => podePlanar(),  get vizinhos() { return vizinhos; }, insAtual: () => insAtual(), get ninho() { return ninho; }, get lago() { return lago; }, get anelP() { return anelP; }, get mataB() { return mataB; }, get cap6() { return cap6; }, get noturno() { return noturno; }, irAoLago, entrarNoLago: (c6, i) => entrarNoLago(c6, i), pousarNoLago: (a, r) => pousarNoLago(a, r), entrarNoNinho: (c5, i) => entrarNoNinho(c5, i), get cap5() { return cap5; }, get especiais() { return especiais; }, alto, copa, mirante, bolsa: () => itensDaBolsa(), emprestarTudo, trocarChapeu, abrirMenu, bichos: () => [insetos, bosque.insetos, patio.insetos].flatMap((s) => s.lista), get tesouros() { return tesouros; }, get retorno() { return retorno; }, get trofeus() { return trofeus; }, graficos, opc, noMenu: (p) => ui.noMenu(p), get trava() { return trava; }, get recibos() { return recibos; }, get anuncios() { return anuncios; }, mostrarPagar, acertarLoja, lerSalvo: () => ler().dados, gente, get cap3() { return cap3; }, get serra() { return serra; }, memoria, irSerra: () => { est.titulo = false; est.jaComecou = true; return entrarNaSerra(true); }, sairSerra: (d) => sairDaSerra(true, d), subirSerra: () => { est.titulo = false; est.jaComecou = true; return entrarNaSerra(true, true); }, get cap4() { return cap4; }, testarMalandro: (z) => testarMalandro(z), irAoNinho, irVale: () => irVale(), testarMissao: (e) => comecarTesteDaMissao(e), voltarAoBosque: () => voltarAoBosque(), entrarPelaHistoria: () => entrarPelaHistoria(), bosqueVivo: () => bosque, get divertido() { return divertido; }, abrirMenu: (n) => abrirMenu(n), irParaJogo: () => irParaJogo(), camera, renderer, pantano, irPantano: () => { est.titulo = false; est.jaComecou = true; entrarNoPantano(); }, apertarNota: () => apertarNota(), soltarNota: (c) => soltarNota(c), montar: (z) => prepararMapa(z), voltarAoNinho, LUGARES, DESPENSA, carregarParte, clima, som, tela, ui, treino, patio, irValeDoPatio: (j) => irValeDoPatio(j), coaxar: () => cantar(), lingua: () => lingua(), ler: () => ACOES_MOVEL.estante().f(), controle, altura, insetos, get casa() { return casa; }, est, get sapo() { return sapo; }, mundo, CORREIO, get marcos() { return mundo.marcos.lista; }, cam, CASAS, salvar, eventos, uniformes, moradores, bosque, irBosque: (j) => irBosque(j), irAoNinho, irVale: (j) => irVale(j), tunel, entrar: () => { comecar(); }, irParaJogo: () => { irParaJogo(); } };
+if (depurar) window.__jogo = { deus, entregas, efx, missao: () => missao(), podePlanar: () => podePlanar(),  get vizinhos() { return vizinhos; }, insAtual: () => insAtual(), get ninho() { return ninho; }, get lago() { return lago; }, get anelP() { return anelP; }, get mataB() { return mataB; }, get cap6() { return cap6; }, get noturno() { return noturno; }, irAoLago, entrarNoLago: (c6, i) => entrarNoLago(c6, i), pousarNoLago: (a, r) => pousarNoLago(a, r), entrarNoNinho: (c5, i) => entrarNoNinho(c5, i), get cap5() { return cap5; }, get especiais() { return especiais; }, alto, copa, mirante, bolsa: () => itensDaBolsa(), emprestarTudo, trocarChapeu, abrirMenu, bichos: () => [insetos, bosque.insetos, patio.insetos].flatMap((s) => s.lista), get tesouros() { return tesouros; }, get retorno() { return retorno; }, get trofeus() { return trofeus; }, graficos, opc, noMenu: (p) => ui.noMenu(p), get trava() { return trava; }, get recibos() { return recibos; }, get anuncios() { return anuncios; }, mostrarPagar, acertarLoja, lerSalvo: () => ler().dados, gente, get cap3() { return cap3; }, get serra() { return serra; }, memoria, irSerra: () => { est.titulo = false; est.jaComecou = true; return entrarNaSerra(true); }, sairSerra: (d) => sairDaSerra(true, d), subirSerra: () => { est.titulo = false; est.jaComecou = true; return entrarNaSerra(true, true); }, get cap4() { return cap4; }, testarMalandro: (z) => testarMalandro(z), irAoNinho, irVale: () => irVale(), testarMissao: (e) => comecarTesteDaMissao(e), voltarAoBosque: () => voltarAoBosque(), entrarPelaHistoria: () => entrarPelaHistoria(), bosqueVivo: () => bosque, get divertido() { return divertido; }, abrirMenu: (n) => abrirMenu(n), irParaJogo: () => irParaJogo(), camera, renderer, pantano, irPantano: () => { est.titulo = false; est.jaComecou = true; entrarNoPantano(); }, apertarNota: () => apertarNota(), soltarNota: (c) => soltarNota(c), montar: (z) => prepararMapa(z), voltarAoNinho, LUGARES, DESPENSA, carregarParte, clima, som, tela, ui, treino, patio, irValeDoPatio: (j) => irValeDoPatio(j), coaxar: () => cantar(), lingua: () => lingua(), ler: () => ACOES_MOVEL.estante().f(), controle, altura, insetos, get casa() { return casa; }, est, get sapo() { return sapo; }, mundo, CORREIO, get marcos() { return mundo.marcos.lista; }, cam, CASAS, salvar, eventos, uniformes, moradores, bosque, irBosque: (j) => irBosque(j), irAoNinho, irVale: (j) => irVale(j), tunel, entrar: () => { comecar(); }, irParaJogo: () => { irParaJogo(); } };
 const vibrar = (ms) => { if (!opc.vibrar) return; try { navigator.vibrate?.(ms); } catch {} };
 
 // quem está com a palavra agora (só enquanto as letras aparecem): mexe a boca e a cabeça
@@ -2523,7 +2515,7 @@ function travessia() {
   return { sapo: naTela(m.x, m.y + 0.45, m.z), previa: q ? { pts: q.pts.map((p) => naTela(p.x, p.y + 0.3, p.z)).filter(Boolean), fim: naTela(q.fim.x - (q.parede ? q.fim.nx * 0.3 : 0), q.fim.y + (q.parede ? 0.35 : 0.05), q.fim.z - (q.parede ? q.fim.nz * 0.3 : 0)), parede: !!q.parede, pode: q.pode } : null };
 }
 // ── câmera em terceira pessoa ──
-const _camP = new THREE.Vector3(), _camQ = new THREE.Vector3(), _camR = new THREE.Vector3();   // reaproveitados: nada de vetor novo a cada quadro
+const _camP = new THREE.Vector3(), _camQ = new THREE.Vector3(), _camR = new THREE.Vector3(), _camD = new THREE.Vector3(), _camE = new THREE.Vector3();   // reaproveitados: nada de vetor novo a cada quadro
 // a câmera nunca chega a menos de CAM_MIN metros do sapo; CAM_SOBE: quanto ela tenta subir quando algo grande tapa
 const CAM_MIN = 2.9, CAM_TOPO = 1.36, _mira = new THREE.Vector3();
 const CAM_SOBE = [0.18, 0.34, 0.5, 0.66, 0.84, 1.1], CAM_DESCE = [-0.2, -0.4, -0.6, -0.8, -1], CAM_OCO = [0, 0.2, 0.4, 0.6, 0.8];   // (debaixo de uma copa ela desce, em vez de entrar nas folhas)
@@ -2653,6 +2645,12 @@ function atualizarCamera(dt) {
   camera.position.copy(p);
   // puxada para cima do sapo, ela mira um pouco à frente: a borda de baixo da tela nunca olha para trás (era ali que a parede aparecia como uma faixa)
   if (naSerra && cam.puxa > 0.005) { const dx = mira.x - p.x, dz = mira.z - p.z, d = Math.hypot(dx, dz), falta = Math.max(0, (p.y - mira.y) * 0.5 - d) * Math.min(1, cam.puxa * 3); camera.lookAt(mira.x - Math.sin(cam.yaw) * falta, mira.y, mira.z - Math.cos(cam.yaw) * falta); } else camera.lookAt(mira);
+  // conversa com o Deus Sapo: a câmera se afasta devagar e olha de baixo para cima, para ele caber inteiro na tela
+  cam.deus = Math.max(0, Math.min(1, (cam.deus ?? 0) + (est.zona === 'vale' && !est.dentro && est.falas.length && Math.hypot(sapo.x - DEUS.x, sapo.z - DEUS.z) < 7 ? 1 : -1) * dt / 2.4));
+  if (cam.deus > 0) {
+    const k = cam.deus * cam.deus * (3 - 2 * cam.deus), r = deus.grupo.rotation.y, em = camera.aspect < 1 ? 13 : 9.4, x = DEUS.x + Math.sin(r - 0.1) * em, z = DEUS.z + Math.cos(r - 0.1) * em; _camD.copy(mira).lerp(_camE.set(DEUS.x, deus.y + (camera.aspect < 1 ? 2.2 : 3.1), DEUS.z), k);
+    camera.position.lerp(_camE.set(x, Math.max(deus.y + 1.5, altura(x, z) + 0.7), z), k); camera.lookAt(_camD);
+  }
   mundo.ceu.position.copy(camera.position); bosque.ceu.position.copy(camera.position); pantano?.ceu.position.copy(camera.position); serra?.ceu.position.copy(camera.position); if (NINHO) { ninho?.ceu.position.copy(camera.position); lago?.ceu.position.copy(camera.position); }
 }
 

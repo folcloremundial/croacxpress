@@ -55,19 +55,19 @@ export async function criarSapoMenu(cena, pai, manchas) {
   }
 
   const s = { corpo, pivo, t: 0, sq: mola(3.4, 0.36), abaixa: mola(2.6, 0.5), pitch: mola(2.2, 0.55, -0.16), roll: mola(1.5, 0.6), giro: mola(1.3, 0.75), yawC: mola(2.4, 0.7), pitC: mola(2.6, 0.7), rolC: mola(1.8, 0.6), frente: mola(2.0, 0.6),
-    alvo: null, porte: 0, coaxoT: -9, boca: 0, aceno: 0, rumo: 0.5, pulo: null, noAr: false, chao: V(), sopro: 0, festa: false, alegre: mola(3, 0.5) };
+    alvo: null, coaxoT: -9, boca: 0, aceno: 0, rumo: 0.5, pulo: null, noAr: false, chao: V(), sopro: 0, festa: false, alegre: mola(3, 0.5) };
   /** pula até (x, y, z), no espaço do pai. alto: altura do arco; dura: tempo no ar */
   s.pular = (x, y, z, { alto = 0.5, dura = 0.55, rumo = null, aoSair = null, aoCair = null, parafuso = 0 } = {}) => { if (s.pulo) return false; s.pulo = { t: 0, de: s.chao.clone(), ate: new THREE.Vector3(x, y, z), alto, dura, rumo, aoSair, aoCair, parafuso }; return true; };
   s.por = (x, y, z, rumo) => { s.chao.set(x, y, z); s.rumo = rumo; };
   s.coaxar = () => { s.coaxoT = s.t; s.sq.d -= 1.2; };
-  s.apontar = () => (s.dedo = pernas.apontar('FrontR')); s.tamanho = (v) => pernas.tamanho(v); s.cabeca = osso.Head; s.pontaBoca = (v) => { boca.getWorldPosition(v); return v; };
+  s.apontar = () => (s.dedo = pernas.apontar('FrontR')); s.cabeca = osso.Head; s.pontaBoca = (v) => { boca.getWorldPosition(v); return v; };
   s.esconder = (sim) => { corpo.visible = !sim; };
   /** estica a língua até um ponto do mundo (null recolhe) */
   s.lingua = (alvo) => { lingua.visible = !!alvo; if (!alvo) return; s.pontaBoca(a); b.subVectors(alvo, a); const l = b.length(), k = escala(); lingua.position.copy(a); fita.quaternion.setFromUnitVectors(u.set(0, 1, 0), b.normalize()); fita.scale.set(k * (1 - 0.25 * min(1, l)), l, k * (1 - 0.25 * min(1, l))); ponta.position.copy(alvo).sub(a); ponta.scale.setScalar(k); };
   const AGACHA = 0.24, eixoX = V(), CIMA = new THREE.Vector3(0, 1, 0), G = new THREE.Quaternion();
   s.atualizar = (dt, folha = 0) => {
     s.alegre.alvo = s.festa ? 1 : 0; const W = THREE.MathUtils.clamp(s.alegre.passo(dt), 0, 1.15);   // 0 = o boneco de sempre
-    s.t += dt; const t = s.t, J = s.pulo; let voo = -1, alto = 0; corpo.position.copy(s.chao); s.abaixa.alvo = 0; s.pitch.alvo = -0.16 - s.porte + 0.018 * sin(t * 0.9); s.frente.alvo = 0;   // porte: peito erguido (o Deus Sapo)
+    s.t += dt; const t = s.t, J = s.pulo; let voo = -1, alto = 0; corpo.position.copy(s.chao); s.abaixa.alvo = 0; s.pitch.alvo = -0.16 + 0.018 * sin(t * 0.9); s.frente.alvo = 0;
     if (J) {
       J.t += dt; const v = (J.t - AGACHA) / J.dura; if (J.rumo !== null) s.rumo += (J.rumo - s.rumo) * min(1, dt * 9);
       if (v < 0) { s.abaixa.alvo = -0.075; s.pitch.alvo = 0.02; s.frente.alvo = -0.05; }
