@@ -11,6 +11,7 @@ const inteiro = (n) => (Number.isFinite(n) && n > 0 ? Math.floor(n) : 0);
 export const saldo = (est, uso) => inteiro(est.moedas) + (uso === 'enfeite' ? inteiro(est.moedasP) : 0);
 /** paga se der. uso: 'enfeite' (gasta primeiro as de pacote e guarda as ganhas, que servem para tudo) ou 'jogo' (só ganhas) */
 export function pagar(est, preco, uso) {
+  if (est.castigo) { est.aoNaoVender?.(); return false; }   // o castigo do Croac: nenhuma compra com moedas
   if (!Number.isInteger(preco) || preco <= 0 || saldo(est, uso) < preco) return false;
   const p = uso === 'enfeite' ? Math.min(inteiro(est.moedasP), preco) : 0;
   est.moedasP = inteiro(est.moedasP) - p; est.moedas = inteiro(est.moedas) - (preco - p); est.moedaT = est.t; return true;

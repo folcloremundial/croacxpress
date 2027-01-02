@@ -32,7 +32,7 @@ const LISTAS = [
     ['chef', 'CHEF DO BREJO', 'COZINHE O SEU PRIMEIRO PRATO.', sim((e) => e.stats?.pratos > 0)],
     ['banho', 'BANHO TOMADO', 'RELAXE NUMA BANHEIRA ATÉ O FIM.', sim((e) => n(e, 'banho') > 0)],
     ['rede', 'SONHO DE REDE', 'DURMA NUMA REDE ATÉ DESCANSAR.', sim((e) => n(e, 'rede') > 0 || e.stats?.sonambulo > 0)],
-    ['estilo', 'ESTILO PRÓPRIO', 'USE UM CHAPÉU QUE NÃO SEJA O QUEPE.', sim((e, s) => s.chapeu && s.chapeu !== 'quepe')],
+    ['estilo', 'ESTILO PRÓPRIO', 'USE UM CHAPÉU QUE NÃO SEJA O QUEPE.', sim((e, s) => s.chapeu && s.chapeu !== 'quepe' && s.chapeu !== 'torto')],
     ['pendurado', 'PENDURADO', 'AGARRE UMA ARGOLA DO CORREIO COM A LÍNGUA, NA SERRA.', sim((e) => e.c4?.argolas > 0)],
     ['alvo', 'NO ALVO', 'JOGUE UMA CARTA NUMA CAIXA DISTANTE, NA SERRA.', sim((e) => tam(e.c4?.caixas) > 0)],
   ], [

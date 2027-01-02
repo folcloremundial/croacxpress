@@ -15,6 +15,8 @@ export function criarRecibos({ passe }) {
   const valem = () => Object.values(R.r).filter((o) => o && !o.x);
   L.tem = (p) => valem().some((o) => o.p === p); L.semAnuncios = () => passe.completo() || L.tem(SEM_ANUNCIOS); L.cupom = () => R.cupom && L.tem(SEM_ANUNCIOS);
   L.pendente = () => R.pend.length > 0;
+  /** os recibos assinados, para o servidor saber que moedas foram compradas ao guardar o save na nuvem */
+  L.selos = () => valem().map((o) => o.t).slice(0, 40);
   L.roupas = () => valem().filter((o) => o.p.startsWith('skin_')).map((o) => o.p.slice(5));
   /** recibo guardado que não é do servidor não vale nada */
   L.pronto = (async () => { let caiu = false; for (const [id, o] of Object.entries(R.r)) if (!o || typeof o.p !== 'string' || typeof o.t !== 'string' || !(await seloCerto(o.t, passe.aparelho(), 'L1', o.p))) { delete R.r[id]; caiu = true; } if (caiu) gravar(); return caiu; })();

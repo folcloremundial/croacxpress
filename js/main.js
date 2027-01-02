@@ -9,6 +9,9 @@ import { criarMato } from './mato.js';
 import * as THREE from 'three';
 import { vidaDoVale, coracoesDoSalvo } from './salvo.js';
 import { guardar, ler, apagarTudo, conferirSalvo, aoGuardar } from './integridade.js';
+import { RECUSAS, denunciar, saber, semTrapaca, temConta } from '../src/security/trato.js';
+import { ALCANCE_LINGUA, ESCALANDO, LEVADO, NADANDO, PLANANDO, PROVA } from '../src/security/julgamento.js';
+import { criarNuvemDoCastigo } from './castigo.js';
 import { espelhar, recuperar } from './espelho.js';
 import { criarGuarda, selarRoupas, saveAntigoSuspeito } from '../src/security/antiCheat.js';
 import { OFICIAL } from '../src/config/officialLinks.js';
@@ -297,13 +300,13 @@ let passe = null, telaDoPasse = null, recibos = null;   // o Passe Completo (src
 let guarda = null, suspeita = null, apagando = false;   // COMEÇAR DO ZERO: a página fechando não pode gravar o progresso de volta
 let parceria = null, amigo = null; const visita = portal ? null : visitaGuardada();   // jogar com um amigo (src/parceria). visita: este aparelho é o convidado, no mundo do anfitrião
 function salvar() {
-  if (est.teste || apagando || guarda?.travado) return;   // área de teste do Pântano: o jogo salvo fica como estava
+  if (est.teste || apagando || guarda?.travado || flagrando) return;   // área de teste do Pântano: o jogo salvo fica como estava
   const d = dadosDoSave(); guardar(visita ? saveDaVisita(ler().dados, d) : d); parceria?.salvou();
 }
 function dadosDoSave() {
   return { passe: passe?.dados(),
       entregues: CASAS.filter((c) => c.entregue).map((c) => c.id), gotas: mundo.gotas.map((g, i) => (g.pega ? i : -1)).filter((i) => i >= 0), abertos: est.abertos, segredos: est.segredos, lugares: est.lugares, vitrolaVezes: est.vitrolaVezes ?? 0, c2: est.c2, c3: est.c3, c4: est.c4, c5: est.c5, c6: est.c6, f3: est.f3, bosque: bosque.estado(),
-      peixes: est.peixes, album: est.album, redes: est.redes, fantasia: est.fantasia, chapeus: est.chapeus, chapeu: est.fantasia ? est.chapeuAntes : sapo.chapeu, vidaVale: est.vidaAlvo, final: est.final, coroa: !mundo.presente.visible,
+      peixes: est.peixes, album: est.album, redes: est.redes, fantasia: est.fantasia, chapeus: est.chapeus, chapeu: est.fantasia ? est.chapeuAntes : sapo.chapeu === 'torto' ? est.chapeuReto ?? 'quepe' : sapo.chapeu, castigo: est.castigo ?? undefined, vidaVale: est.vidaAlvo, final: est.final, coroa: !mundo.presente.visible,
       fase: est.fase, faseAntes: est.faseAntes, tutFeito: est.tutFeito ?? 0, ...salvarEconomia(est), ...salvarTesouros(est), ...salvarRetorno(est), relogio: est.relogio, dia: est.dia, ceu: clima.estado(), lar: est.carregando ? { ...est.lar, guardados: [...est.lar.guardados, est.carregando.id] } : est.lar, inv: est.inv, cartasDia: est.cartasDia, cartasProx: est.cartasProx, buff: est.buff, vitrola: est.vitrola, stats: est.stats, trofeus: est.trofeus, viz: est.viz, selos: est.selos, up: est.up, vida: est.vida, fome: est.fome, prog: est.prog, nivelPulo: sapo.nivelPulo, ventosas: sapo.ventosas, mist: est.mist, travessuras: est.travessuras, vistos: est.vistos, meias: vila.meias.map((m) => m.pega), garrafa: vila.garrafa.achada, luzes: mundo.vagalumes.map((v) => v.aceso), coral: mundo.pedrasCoral.map((p) => p.cantou),
   };
 }
@@ -346,7 +349,7 @@ function carregar() {
   est.abertos = mundo.esconderijos.map((q, i) => (q.aberto ? i : -1)).filter((i) => i >= 0);
   est.chapeus = d.chapeus ?? ['quepe']; sapo.vestir(d.chapeu ?? 'quepe'); est.peixes = d.peixes ?? []; est.album = d.album ?? {}; est.redes = d.redes ?? {}; est.fantasia = null; carregarEconomia(est, d); vestirCompras(est, recibos.roupas()); casa.usar(est.moradia); usarFolha(est.folha); carregarTesouros(est, d); est.fantSalva = est.skins?.[d.fantasia] ? d.fantasia : null;   // vestida quando o guarda-roupa existir (divertido.js)
   const verde = vidaDoVale(d); if (verde) { est.vidaAlvo = verde; uniformes.vida.value = [...verde]; }
-  if (d.coroa) mundo.presente.visible = false;
+  if (d.coroa) mundo.presente.visible = false; est.castigo = typeof d.castigo === 'string' ? d.castigo : null;
   if (d.final) { est.final = true; ag.fontes.push({ x: NASCENTE.x, z: NASCENTE.z, vazao: 4.5 }); }
   if (d.mist) Object.assign(est.mist, d.mist); est.travessuras = d.travessuras ?? 0; est.vistos = d.vistos ?? {};
   (d.meias ?? []).forEach((p, i) => { if (p && vila.meias[i]) { vila.meias[i].pega = true; vila.meias[i].m.visible = false; } });
@@ -392,7 +395,7 @@ async function mostrarNuvem() {
   if (telaDoPasse || guarda?.travado) return null; telaDoPasse = { aberta: true }; soltarNota(true); sapo.carga = null; if (voltou || est.jaComecou) salvar();
   const fecha = () => { telaDoPasse = null; ultimo = performance.now(); acum = 0; controle.toques.length = 0; if (est.menu) est.menu = montarMenu(est.menu.nome); };
   try { const [m, n] = await Promise.all([import('../src/nuvem/telaNuvem.js'), import('../src/nuvem/nuvem.js')]);
-    telaDoPasse = m.abrirTelaNuvem({ nuvem: n.criarNuvem(), tela, som, sugestao: passe.emailSalvo(), lerSalvo: () => ler().dados, aoConfirmar: async (e) => { const veio = await passe.presente(e); if (veio) passeChegou(); return veio; }, aoFechar: fecha, restaurar: (d) => { parceria?.sair(); apagando = true; if (!guardar({ ...d, moedasP: Math.max(d.moedasP ?? 0, est.moedasP ?? 0), passe: passe.dados() })) { apagando = false; return false; } setTimeout(() => location.reload(), 60); return true; } }); }
+    telaDoPasse = m.abrirTelaNuvem({ nuvem: n.criarNuvem(), tela, som, sugestao: passe.emailSalvo(), lerSalvo: () => ler().dados, compras: () => ({ passe: passe.dados()?.t, recibos: recibos.selos() }), corrigir: (c) => devolver(c), aoConfirmar: async (e) => { const veio = await passe.presente(e); if (veio) passeChegou(); return veio; }, aoFechar: fecha, restaurar: (d) => { parceria?.sair(); apagando = true; if (!guardar({ ...d, moedasP: Math.max(d.moedasP ?? 0, est.moedasP ?? 0), passe: passe.dados() })) { apagando = false; return false; } setTimeout(() => location.reload(), 60); return true; } }); }
   catch { fecha(); avisar('NÃO CONSEGUI ABRIR A NUVEM', 3); }
   return telaDoPasse;
 }
@@ -441,7 +444,7 @@ function criarAParceria() {
 let montandoAmigo = false;
 function chamarAmigo() {
   if (amigo || montandoAmigo) return; montandoAmigo = true;
-  import('./amigo.js').then((m) => m.criarAmigo({ manchas, cenaAtual, mundo: () => sapo.mundoDele() ?? { col: colAtual() }, chapeus: (s) => (NINHO ? [chapeuFolha(s), chapeuReal(s)] : []) })).then((A) => { amigo = A; A.aoCoaxar = (x, y, z) => { const d = Math.hypot(x - sapo.x, z - sapo.z); if (d < 16) som.coaxar(); for (let k = 0; k < 8; k++) { const a = k * 0.785; efx.emitir({ x, y: y + 0.7, z, vx: Math.cos(a) * 1.6, vy: 1.2, vz: Math.sin(a) * 1.6, vida: 0.9, cores: [12, 7, 12], tam: 2 }); } }; }, () => { montandoAmigo = false; });
+  import('./amigo.js').then((m) => m.criarAmigo({ manchas, cenaAtual, emitir: (o) => efx.emitir(o), mundo: () => sapo.mundoDele() ?? { col: colAtual() }, chapeus: (s) => (NINHO ? [chapeuFolha(s), chapeuReal(s)] : []) })).then((A) => { amigo = A; A.aoCoaxar = (x, y, z) => { const d = Math.hypot(x - sapo.x, z - sapo.z); if (d < 16) som.coaxar(); for (let k = 0; k < 8; k++) { const a = k * 0.785; efx.emitir({ x, y: y + 0.7, z, vx: Math.cos(a) * 1.6, vy: 1.2, vz: Math.sin(a) * 1.6, vida: 0.9, cores: [12, 7, 12], tam: 2 }); } }; }, () => { montandoAmigo = false; });
 }
 async function mostrarParceria() {
   if (portal || telaDoPasse || guarda?.travado) return null; telaDoPasse = { aberta: true }; soltarNota(true); sapo.carga = null; if (voltou || est.jaComecou) salvar();
@@ -507,8 +510,9 @@ function reconferir() {
   if (recibos.pendente()) conferirLoja(); if (passe.pendente()) passeCalado();
 }
 if (!TESTES) { window.addEventListener('online', reconferir); document.addEventListener('visibilitychange', reconferir); }
-if (comGuarda) guarda = criarGuarda({ est, sapo, conferirSave: conferirSalvo, aoTravar: (tipo) => { som.pausar(true); window.__carregando?.fim(); import('../src/security/telaTrava.js').then((m) => m.mostrarTrava(tipo, { renderer, tela, manchas })); } });
-const vigia = criarVigia({ sapo, pegar: (tipo, quanto) => { if (guarda) guarda.travar(tipo); else if (TESTES) (vigia.casos ??= []).push({ tipo, quanto, zona: est.zona, estado: sapo.estado, de: vigia.de && { ...vigia.de }, x: sapo.x, y: sapo.y, z: sapo.z, vx: sapo.vx, vy: sapo.vy, vz: sapo.vz }); } });   // sem a guarda (bancada) só anota
+if (comGuarda) guarda = criarGuarda({ est, sapo, conferirSave: conferirSalvo, aoTravar: async (tipo, prova) => { som.pausar(true); window.__carregando?.fim(); if (!visita && await denunciar(tipo, prova)) return location.reload(); import('../src/security/telaTrava.js').then((m) => m.mostrarTrava(tipo, { renderer, tela, manchas })); } });
+let flagrando = false;   // com conta na nuvem, o jogo espera 2,6 s antes de fechar: o servidor só confirma o que continua impossível, e um engasgo isolado nunca vira prova
+const vigia = criarVigia({ sapo, pegar: (tipo, quanto) => { if (guarda) { if (!flagrando && temConta()) { flagrando = true; setTimeout(() => guarda.travar(tipo, { caminho: vigia.caminho() }), 2600); } else if (!flagrando) guarda.travar(tipo); } else if (TESTES) (vigia.casos ??= []).push({ tipo, quanto, zona: est.zona, estado: sapo.estado, de: vigia.de && { ...vigia.de }, x: sapo.x, y: sapo.y, z: sapo.z, vx: sapo.vx, vy: sapo.vy, vz: sapo.vz }); } });   // sem a guarda (bancada) só anota
 if (depurar) window.__vigia = vigia;
 // para testar o céu: ?clima=neblina prende o tempo, ?hora=18 começa nessa hora, ?ritmo=20 acelera o dia
 if (TESTES) { const q = new URLSearchParams(location.search), h = parseFloat(q.get('hora')), k = parseFloat(q.get('ritmo'));
@@ -525,6 +529,29 @@ function falar(linhas) {
   if (!est.falas.length) est.falaAbriu = est.t;
   est.falas.push(...linhas); if (est.falas.length === linhas.length) est.falaT = 0; }
 function avisar(s, t = 2.2) { est.aviso = s; est.avisoT = t; }
+
+// ── o Croac e o castigo (src/security): só para quem está na conta da nuvem, e só com trapaça que o servidor confirmou ──
+est.aoNaoVender = () => avisar('A LOJA NÃO VENDE PARA CARTEIRO ENSOPADO', 2.6);
+/** o que carrega o sapo agora, para o servidor não confundir vento, tronco ou folha com trapaça */
+function oQueLeva() { const E = sapo.embalo; return (sapo.planaW > 0.05 ? PLANANDO : 0) | (sapo.nadando ? NADANDO : 0) | (sapo.estado === 'escala' ? ESCALANDO : 0) | (est.titulo || est.trans || aereo() || sapo.sobre || (E && Math.hypot(E.x, E.z) > 0.3) || gancho()?.ativo || retorno.voando() || divertido.agora() || banho.agora || (est.zona === 'serra' && serra?.trilho) ? LEVADO : 0); }
+const recusas = new Map();
+/** no castigo, o morador não recebe a carta: diz por quê, com graça, e a carta continua na bolsa */
+function recusou(c) { if (!est.castigo) return false; if (!est.falas.length && est.t - (recusas.get(c.id) ?? -99) > 15) { recusas.set(c.id, est.t); falar([`${c.nome}: ${RECUSAS[recusas.size % RECUSAS.length]}`]); } return true; }
+let nuvemCastigo = null;
+function passoCastigo(dt) {
+  if (!est.castigo) { if (nuvemCastigo?.visivel) { nuvemCastigo.some(); sapo.chovendo = 0; } if (sapo.chapeu === 'torto') sapo.vestir(est.chapeuReto ?? 'quepe'); return; }
+  if (!est.fantasia && sapo.chapeu !== 'torto') { est.chapeuReto = sapo.chapeu; sapo.vestir('torto'); }
+  if (est.titulo) { nuvemCastigo?.some(); return; } (nuvemCastigo ??= criarNuvemDoCastigo((o) => efx.emitir(o))).passo(dt, sapo, cenaAtual());
+}
+/** tira do save só o que foi trapaceado e recomeça */
+function devolver(c) { if (!c.levou && !Object.keys(c.tirar ?? {}).length) return false; const d = ler().dados; if (!d) return false; apagando = true; if (!guardar(semTrapaca(d, c))) { apagando = false; return false; } setTimeout(() => location.reload(), 60); return true; }
+async function ouvirCroac() {
+  if (visita || portal || (!comGuarda && !window.__croac)) return; const t = window.__croac ?? await saber(); if (!t || guarda?.travado) return; const tinha = est.castigo;
+  if (t.castigo) est.castigo = t.c; else if (est.castigo === t.c) { est.castigo = null; if (t.voltou) avisar('O CROAC FEZ AS PAZES: A CHUVA PAROU!', 4); } if (tinha !== est.castigo && (voltou || est.jaComecou)) salvar(); if (!t.pend) return;
+  while (telaDoPasse || est.trans || est.montando || !est.carregou) await new Promise((f) => setTimeout(f, 400)); telaDoPasse = { aberta: true }; soltarNota(true); sapo.carga = null;
+  const fecha = () => { telaDoPasse = null; ultimo = performance.now(); acum = 0; controle.toques.length = 0; if (est.menu) est.menu = montarMenu(est.menu.nome); t.viu?.(); };
+  try { const m = await import('../src/security/telaCroac.js'); telaDoPasse = m.abrirCroac({ pend: t.pend, codigo: t.c.slice(0, 8).toUpperCase(), renderer, tela, manchas, som, vibrar, aoFechar: fecha }); } catch { fecha(); }
+}
 
 function passarFala() {
   const linha = est.falas[0], m = linha.match(/^([^:]{3,20}):\s*(.*)$/), texto = tr(m ? m[2] : linha);
@@ -794,6 +821,7 @@ function emprestarTudo() { for (const id of [...Object.keys(SKINS), ...DE_MISSAO
 function trocarChapeu() {
   if (testeSerra) emprestarTudo();
   if (est.zona !== 'patio') { if (!est.falas.length && !divertido.agora() && !banho.agora) divertido.abrirGuardaRoupa(); return; }   // no treino a coroa só troca o chapéu
+  if (est.castigo) { avisar('O QUEPE SÓ DESENTORTA QUANDO A CHUVA PARAR', 2.4); return; }
   const ops = [...est.chapeus, null];
   const i = ops.indexOf(sapo.chapeu), prox = ops[(i + 1) % ops.length];
   sapo.vestir(prox); salvar();
@@ -1222,6 +1250,7 @@ function lingua() {
   const evA = b || est.dentro ? null : est.zona === 'vale' ? eventos.alvoLingua(sapo) : est.zona === 'pantano' && !est.livre ? cap3.extras.alvoLingua() : aereo() ? (est.zona === 'lago' ? lago.alvoLingua(sapo) ?? cap6.alvoLingua() : ninho.mar.alvoLingua(sapo)) : null;
   const monte = b || evA || est.zona !== 'vale' ? null : mundo.esconderijos.find((e) => !e.aberto && e.tipo === 'folhas' && Math.hypot(e.x - sapo.x, e.z - sapo.z) < 2.2 && ((e.x - sapo.x) * fx + (e.z - sapo.z) * fz) > 0.2);
   est.lingua = { b, ins, monte, evA, t: -0.07, alvo: b ? { x: b.x, y: b.y, z: b.z } : evA ? { x: evA.x, y: evA.y, z: evA.z } : monte ? { x: monte.x, y: monte.y + 0.3, z: monte.z } : { x: sapo.x + fx * 1.4, y: sapo.y + 0.3, z: sapo.z + fz * 1.4 } };
+  { const q = est.lingua.alvo, d = Math.hypot(q.x - sapo.x, q.y - sapo.y, q.z - sapo.z); if (d > ALCANCE_LINGUA * PROVA.alcance) guarda?.travar('hitbox', { d }); }
   som.lingua();
 }
 // o gancho e o arremesso do mapa em que o sapo está: os da Serra, os da Rota do Moinho (Vale), os da Copa Alta (Bosque) ou os de Acima da Neblina (Pântano)
@@ -2320,7 +2349,7 @@ function passoBosque(dt, entrada) {
     }
   }
   if (!est.falas.length && !est.trans) {
-    if (est.c2.fase && est.c2.fase !== 'chegou') for (const c of bosque.casas) if (!c.entregue && Math.hypot(c.caixa.x - sapo.x, c.caixa.z - sapo.z) < 1.8 && Math.abs(sapo.y - c.caixa.y) < 1.3) { entregarBosque(c); break; }
+    if (est.c2.fase && est.c2.fase !== 'chegou') for (const c of bosque.casas) if (!c.entregue && Math.hypot(c.caixa.x - sapo.x, c.caixa.z - sapo.z) < 1.8 && Math.abs(sapo.y - c.caixa.y) < 1.3) { if (!recusou(c)) entregarBosque(c); break; }
     const Lu = bosque.npcs.luminho;
     if (Math.hypot(Lu.x - sapo.x, Lu.z - sapo.z) < 3.6 && sapo.y < Lu.y0 + 1.5) {
       if (est.c2.fase === 'chegou') {
@@ -2455,9 +2484,9 @@ function passo(dt) {
     falar(['DENTRO DO PRESENTE TINHA UMA COROA. VIVA O REI SAPO!']);
   }
   // entregas
-  for (const c of CASAS) if (!c.entregue && Math.hypot(c.caixa.x - sapo.x, c.caixa.z - sapo.z) < 1.9) entregar(c);
+  for (const c of CASAS) if (!c.entregue && Math.hypot(c.caixa.x - sapo.x, c.caixa.z - sapo.z) < 1.9 && !recusou(c)) entregar(c);
   // cartas do dia
-  for (let i = est.cartasDia.length - 1; i >= 0; i--) { const c = CASAS.find((q) => q.id === est.cartasDia[i].id); if (c && !est.falas.length && Math.hypot(c.caixa.x - sapo.x, c.caixa.z - sapo.z) < 1.9) entregarDoDia(c, i); }
+  for (let i = est.cartasDia.length - 1; i >= 0; i--) { const c = CASAS.find((q) => q.id === est.cartasDia[i].id); if (c && !est.falas.length && Math.hypot(c.caixa.x - sapo.x, c.caixa.z - sapo.z) < 1.9 && !recusou(c)) entregarDoDia(c, i); }
   }
   vizinhos.passo(dt); tesouros.passo(dt); retorno.passo(dt); trofeus.passo(dt); est.acoes = acoesDoLugar();
   // balão do coaxo em cima do sapo (some sozinho)
@@ -2481,7 +2510,7 @@ function passo(dt) {
     else est.falaLida = 0;
   }
   if (est.avisoT > 0 && !est.titulo) { est.avisoT -= dt; if (est.avisoT <= 0) est.aviso = null; }
-  part.atualizar(dt); if (est.titulo) autorizarTeleporte(); vigia.passo(dt);   // por último: o sapo já está onde este passo o deixou
+  part.atualizar(dt); if (est.titulo) autorizarTeleporte(); passoCastigo(dt); vigia.passo(dt, oQueLeva());   // por último: o sapo já está onde este passo o deixou
 }
 
 // ── o que a interface desenha em volta do sapo: a linha do pulo (com o alvo) e o lugar da barra de fôlego ──
@@ -2722,7 +2751,7 @@ function quadro(agora) {
   // perto: o que ficar colado na lente (folha, tronco) some em pontilhado; só no jogo, não nos retratos nem no menu
   if (naInicial) { if (est.carregou && est.tMenu > 0.5) aquecer(); const f = uniformes.fantasia.value, d = uniformes.dorme.value, l = _t1.copy(uniformes.luz.value); uniformes.fantasia.value = 0; telaInicio.atualizar(dt); renderer.render(telaInicio.cena, telaInicio.camera); uniformes.fantasia.value = f; uniformes.dorme.value = d; uniformes.luz.value.copy(l); }   // o sapo do menu está de folga: sem roupa
    else { const cn = cenaAtual(); graficos.sombras.atualizar(cn, sapo.x, sapo.y, sapo.z, forcaDoSol()); graficos.comNevoa(!est.dentro && est.zona !== 'pantano', () => { if (cn === cena) { mundo.recorte.atualizar(camera, uniformes.nevoaD.value.y + 3); moradores?.detalhar(camera); } uniformes.perto.value = 1 + (cam.funde ?? 0); renderer.render(cn, camera); uniformes.perto.value = 0; if (cn === cena) mundo.recorte.desenhou(renderer.info.render.triangles); }); if (est.painel) renderizarPrevia(); }
-  if (!est.carregou) { est.carregou = true; conferirPasse(); requestAnimationFrame(() => requestAnimationFrame(() => window.__carregando?.fim())); }   // o primeiro quadro é o mais pesado (sobe tudo para a placa): a tela de abertura só começa a sair com ele já pintado
+  if (!est.carregou) { est.carregou = true; conferirPasse(); ouvirCroac(); requestAnimationFrame(() => requestAnimationFrame(() => window.__carregando?.fim())); }   // o primeiro quadro é o mais pesado (sobe tudo para a placa): a tela de abertura só começa a sair com ele já pintado
   const tr2 = travessia(), aTela = amigoTela();
   ui.desenhar({
     previa: tr2.previa, sapoTela: tr2.sapo, grudado: !!sapo.grudado, quedaF: est.perigo ? Math.max(0, Math.min(1, sapo.tempoQueda / (est.quedaT || 1))) : 0, ensinando: est.fase === 'tutorial' || est.relogio < 240,

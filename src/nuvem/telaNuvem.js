@@ -10,7 +10,7 @@ const recado = (e) => DIZ[e] ?? DIZ.rede, AVISO = 'O SAVE AUTOMÁTICO FICA NESTE
 export const quando = (t) => (window.__idioma.lang === 'en' ? new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeStyle: 'short' }).format(t).replace(/\s/g, ' ') : new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }).format(t).replace(',', ''));
 const conta = (r) => `CAPÍTULO ${r.capitulo}, ${r.moedas} ${r.moedas === 1 ? 'MOEDA' : 'MOEDAS'}`;
 
-/** K: { nuvem, tela, som, sugestao, lerSalvo(): o save do aparelho ou null, restaurar(dados), aoConfirmar(email): true se o passe chegou, aoFechar() } */
+/** K: { nuvem, tela, som, sugestao, lerSalvo(): o save do aparelho ou null, compras(): { passe, recibos }, corrigir(o que o servidor tirou), restaurar(dados), aoConfirmar(email): true se o passe chegou, aoFechar() } */
 export function abrirTelaNuvem(K) {
   const { nuvem: N, tela, som } = K, P = window.__papel, X = { aberta: true, modo: 'abrindo' }, host = document.createElement('div'), cv = document.createElement('canvas'), g = cv.getContext('2d'), campo = document.createElement('input'), falso = document.createElement('button'), botoes = new Map(), dedo = usaTeclado(); let W = 0, H = 0, aviso = '', bom = false, ocupado = false, aqui = K.lerSalvo(), email = N.email() || K.sugestao || '', pergunta = null;
   const por = (e, css) => { for (const r of css.split(';')) { const i = r.indexOf(':'); e.style.setProperty(r.slice(0, i), r.slice(i + 1)); } };
@@ -34,7 +34,7 @@ export function abrirTelaNuvem(K) {
   /** e-mail VIP confirmado: o Passe Completo vem junto, sem passar pelo JÁ COMPREI */
   const presente = async () => { if (!(await K.aoConfirmar?.(N.email()))) return ''; som.presente(); return 'E-MAIL CONFIRMADO. O PASSE COMPLETO ESTÁ LIBERADO NESTE APARELHO!'; };
   const entrar = () => { const c = campo.value; if (!/^\d{6}$/.test(c)) { aviso = DIZ.codigo; return; } teclado?.fechar(); return fazer('CONFERINDO...', async () => { await N.entrar(email, c); ir('conta', (await presente()) || 'E-MAIL CONFIRMADO NESTE APARELHO.', true); }); };
-  const salvar = () => fazer('SALVANDO NA NUVEM...', async () => { await N.salvar(aqui); ir('conta', 'SALVO NA NUVEM!', true); som.presente(); });
+  const salvar = () => fazer('SALVANDO NA NUVEM...', async () => { const d = await N.salvar(aqui, K.compras?.()); if (d.corrige && K.corrigir?.(d.corrige)) return; ir('conta', 'SALVO NA NUVEM!', true); som.presente(); });
   const perguntar = (titulo, linhas, sim, f, cor = 11) => { pergunta = { titulo, linhas, sim, f, cor }; ir('confirma'); som.toque(); }, dela = () => [`ÚLTIMO SAVE: ${quando(N.nuvem.updatedAt)}`, conta(N.nuvem.resumo)];
   const perguntarSalvar = () => perguntar('TROCAR O DA NUVEM?', ['A NUVEM TEM OUTRO SAVE:', ...dela(), 'ELE SERÁ TROCADO PELO DESTE APARELHO:', conta(resumoDe(aqui))], 'SIM, TROCAR', salvar);
   const tocarSalvar = () => (N.estranha() ? perguntarSalvar() : salvar());

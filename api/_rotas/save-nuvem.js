@@ -4,10 +4,16 @@
 //   codigo   { aparelho, email, para? } manda o código (a resposta é a mesma, exista save ou não); para: 'compras' muda só o texto do e-mail (JÁ COMPREI)
 //   entrar   { aparelho, email, codigo } abre a sessão neste aparelho
 //   salvar   { email, vista, dados }    vista = versão da nuvem que a pessoa viu; mudou no meio: 409 com a nova
+//            de = versão que este aparelho gravou ou trouxe; passe, recibos = os selos dele; app = a assinatura do jogo. O anti-trapaça (api/_trapaca.js) confere
+//   trato    { aparelho, app }          o que o Croac tem a dizer a esta conta; viu { email }: a pessoa viu o aviso
+//   flagra   { email, aparelho, tipo, prova, app } a guarda do jogo viu algo impossível: o servidor refaz a conta
 //   carregar { email }   apagar { email }   sair
 import { Falha, aparelhoDe, comErros, corpoDe, freio, origem, responder } from '../_comum.js';
 import { enviarCodigo, temCorreio } from '../_correio.js';
 import { abrirSessao, apagarConta, contaDe, criarCodigo, esquecerCodigo, fecharSessao, gravarSave, lerSave, semSessao, sessaoDe, teto, usarCodigo } from '../_nuvem.js';
+import { jogoOficial } from '../_selo.js';
+import { anotar, moedasCompradas, perdoar, situacao, temPasse, viu } from '../_trapaca.js';
+import { confirmar, julgarSave, pagos } from '../../src/security/julgamento.js';
 import { LIMITE, defeito, emailLimpo, resumoDe } from '../../src/nuvem/formato.js';
 
 const HORA = 3600, DIA = 86400, com = (r, biscoito) => { r.headers.append('set-cookie', biscoito); return r; }, capa = (s) => s && { versao: s.versao, updatedAt: s.updatedAt, resumo: s.resumo };
@@ -29,9 +35,21 @@ const FAZ = {
   async salvar(req, q) {
     const conta = await dono(req, q); await teto(`nuvem-salva:${conta}`, 60, HORA); if (q.vista !== null && !(typeof q.vista === 'string' && q.vista.length < 60)) throw new Falha('formato', 400);
     const ruim = defeito(q.dados); if (ruim) { console.error('nuvem: save recusado em', ruim); throw new Falha('save_invalido', 422); } if (Buffer.byteLength(JSON.stringify(q.dados)) > LIMITE) throw new Falha('grande', 413);
-    const s = await gravarSave(conta, q.vista, q.dados, resumoDe(q.dados)); return s ? responder({ nuvem: capa(s) }) : responder({ erro: 'mudou', nuvem: capa(await lerSave(conta)) }, 409);
+    const antes = await lerSave(conta), continua = !!antes && !antes.rasgado && typeof q.de === 'string' && q.de === antes.versao, app = jogoOficial(q.app), ids = await moedasCompradas(q.recibos), ja = new Set(antes?.recibos ?? []), soma = (l) => l.reduce((n, c) => n + c.m, 0);
+    const passe = app !== false || !pagos(q.dados).length || await temPasse(q.passe, emailLimpo(q.email));   // capítulo pago só é conferido quando o jogo também não é o oficial: duas provas, nunca uma
+    const V = julgarSave({ antes, novo: q.dados, continua, compradas: soma(ids.filter((c) => !ja.has(c.id))), todas: soma(ids), passe });
+    const s = await gravarSave(conta, q.vista, V.dados, resumoDe(V.dados), { ancora: V.ancora, recibos: [...new Set([...ja, ...ids.map((c) => c.id)])].slice(-200) }); if (!s) return responder({ erro: 'mudou', nuvem: capa(await lerSave(conta)) }, 409);
+    if (!V.trapaca) return responder({ nuvem: capa(s) });
+    const { tipo, levou, tirar } = V.trapaca; await anotar(conta, tipo, { aparelho: aparelhoDe(q.aparelho), levou, tirar, app }); return responder({ nuvem: capa(s), corrige: { levou, tirar }, trato: await situacao(conta, q.aparelho) });
   },
-  async carregar(req, q) { const s = await lerSave(await dono(req, q)); if (!s) throw new Falha('vazia', 404); return responder({ nuvem: capa(s), dados: s.dados }); },
+  /** castigo liberado pelo dono: sai quando a conta volta pelo jogo oficial */
+  async trato(req, q) { const conta = await sessaoDe(req); if (!conta) return responder({ trato: null }); let t = await situacao(conta, aparelhoDe(q.aparelho)); if (t.castigo && t.solto && jogoOficial(q.app) === true) { await perdoar(conta); t = { ...t, castigo: false, solto: false, pend: null, voltou: true }; } return responder({ trato: t }); },
+  async viu(req, q) { await viu(await dono(req, q)); return responder({ certo: true }); },
+  async flagra(req, q) {
+    const conta = await dono(req, q), aparelho = aparelhoDe(q.aparelho); await teto(`flagra:${conta}`, 12, HORA); const tipo = typeof q.tipo === 'string' ? confirmar(q.tipo, q.prova) : null;
+    if (tipo) await anotar(conta, tipo, { aparelho, levou: tipo === 'moedas' ? Math.min(1e6, q.prova.para - q.prova.de) : 0, app: jogoOficial(q.app) }); return responder({ confirmado: tipo, trato: tipo ? await situacao(conta, aparelho) : null });
+  },
+  async carregar(req, q) { const s = await lerSave(await dono(req, q)); if (!s) throw new Falha('vazia', 404); if (s.rasgado) { console.error('nuvem: save sem o nosso lacre'); throw new Falha('save_invalido', 422); } return responder({ nuvem: capa(s), dados: s.dados }); },
   async apagar(req, q) { await apagarConta(await dono(req, q)); return com(responder({ apagado: true }), semSessao(req)); },
   async sair(req) { return com(responder({ entrou: false }), await fecharSessao(req, await sessaoDe(req))); },
 };

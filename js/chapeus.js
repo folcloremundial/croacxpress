@@ -83,3 +83,19 @@ export function oculosMergulho(sapo) {
     for (const m of bolhas) { if (m.f < 0) continue; m.f += dt * 0.9; m.visible = m.f < 1; if (m.f >= 1) { m.f = -1; m.visible = false; continue; } const s = Math.min(1, m.f * 6) * (0.7 + m.r * 0.5); m.scale.setScalar(s); m.position.set(-0.262 + 0.02 * Math.sin(m.f * 11 + m.r * 9), 0.3 + m.f * 0.34, -0.02 + 0.015 * Math.cos(m.f * 9)); }
   } };
 }
+
+/** O quepe torto do carteiro atrapalhado (o castigo do Croac): caído de lado, amassado, com um remendo, o distintivo pendurado e uma carta molhada saindo pelo
+ *  furo. Não entra na lista de chapéus: ninguém ganha nem escolhe. A carta e o distintivo balançam com o passo */
+export function quepeTorto(sapo) {
+  const q = pilha(); q(C(0.2, 0.206, 0.06, 12), 'Aba', 0, 0.03, 0, 0, 0, 0, 1, 1, 1.06)(C(0.262, 0.204, 0.085, 12), 'Quepe', 0, 0.1, 0, 0, 0, 0, 1, 1, 1.06)(C(0.15, 0.262, 0.05, 12), 'Quepe', -0.018, 0.166, 0.01, 0.1, 0, 0.16, 1, 1, 1.06)(C(0.11, 0.13, 0.014, 8), 'Aba', 0.045, 0.176, -0.03, 0, 0, -0.16);   // a faixa, o corpo, o tampo caído e o amassado
+  for (let k = 0; k < 9; k++) { const u = (k - 4) / 4, w = Math.sqrt(1 - u * u * 0.8); q(B(0.046, 0.014, 0.13 * w), 'Aba', u * 0.165, 0.004 - 0.05 * u * u - (k > 6 ? 0.022 : 0), 0.2 + 0.05 * w - 0.03 * u * u, 0.34, 0, -u * 0.5); }   // a aba, com a ponta dobrada
+  q(B(0.075, 0.06, 0.012), 'Ret2', -0.125, 0.1, 0.205, -0.1, -0.55, 0.2); for (const [x, y] of [[-0.157, 0.125], [-0.1, 0.128], [-0.152, 0.074], [-0.096, 0.077]]) q(B(0.012, 0.012, 0.01), 'Ret5', x, y, 0.2165 + x * 0.12, -0.1, -0.55, 0.2);   // o remendo e os pontos
+  const g = q.malhas(), carta = new THREE.Group(), c = pilha(); c(B(0.15, 0.1, 0.012), 'Ret5', 0, 0.05, 0)(B(0.16, 0.11, 0.007), 'Ret3', 0, 0.05, -0.004)(new THREE.IcosahedronGeometry(0.014, 1), 'Ret0', 0, 0.05, 0.009); for (const s of [-1, 1]) c(B(0.084, 0.008, 0.005), 'Ret3', s * 0.036, 0.072, 0.008, 0, 0, s * 0.55); carta.add(c.malhas()); carta.position.set(0.1, 0.165, -0.05); g.add(carta);
+  const dist = new THREE.Group(), d = pilha(); d(C(0.033, 0.033, 0.012, 6), 'Distintivo', 0, -0.036, 0, Math.PI / 2)(B(0.007, 0.02, 0.006), 'Metal', 0, -0.006, 0); dist.add(d.malhas()); dist.position.set(0.035, 0.1, 0.262); g.add(dist);
+  g.rotation.set(-0.1, 0.16, -0.34); g.position.set(0.045, 0.01, 0); const casa = veste(sapo, 'torto', g, 0, -0.01); let x = 0, w = 0, z = 0, wz = 0, vy = 0, rum = sapo.rumo ?? 0, t = 0;
+  return { g, passo(dt) {
+    if (!casa.visible || dt <= 0) return; t += dt; const alt = sapo.estado === 'ar' ? sapo.vy ?? 0 : 0, r = sapo.rumo ?? 0, dr = Math.atan2(Math.sin(r - rum), Math.cos(r - rum)); w += (alt - vy) * -0.3; wz += dr * 2.6 + (alt - vy) * 0.25; vy = alt; rum = r;
+    const n = Math.max(1, Math.ceil(dt / 0.008)), p = dt / n; for (let k = 0; k < n; k++) { w += (-x * 120 - w * 7) * p; x += w * p; wz += (-z * 60 - wz * 4) * p; z += wz * p; } x = Math.max(-0.4, Math.min(0.4, x)); z = Math.max(-0.9, Math.min(0.9, z));
+    carta.rotation.set(x, 0, -0.3 + x * 0.6 + 0.05 * Math.sin(t * 2.1)); dist.rotation.z = 0.3 + z + 0.1 * Math.sin(t * 1.6);
+  } };
+}

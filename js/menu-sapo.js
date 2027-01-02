@@ -16,7 +16,7 @@ export const mola = (f, z = 0.6, v = 0) => { const m = { v, d: 0, alvo: v, passo
 
 export async function criarSapoMenu(cena, pai, manchas) {
   const raiz = (await abrirGlb(new GLTFLoader(), 'assets/sapo-carteiro.glb')), modelo = raiz.scene, osso = {}, pose = [];
-  modelo.traverse((o) => { if (o.name) osso[o.name] = o; if (!o.isMesh) return; const n = o.material.name; o.material = materialSapo(n, manchas); alisar(o.geometry); o.frustumCulled = false; if (['Coroa', 'Gema', 'GemaAzul', 'Petala', 'Miolo'].includes(n)) o.visible = false; });
+  modelo.traverse((o) => { if (o.name) osso[o.name] = o; if (!o.isMesh) return; const n = o.userData.nomeM = o.material.name; o.material = materialSapo(n, manchas); alisar(o.geometry); o.frustumCulled = false; if (['Coroa', 'Gema', 'GemaAzul', 'Petala', 'Miolo'].includes(n)) o.visible = false; });
   modelo.scale.setScalar(ESCALA); modelo.position.y = -MEIO;
   const corpo = new THREE.Group(), pivo = new THREE.Group(); corpo.rotation.order = 'YXZ'; pivo.rotation.order = 'YXZ'; pivo.position.y = MEIO; pivo.add(modelo); corpo.add(pivo); pai.add(corpo);
   { const m = new THREE.AnimationMixer(modelo), c = raiz.animations.find((a) => a.name.endsWith('Frog_Idle')); if (c) { m.clipAction(c).play(); m.update(0); } }

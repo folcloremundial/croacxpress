@@ -2,6 +2,7 @@
 // mundo.js, o segundo sapo em js/amigo.js e o cartão do menu em telaParceria.js.
 //   anfitrião: a história, o save do mundo e o Passe são dele. Convidado: joga numa cópia desse mundo e só grava no aparelho dele o que é dele.
 //   cada um conta ao outro só o que mudou. Prêmio de história (moedas, selos, moscas) vale para os dois.
+import { criarFiscal } from './fiscal.js';
 import { criarConexao } from './conexao.js';
 import { aplicar, diferenca, limpar, marca, mudancaLimpa, mundoLimpo, soMundo, soPessoal } from './mundo.js';
 
@@ -30,7 +31,7 @@ const inteiro = (v, a, b) => (Number.isInteger(v) && v >= a && v <= b ? v : null
 
 /** K: { est, sapo, doc(), aplicarMundo(novo, mudou), hora(): {relogio,dia,ceu}, acertarHora(h), ganhouMoedas(n, nome), ganhouSelos(n, nome), ganhouMosca(id, nome), entregou(n), avisar, falar, passe(), antesDeIr(), abrirEspaco(d): os dois nascem no mesmo canto, e o convidado dá um passo para o lado; lingua(), folha(), recomecar(), amigo: o segundo sapo } */
 export function criarParceria(K, visita = null) {
-  const { est, sapo, avisar } = K, P = { visita: !!visita, ligada: false, nome: null, erro: '', codigo: visita?.codigo ?? null, aoMudar: null };
+  const { est, sapo, avisar } = K, fiscal = criarFiscal(), P = { visita: !!visita, ligada: false, nome: null, erro: '', codigo: visita?.codigo ?? null, aoMudar: null };
   let con = null, base = visita?.base ?? visita?.mundo ?? null, suja = 0, seq = 0, ouvida = 0, horaT = 0, posT = 0, revisaT = 4, apresentou = false, caiuEm = 0, fila = [], ganho = { t: 0, n: 0 }, dele = null, gestos = { meu: null, dele: null }, coaxos = 0, linguas = 0, entregas = est.stats?.entregas ?? 0, prontaEm = 0, pediuT = -99, aviso5 = false, paga = visita?.passe === true;
   const agora = () => performance.now() / 1000, mudou = () => P.aoMudar?.(), jogando = () => est.jaComecou && !est.trans && (!est.titulo || est.menu?.nome !== 'principal');
   const nomeDele = () => P.nome ?? 'SEU AMIGO';
@@ -67,7 +68,7 @@ export function criarParceria(K, visita = null) {
     else if (m.t === 'tudo' && !P.visita) { contar(); manda({ t: 'mundo', d: base = soMundo(K.doc()), h: K.hora() }); }
     else if (m.t === 'moedas' || m.t === 'selos') { const n = inteiro(m.n, 1, m.t === 'moedas' ? 250 : 5); if (!n || !cabe(m.t === 'moedas' ? n : n * 20)) return; if (m.t === 'moedas') K.ganhouMoedas(n, nomeDele()); else K.ganhouSelos(n, nomeDele()); }
     else if (m.t === 'mosca') { if (typeof m.id === 'string' && cabe(2)) K.ganhouMosca(m.id, nomeDele()); }
-    else if (m.t === 'entregas') { const n = inteiro(m.n, 1, 5); if (n) { K.entregou(n); entregas += n; } }
+    else if (m.t === 'entregas') { const n = inteiro(m.n, 1, 5); if (n && fiscal.cartas(n, agora())) { K.entregou(n); entregas += n; } }
     else if (m.t === 'gesto') { const i = inteiro(m.i, 0, GESTOS.length - 1); if (i !== null) { gestos.dele = { txt: GESTOS[i], t: agora() }; K.som.toque(); if (!P.perto()) avisar(`${nomeDele()}: ${GESTOS[i]}`, 2.4); } }
   }
   /** um teto por minuto: um aparelho mexido do outro lado não enche a carteira de ninguém */
@@ -75,17 +76,17 @@ export function criarParceria(K, visita = null) {
   function posicao(m) {
     if (!prontaEm || !ZONAS[m.z]) return; if (inteiro(m.q, 0, 1e9) === null || (dele && m.q <= dele.q && m.q > dele.q - 1000)) return;
     dele = { q: m.q, em: agora(), z: m.z, d: !!m.d, x: real(m.x), y: real(m.y), z3: real(m.w), r: real(m.r, -1e4, 1e4), e: ESTADOS[m.e] ?? 'chao', f: real(m.f, 0, 65535) | 0, vy: real(m.v, -60, 60), vy0: real(m.v0, 0, 60), c: m.c === undefined ? null : real(m.c, 0, 1), a: real(m.a, -1e4, 1e4), g: Array.isArray(m.g) ? [real(m.g[0], -1, 1), real(m.g[1], -1, 1)] : null, nd: inteiro(m.nd, 0, 2), s: limpar(m.s) ?? {}, k: inteiro(m.k, 0, 1e9) ?? 0, l: Array.isArray(m.l) ? m.l.slice(0, 4).map((v) => real(v, -5000, 1e9)) : null };
-    K.amigo?.chegou(dele);
+    const certo = fiscal.vale(dele); if (certo) K.amigo?.chegou(certo);   // o impossível é ignorado (fiscal.js)
   }
   function enviarPosicao() {
     const s = sapo, L = K.lingua(), m = { q: Math.floor(performance.now()), z: est.zona, x: dec(s.x), y: dec(s.y), w: dec(s.z), r: dec(s.rumo), e: Math.max(0, ESTADOS.indexOf(s.estado)), f: (s.nadando ? 1 : 0) | (s.andando ? 2 : 0) | (s.alto ? 4 : 0) | (s.miudo ? 8 : 0) | (s.rola > 0 || s.rolando > 0 ? 16 : 0) | (K.folha() ? 32 : 0) | (s.dorme > 0.5 ? 64 : 0) | (s.deitado > 0.5 ? 128 : 0) | (s.naLama ? 256 : 0) | (s.pendura ? 512 : 0), v: dec(s.vy), v0: dec(s.vy0 ?? 1), k: coaxos };
     if (est.dentro) m.d = 1; if (s.carga !== null) m.c = dec(s.carga); if (s.estado === 'escala') m.a = dec(s.angulo ?? 0); if (s.grudado) m.g = [dec(s.grudado.nx), dec(s.grudado.nz)]; if (s.nadando && s.nado) m.nd = ['SWIM_GATHER', 'SWIM_KICK', 'SWIM_GLIDE'].indexOf(s.nado.fase);
-    m.s = { f: est.fantasia ?? null, c: est.fantasia ? null : s.chapeu ?? null, p: K.folha() || est.folha || null }; if (L) { if (L !== enviarPosicao.L) { enviarPosicao.L = L; linguas++; } m.l = [linguas, dec(L.alvo.x), dec(L.alvo.y), dec(L.alvo.z)]; } con.posicao(m);
+    m.s = { f: est.fantasia ?? null, c: est.fantasia ? null : s.chapeu ?? null, p: K.folha() || est.folha || null, ...(est.castigo && { n: 1 }) }; if (L) { if (L !== enviarPosicao.L) { enviarPosicao.L = L; linguas++; } m.l = [linguas, dec(L.alvo.x), dec(L.alvo.y), dec(L.alvo.z)]; } con.posicao(m);
   }
 
   // ── entrar, começar, cair e sair ──
   function comecar() {
-    prontaEm = agora(); caiuEm = 0; aviso5 = false; dele = null; P.erro = ''; con.marcarLigou(); entregas = est.stats?.entregas ?? 0; for (const m of fila.splice(0)) manda(m); mudou();
+    prontaEm = agora(); caiuEm = 0; aviso5 = false; dele = null; fiscal.zerar(); P.erro = ''; con.marcarLigou(); entregas = est.stats?.entregas ?? 0; for (const m of fila.splice(0)) manda(m); mudou();
     avisar(`${nomeDele()} ${P.voltou ? 'VOLTOU' : 'ENTROU NA PARTIDA'}!`, 3); P.voltou = true;
   }
   const ERROS = { ligar: 1, ausente: 1, sala: 1, cheia: 1, codigo: 1, calma: 1, calma_longa: 1, fora: 1, rede: 1, espera: 1 };
