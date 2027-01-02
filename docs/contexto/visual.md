@@ -22,6 +22,7 @@
 | Qualidade gráfica | `js/graficos.js` (BÁSICO é para celular simples) |
 | Casquinha das telas do menu | `js/menu.js`, `js/cartoes.js`, `js/ui.js` |
 | Modelo do sapo | `assets/sapo-carteiro.glb` e `assets/manchas.json`, gerados por `tools/sapo/esculpir_sapo.py` sobre o modelo de `montar_glb.py` |
+| Estátua do Deus Sapo (Vale) | `assets/deus-sapo.glb`, só dela. Mudança no sapo carteiro não pode mudar a estátua |
 | Patas, pose e andar do sapo | `js/pernas.js`, `js/sapo.js`, `js/marcha.js`; no menu, `js/menu-sapo.js` |
 | Estúdio para ver modelos | `estudio.html`, `js/estudio.js` |
 
