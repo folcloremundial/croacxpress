@@ -39,7 +39,8 @@
 - Parado, ele senta agachado: coxas em Z, mãos à frente do peito, só o papo respira. Andar é em pulinhos; bem devagar, arrasta. A altura do pulinho é só desenho: a física não muda.
 - Azul só na lateral da barriga e na face de dentro da coxa. Com o joelho fechado, o da coxa some (`abre`, em `material.js`).
 - A alça da bolsa some com qualquer fantasia (`s.alca`), e o papo toma a cor da roupa (`s.corPapo`).
-- O contorno escuro de 1 pixel (`js/contorno.js`) é só do sapo e existe para ele não sumir na grama. Não aumente nem ponha nos moradores.
+- O sapo é facetado como os moradores: `facetas` (`js/liso.js`) dá uma luz só para cada plano, sem sombra suave. Até 2 tons por face, xadrez só na passagem. Mancha, lateral azul e malha da perna andam em pixel grande (`TEXEL`, em `material.js`).
+- Sem contorno preto: nenhum outro modelo do jogo tem. O que destaca o sapo na grama é a cor da bolsa (laranja) e do quepe (azul).
 - `s.encena` (em `sapo.js`) deixa as ferramentas de gravação mexerem nos ossos. O jogo não usa.
 - Ver o sapo: `folha-sapo.mjs` (6 vistas) e `estudio.html?modo=parado|andar|arrastar|pulinho|alto|nado`.
 

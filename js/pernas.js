@@ -2,7 +2,7 @@
 // facetadas no lugar das pernas do modelo, que sumiam na grama e pareciam de aranha. Cada peça vai de um osso ao próximo e é reposta a cada quadro, então segue as
 // animações do Duet (mesmos ossos). Verde por cima, laranja com listras pretas
 // por dentro e por baixo (material 'Perna'); pés compridos com dedos laranja em leque, membrana e ventosas nas pontas.
-import { alisar } from './liso.js';
+import { facetas } from './liso.js';
 import * as THREE from 'three';
 import { materialSapo } from './material.js';
 
@@ -127,7 +127,7 @@ export function montarPernas(cena, raiz, ossoPorNome) {
       let m = 0; for (let k = 1; k < 4; k++) if (sw.getComponent(v, k) > sw.getComponent(v, m)) m = k;
       some[v] = SOME.test(ossos[si.getComponent(v, m)]?.name ?? '') ? 1 : 0;
     }
-    const idx = g.index.array, fica = [];
+    const idx = g.index?.array ?? Array.from({ length: g.attributes.position.count }, (_, i) => i), fica = [];
     for (let t = 0; t < idx.length; t += 3) if (!(some[idx[t]] || some[idx[t + 1]] || some[idx[t + 2]])) fica.push(idx[t], idx[t + 1], idx[t + 2]);
     if (fica.length !== idx.length) g.setIndex(fica);
   });
@@ -139,7 +139,7 @@ export function montarPernas(cena, raiz, ossoPorNome) {
   // a matriz de cada peça continua em coordenadas de mundo. Camada 1 = entram na máscara da sombra, como o corpo.
   const grupo = new THREE.Group(); grupo.name = 'pernasSapo'; grupo.matrixAutoUpdate = false; cena.add(grupo);
   const peca = (geo, nome, dentro = null) => {
-    const g = alisar(geo, 80); if (nome === 'Perna') { const p = g.attributes.position, d = new Float32Array(p.count * 2); for (let i = 0; i < p.count; i++) d.set(dentro ? dentro(p.getX(i), p.getY(i), p.getZ(i)) : [-1, 0], i * 2); g.setAttribute('aDentro', new THREE.BufferAttribute(d, 2)); }   // [1 = face de dentro da coxa, qual das pernas]
+    const g = facetas(geo, 30); if (nome === 'Perna') { const p = g.attributes.position, d = new Float32Array(p.count * 2); for (let i = 0; i < p.count; i++) d.set(dentro ? dentro(p.getX(i), p.getY(i), p.getZ(i)) : [-1, 0], i * 2); g.setAttribute('aDentro', new THREE.BufferAttribute(d, 2)); }   // [1 = face de dentro da coxa, qual das pernas]
     const m = { geo: g, nome, matrix: new THREE.Matrix4(), visible: true }; todas.push(m); lotes.clear(); return m;
   };
   // celular: eram 36 desenhos por quadro só de pernas e pés (e outros 36 na sombra). As peças da mesma cor viram UMA malha em que cada
@@ -150,12 +150,11 @@ export function montarPernas(cena, raiz, ossoPorNome) {
     for (const p of todas) (lotes.get(p.nome) ?? lotes.set(p.nome, { pecas: [], ossos: [] }).get(p.nome)).pecas.push(p);
     for (const [nome, l] of lotes) {
       const g = new THREE.BufferGeometry(), n = l.pecas.reduce((s, p) => s + p.geo.attributes.position.count, 0), pos = new Float32Array(n * 3), nor = new Int8Array(n * 4), idx = [], si = new Uint16Array(n * 4), sw = new Float32Array(n * 4); let o = 0;
-      l.pecas.forEach((p, i) => { const a = p.geo.attributes, k = a.position.count; pos.set(a.position.array, o * 3); nor.set(a.normal.array, o * 4); if (p.geo.index) for (const q of p.geo.index.array) idx.push(q + o); else for (let q = 0; q < k; q++) idx.push(q + o); for (let v = o; v < o + k; v++) { si[v * 4] = i; sw[v * 4] = 1; } o += k; const b = new THREE.Bone(); b.matrixWorld = new THREE.Matrix4(); l.ossos.push(b); });
-      g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 4, true)); g.setIndex(idx); if (nome === 'Perna') g.setAttribute('aDentro', new THREE.BufferAttribute(Float32Array.from(l.pecas.flatMap((p) => [...p.geo.attributes.aDentro.array])), 2)); g.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4));
+      l.pecas.forEach((p, i) => { const a = p.geo.attributes, k = a.position.count; pos.set(a.position.array, o * 3); nor.set(a.aFaceta.array, o * 4); if (p.geo.index) for (const q of p.geo.index.array) idx.push(q + o); else for (let q = 0; q < k; q++) idx.push(q + o); for (let v = o; v < o + k; v++) { si[v * 4] = i; sw[v * 4] = 1; } o += k; const b = new THREE.Bone(); b.matrixWorld = new THREE.Matrix4(); l.ossos.push(b); });
+      g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('aFaceta', new THREE.BufferAttribute(nor, 4, true)); g.setIndex(idx); if (nome === 'Perna') g.setAttribute('aDentro', new THREE.BufferAttribute(Float32Array.from(l.pecas.flatMap((p) => [...p.geo.attributes.aDentro.array])), 2)); g.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4));
       const m = l.malha = new THREE.SkinnedMesh(g, mat(nome)); m.name = 'pernas' + nome; m.bindMode = 'detached'; m.bind(new THREE.Skeleton(l.ossos, l.ossos.map(() => new THREE.Matrix4())), new THREE.Matrix4());
       m.boundingSphere = new THREE.Sphere(); m.matrixAutoUpdate = false; m.frustumCulled = false; m.userData.pernaSapo = true; m.layers.enable(1); grupo.add(m);
     }
-    grupo.userData.aoJuntar?.(grupo);
   }
   /** as matrizes das peças vão para os ossos das malhas juntas */
   function levar() {

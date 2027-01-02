@@ -8,7 +8,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { materialSapo } from './material.js';
 import { ESCALA } from './sapo.js';
 import { montarPernas, encurtarPatas } from './pernas.js';
-import { alisar } from './liso.js';
+import { facetas } from './liso.js';
 
 const { sin, cos, PI, min, max, abs } = Math, liso = (a, b, x) => { const u = max(0, min(1, (x - a) / (b - a))); return u * u * (3 - 2 * u); }, MEIO = 0.2;
 /** mola: valor que persegue o alvo com peso. f: frequência (Hz); z: amortecimento (1 = sem passar do ponto) */
@@ -16,7 +16,7 @@ export const mola = (f, z = 0.6, v = 0) => { const m = { v, d: 0, alvo: v, passo
 
 export async function criarSapoMenu(cena, pai, manchas) {
   const raiz = (await abrirGlb(new GLTFLoader(), 'assets/sapo-carteiro.glb')), modelo = raiz.scene, osso = {}, pose = []; encurtarPatas(modelo, raiz.animations);
-  modelo.traverse((o) => { if (o.name) osso[o.name] = o; if (!o.isMesh) return; const n = o.material.name; o.material = materialSapo(n, manchas); alisar(o.geometry); o.frustumCulled = false; if (['Coroa', 'Gema', 'GemaAzul', 'Petala', 'Miolo'].includes(n)) o.visible = false; });
+  modelo.traverse((o) => { if (o.name) osso[o.name] = o; if (!o.isMesh) return; const n = o.material.name; o.material = materialSapo(n, manchas); facetas(o.geometry, n === 'Green' || n === 'Yellow' ? 0 : 24); o.frustumCulled = false; if (['Coroa', 'Gema', 'GemaAzul', 'Petala', 'Miolo'].includes(n)) o.visible = false; });
   modelo.scale.setScalar(ESCALA); modelo.position.y = -MEIO;
   const corpo = new THREE.Group(), pivo = new THREE.Group(); corpo.rotation.order = 'YXZ'; pivo.rotation.order = 'YXZ'; pivo.position.y = MEIO; pivo.add(modelo); corpo.add(pivo); pai.add(corpo);
   { const m = new THREE.AnimationMixer(modelo), c = raiz.animations.find((a) => a.name.endsWith('Frog_Idle')); if (c) { m.clipAction(c).play(); m.update(0); } }

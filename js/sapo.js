@@ -7,14 +7,13 @@
 // batendo numa parede no ar (tronco, pedra alta, barranco), o botão dá o pulo de parede para o lado oposto.
 // Tudo que é construído tem colisão (colisao.js): o baixo vira degrau, o alto barra; dá pra pousar em cima.
 import { abrirGlb } from './rede-segura.js';
-import { alisar, caixaMacia } from './liso.js';
+import { alisar, caixaMacia, facetas } from './liso.js';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { materialSapo, materialBolha, uniformes, CHAPEUS } from './material.js';
 import { BORDA_ANEL } from './anel-lugares.js';
 import { alturaMalha, altura, PATIO, PANTANO, SERRA } from './terreno.js';
 import { montarPernas, encurtarPatas } from './pernas.js';
-import { contornar } from './contorno.js';
 import { criarMarcha, ARCO } from './marcha.js';
 import { FISICA, tempoNoAr } from '../src/config/fisica.js';
 import { autorizarTeleporte, autorizarImpulso } from '../src/security/fisica.js';
@@ -50,7 +49,7 @@ export async function carregarSapo(cena, url, manchas) {
   raiz.traverse((o) => {
     if (!o.isMesh) return;
     const nome = o.material.name;
-    o.material = materialSapo(nome, manchas); alisar(o.geometry);
+    o.material = materialSapo(nome, manchas); facetas(o.geometry, nome === 'Green' || nome === 'Yellow' ? 0 : 24);
     o.userData.nome = nome;
     o.frustumCulled = false;
     (partes[nome] ??= []).push(o);
@@ -125,9 +124,9 @@ export async function carregarSapo(cena, url, manchas) {
     const cab = s.osso('Head'); if (!cab) return; const b = s.baseCabeca(); corpo.updateMatrixWorld(true); osBone.position.set(...b); corpo.add(osBone); corpo.updateMatrixWorld(true); cab.attach(osBone); osBone.updateMatrixWorld(true);
     casaBone = { p: osBone.position.clone(), q: osBone.quaternion.clone(), e: osBone.scale.clone() };
     const m = new THREE.Matrix4().copy(osBone.matrixWorld).invert();
-    for (const n of ['Quepe', 'Aba', 'Distintivo']) for (const o of partes[n] ?? []) { if (!o.isSkinnedMesh) continue; o.skeleton.update(); const P = o.geometry.attributes.position, N = o.geometry.attributes.normal, L = new Float32Array(P.count * 3), v = new THREE.Vector3(); o.updateMatrixWorld(true);
+    for (const n of ['Quepe', 'Aba', 'Distintivo']) for (const o of partes[n] ?? []) { if (!o.isSkinnedMesh) continue; o.skeleton.update(); const P = o.geometry.attributes.position, L = new Float32Array(P.count * 3), v = new THREE.Vector3(); o.updateMatrixWorld(true);
       for (let i = 0; i < P.count; i++) { o.getVertexPosition(i, v).applyMatrix4(o.matrixWorld).applyMatrix4(m); L.set([v.x, v.y, v.z], i * 3); }
-      const g = o.geometry.clone(), si = new Uint16Array(P.count * 4), sw = new Float32Array(P.count * 4); for (let i = 0; i < P.count; i++) sw[i * 4] = 1; g.setAttribute('position', new THREE.BufferAttribute(L, 3)); g.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4)); if (N) g.computeVertexNormals(); g.boundingSphere = g.boundingBox = null;
+      const g = o.geometry.clone(), si = new Uint16Array(P.count * 4), sw = new Float32Array(P.count * 4); for (let i = 0; i < P.count; i++) sw[i * 4] = 1; g.setAttribute('position', new THREE.BufferAttribute(L, 3)); g.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4)); facetas(g); g.boundingSphere = g.boundingBox = null;
       o.geometry = g; o.bind(new THREE.Skeleton([osBone], [new THREE.Matrix4()]), new THREE.Matrix4()); }
   }
   s.osso = (nome) => { let h = null; raiz.traverse((b) => { if (b.isBone && b.name === nome) h = b; }); return h; };
@@ -138,12 +137,12 @@ export async function carregarSapo(cena, url, manchas) {
     for (const m of partes.Quepe ?? []) { m.skeleton?.update(); const n = m.geometry.attributes.position.count; for (let i = 0; i < n; i++) cx.expandByPoint(m.getVertexPosition(i, v).applyMatrix4(m.matrixWorld).applyMatrix4(inv)); }
     return [(cx.min.x + cx.max.x) / 2, cx.min.y, (cx.min.z + cx.max.z) / 2];
   };
-  s.naCabeca = (o, x = 0, y = 0, z = 0) => { const b = s.baseCabeca(); corpo.add(o); o.position.set(b[0] + x, b[1] + y, b[2] + z); corpo.updateMatrixWorld(true); s.osso('Head')?.attach(o); contornar(o); };
+  s.naCabeca = (o, x = 0, y = 0, z = 0) => { const b = s.baseCabeca(); corpo.add(o); o.position.set(b[0] + x, b[1] + y, b[2] + z); corpo.updateMatrixWorld(true); s.osso('Head')?.attach(o); };
 
   /** prende um enfeite num osso (ou, sem osso, no corpo que amassa e estica), na posição x, y, z do corpo na pose de agora */
-  s.prender = (o, osso, x, y, z) => { let h = null; if (osso) raiz.traverse((b) => { if (b.isBone && b.name === osso) h = b; }); corpo.add(o); o.position.set(x, y, z); corpo.updateMatrixWorld(true); (h ?? pivo).attach(o); o.base = o.rotation.clone(); o.e = o.scale.clone(); contornar(o); };
+  s.prender = (o, osso, x, y, z) => { let h = null; if (osso) raiz.traverse((b) => { if (b.isBone && b.name === osso) h = b; }); corpo.add(o); o.position.set(x, y, z); corpo.updateMatrixWorld(true); (h ?? pivo).attach(o); o.base = o.rotation.clone(); o.e = o.scale.clone(); };
 
-  montarBone(); contornar(corpo);
+  montarBone();
   const soltarDaLama = () => { s.atolado = false; s.passosLama = s.meioPasso = 0; };
   const preso = (c) => { s.puloPendente = null; s.ladoV += (s.puxa = -(s.puxa ?? 1)) * 2.2; s.sqv += 2; s.eventos.push({ tipo: 'preso', carga: c }); return false; };   // atolado: puxa as patas e não sai
   // monta um pulo: altura h e distância d (m) na direção (dirX, dirZ); a velocidade sai da física (g fixa)
@@ -674,7 +673,7 @@ export async function carregarSapo(cena, url, manchas) {
   const ossoPorNome = {}; raiz.traverse((o) => { if (o.name) ossoPorNome[o.name] = o; });
   const PES_OSSOS = ['FrontFootL', 'FrontFootR', 'BackFootL', 'BackFootR'].map((n) => ossoPorNome[n]).filter(Boolean), _pe = new THREE.Vector3();
   // pernas novas em peças (pernas.js); ?pernas=velhas mostra as do modelo, para comparar
-  const pernas = typeof __PRODUCAO__ === 'undefined' && new URLSearchParams(location.search).get('pernas') === 'velhas' ? null : montarPernas(cena, raiz, ossoPorNome); if (pernas) { s.pernas = pernas.grupo; pernas.grupo.userData.aoJuntar = contornar; contornar(pernas.grupo); Object.defineProperty(s, 'maoFechada', { get: () => pernas.segurando }); }   // vai de mapa em mapa ao lado do corpo: quem limpa a memória dos mapas não pode levar
+  const pernas = typeof __PRODUCAO__ === 'undefined' && new URLSearchParams(location.search).get('pernas') === 'velhas' ? null : montarPernas(cena, raiz, ossoPorNome); if (pernas) { s.pernas = pernas.grupo; Object.defineProperty(s, 'maoFechada', { get: () => pernas.segurando }); }   // vai de mapa em mapa ao lado do corpo: quem limpa a memória dos mapas não pode levar
   /** dorso: curva agachando, arqueia no impulso, dobra e volta no pouso (as patas têm alvo próprio e não saem do lugar) */
   function espinhaViva() { if (Math.abs(ORG.esp) < 1e-3) return; const x = LADO.clone().applyQuaternion(pivo.getWorldQuaternion(_q2)); girarNoMundo(ossoPorNome.Shoulders, x, ORG.esp * 0.7); girarNoMundo(ossoPorNome.Hips, x, -ORG.esp * 0.6); girarNoMundo(osPescoco, x, -ORG.esp * 0.45); corpo.updateMatrixWorld(true); }
   function cabecaViva(dt) {
