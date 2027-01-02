@@ -20,6 +20,8 @@ const D = {
   privacidade: '....gggg....|...gg..gg...|..gg....gg..|..gg....gg..|.oooooooooo.|.oyyyyyyyyo.|.oyyynnyyyo.|.oyyynnyyyo.|.oyyyynyyyo.|.oyyynnyyyo.|.oyyyyyyyyo.|.oooooooooo.',
   contato: '............|............|kkkkkkkkkkkk|kkmkkkkkkmkk|kkkmkkkkmkkk|kkkkmkkmkkkk|kkkkkmrkkkkk|kkkkkkkkkkkk|kkkkkkkkkkkk|kkkkkkkkkkkk|mmmmmmmmmmmm|............',
   android: '...nnnnnn...|..nnnnnnnn..|..nVVVVVVn..|..nVVVVVVn..|..nVpVVpVn..|..nVVVVVVn..|..nVnnnnVn..|..nVVVVVVn..|..nvvvvvvn..|..nnnnnnnn..|..nnnggnnn..|...nnnnnn...',
+  esquerda: '............|......nn....|.....nnn....|....nnnn....|...nnnnn....|..nnnnnn....|..nnnnnn....|...nnnnn....|....nnnn....|.....nnn....|......nn....|............',
+  direita: '............|....nn......|....nnn.....|....nnnn....|....nnnnn...|....nnnnnn..|....nnnnnn..|....nnnnn...|....nnnn....|....nnn.....|....nn......|............',
   pc: '............|nnnnnnnnnnnn|nbbbbbbbbbbn|nbpbbbbbbbbn|nbbbbyybbbbn|nbbbyyyybbbn|nvvvvvvvvvvn|nvvvvvvvvvvn|nnnnnnnnnnnn|.....ll.....|...llllll...|............',
 };
 /** o desenho em SVG: cada sequência de pontos iguais de uma linha vira um traço só */

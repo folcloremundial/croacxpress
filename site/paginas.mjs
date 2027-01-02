@@ -26,7 +26,7 @@ export function topo(atual, portal = false) {
   const aqui = atual.startsWith('wiki') ? 'wiki' : atual;
   const itens = (l) => `<ul>${l.map(([k, n]) => `<li><a href="${k}.html"${k === aqui ? ` aria-current="${k === atual ? 'page' : 'true'}"` : ''}>${icone(k)}<span>${n}</span></a></li>`).join('')}</ul>`;
   const lista = portal ? itens(LEGAIS) : GRUPOS.map(([g, l], i) => `<div class="prateleira p${i + 1}"><p>${g}</p>${itens(l)}</div>`).join('');
-  return `${portal ? '' : '<script src="js/em-pe.js"></script>\n  '}<a class="pular" href="#conteudo">Pular para o conteúdo</a>
+  return `${portal ? '' : '<script src="js/em-pe.js" data-vivo="js/site-vivo.js"></script>\n  '}<a class="pular" href="#conteudo">Pular para o conteúdo</a>
   ${CENARIO}
   <header class="topo">
     <div class="topo-dentro">
@@ -35,6 +35,7 @@ export function topo(atual, portal = false) {
       <details class="gaveta"><summary class="botao botao-menu" aria-label="Menu">${icone('menu', 'fechado')}${icone('fechar', 'aberto')}</summary><nav class="menu" aria-label="Páginas do site">${lista}</nav></details>
     </div>
   </header>
+  <i class="salto" aria-hidden="true"></i>
   <nav class="menu lateral" aria-label="Páginas do site">${lista}</nav>`;
 }
 
@@ -72,8 +73,8 @@ export function cabeca({ k, titulo, desc, img = 'menu', anuncio }) {
   <meta property="og:image" content="${SITE}/imagens/${img}.png">
   <link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png">
   <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png">
-  <link rel="preload" href="fontes/jersey10.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="site.css">${anuncio?.client && anuncio.slot ? `
+  <link rel="stylesheet" href="site.css">
+  <link rel="preload" href="fontes/jersey10.woff2" as="font" type="font/woff2" crossorigin>${anuncio?.client && anuncio.slot ? `
   <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${anuncio.client}" crossorigin="anonymous"></script>` : ''}`;
 }
 
@@ -96,6 +97,10 @@ const JOGO_ABERTO = `<rect x="30" y="10" width="60" height="12" fill="#c2c3c7"/>
 const COMPARTILHAR = `<rect x="30" y="86" width="60" height="24" fill="#c2c3c7"/>${SETA(52, 87, '#1d2b53')}<path fill="#ffec27" d="M44 84h32v2H44zM44 110h32v-2H44zM44 84h2v26h-2zM74 84h2v26h-2zM58 62h4v12h4l-6 7-6-7h4z"/>${SAPO(48, 24)}`;
 const ADICIONAR = `<rect x="30" y="40" width="60" height="70" fill="#c2c3c7"/><path fill="#fff1e8" d="M34 46h52v12H34zM34 78h52v12H34zM34 94h52v12H34z"/><rect x="34" y="62" width="52" height="12" fill="#ffec27"/><path fill="#83769c" d="M38 51h26v2H38zM38 83h30v2H38zM38 99h22v2H38z"/><path fill="#1d2b53" d="M38 67h32v2H38zM74 63h9v1h-9zM74 72h9v1h-9zM74 63h1v10h-1zM82 63h1v10h-1zM78 65h1v6h-1zM76 67h5v1h-5z"/>${SAPO(48, 14)}`;
 const ICONE = `<path fill="#5f574f" d="M36 18h12v12H36zM54 18h12v12H54zM72 18h12v12H72zM36 38h12v12H36zM72 38h12v12H72z"/><rect x="45" y="56" width="30" height="30" fill="#ffec27"/><rect x="47" y="58" width="26" height="26" fill="#1d2b53"/>${SAPO(48, 61)}<path fill="#fff1e8" d="M46 90h28v3H46z"/>`;
+// as setas do carrossel (js/site-vivo.js). Sem script elas somem, e o carrossel anda com o dedo ou com a roda
+const SETAS = `<div class="setas"><button class="botao botao-claro" type="button" aria-label="Voltar">${icone('esquerda')}</button><button class="botao botao-claro" type="button" aria-label="Avançar">${icone('direita')}</button></div>`;
+// uma cena que abre grande. Sem script, o link mostra a própria imagem
+const ampliar = (img, legenda, w = 320, h = 180) => `<a class="ampliar" href="imagens/${img}.webp" aria-label="Ampliar: ${legenda}"><img src="imagens/${img}.webp" width="${w}" height="${h}" loading="lazy" decoding="async" alt=""></a>`;
 const chamada = (titulo = 'Pronto para a primeira entrega?', [aonde, rotulo] = ['guia', 'Ver o guia'], texto = 'O CroacXpress abre direto no navegador, no celular ou no computador. Os capítulos 1 e 2 são de graça.') => `<section class="chamada">
         <h2>${titulo}</h2>
         <p>${texto}</p>
@@ -105,16 +110,17 @@ const chamada = (titulo = 'Pronto para a primeira entrega?', [aonde, rotulo] = [
 // ───────────────────────────── as páginas ─────────────────────────────
 // o recado pronto: abre o e-mail do aparelho já com o assunto e as perguntas. Quem não tem e-mail no aparelho copia o modelo da página
 const recado = (c, assunto, linhas, rotulo) => `<div class="correio"><strong>E-mail oficial</strong><a class="endereco" href="mailto:${c}?subject=${encodeURIComponent(assunto)}&amp;body=${encodeURIComponent(linhas.map((l) => `${l}:`).join('\r\n\r\n'))}">${c}</a>
-          <a class="botao botao-claro" href="mailto:${c}?subject=${encodeURIComponent(assunto)}&amp;body=${encodeURIComponent(linhas.map((l) => `${l}:`).join('\r\n\r\n'))}">${rotulo}</a></div>
+          <a class="botao botao-claro" href="mailto:${c}?subject=${encodeURIComponent(assunto)}&amp;body=${encodeURIComponent(linhas.map((l) => `${l}:`).join('\r\n\r\n'))}">${rotulo}</a>
+          <button class="botao botao-claro copiar" type="button" data-copia="${c}">Copiar endereço</button></div>
         <h2>O que escrever</h2>
         <p>O botão já abre o e-mail com estas perguntas. Se ele não abrir no seu aparelho, copie o endereço e responda a elas.</p>
         <ol class="passos">${linhas.map((l) => `<li>${l}</li>`).join('')}</ol>`;
 const ADULTO = '<p class="aviso"><strong>Para os responsáveis.</strong> Se você é criança ou adolescente, peça a um adulto para escrever. Nunca envie senha nem número de cartão.</p>';
 const CONTEUDO = {
   inicio: {
-    titulo: 'CroacXpress: o jogo do sapo carteiro', desc: 'CroacXpress é um jogo brasileiro de aventura. Você é um sapo no primeiro dia de trabalho no Correio do Brejo. Jogue grátis no celular ou no computador.',
+    img: 'abre-largo', titulo: 'CroacXpress: o jogo do sapo carteiro', desc: 'CroacXpress é um jogo brasileiro de aventura. Você é um sapo no primeiro dia de trabalho no Correio do Brejo. Jogue grátis no celular ou no computador.',
     abre: () => `<section class="abre">
-        <picture><source media="(min-width: 46rem)" srcset="imagens/abre-largo.webp" width="1000" height="360"><img src="imagens/abre-celular.webp" width="360" height="315" fetchpriority="high" alt="O sapo carteiro numa vitória-régia, ao pôr do sol, ao lado da caixa de correio"></picture>
+        <div class="cena"><picture><source media="(min-width: 46rem)" srcset="imagens/abre-largo.webp" width="1160" height="580"><img src="imagens/abre-celular.webp" width="400" height="340" fetchpriority="high" alt="O sapo carteiro numa vitória-régia, à noite, com a bolsa cheia de cartas, olhando para o outro lado da lagoa, com a lua cheia e uma casinha acesa atrás"></picture></div>
         <div class="carta">
           <h1>O primeiro dia do sapo carteiro</h1>
           <p class="lide">A chuva sumiu do vale e a bolsa está cheia de cartas. Alguém precisa entregar.</p>
@@ -133,19 +139,34 @@ const CONTEUDO = {
           <p><a href="guia.html">Ver os controles e as dicas</a></p>
         </div>
       </section>
+      <section class="bloco cinema">
+        <h2>Veja o jogo</h2>
+        <p>Tudo gravado no próprio jogo.</p>
+        <div class="postal trailer"><div class="telinha"><img src="imagens/trailer-capa.webp" width="640" height="360" loading="lazy" decoding="async" alt="O sapo carteiro no meio de um mega pulo, acima do Vale do Brejo"><video width="640" height="360" muted loop playsinline controls preload="none" aria-label="Trailer do CroacXpress: pulo, escalada, pesca, nado, roupas e jogo em dupla"><source src="videos/trailer.webm" type="video/webm"><source src="videos/trailer.mp4" type="video/mp4"></video></div></div>
+      </section>
       <section class="bloco mural">
         <h2>Moradores do Brejo</h2>
         <p>São mais de vinte. Arraste para o lado.</p>
         <ul class="carrossel selos" tabindex="0" aria-label="Moradores do Brejo">
           ${[['coruja', 'Dona Coruja', 'Conhece a lenda da primeira chuva.', 'verde'], ['tartaruga', 'Dona Tartaruga', 'Sem pressa e cheia de histórias.', 'laranja'], ['mariposa', 'Vovó Mariposa', 'Procura os óculos que já está usando.', 'rosa'], ['rita', 'Rita Rã', 'A estrela do pântano.', 'amarelo'], ['ladislau', 'Ladislau', 'Ainda não aprendeu a andar para a frente.', 'azul'], ['eco', 'O Eco', 'Responde antes de você falar.', 'lilas'], ['zum', 'Capitão Zum', 'O correio mais apressado da serra.', 'laranja'], ['cegonha', 'Dona Cegonha', 'Cuida do correio das nuvens.', 'azul'], ['preguica', 'Seu Preguiça', 'Responde todas as cartas. Um dia.', 'verde']].map(([id, n, f, cor]) => `<li class="cor-${cor}"><a href="personagens.html"><span class="picote">${figura(`retrato-${id}`, '')}</span><strong>${n}</strong><span>${f}</span></a></li>`).join('\n          ')}
         </ul>
+        ${SETAS}
         <p><a class="botao botao-claro" href="personagens.html">Ver todos</a></p>
+      </section>
+      <section class="bloco">
+        <h2>Cenas do jogo</h2>
+        <p>Toque numa cena para ver grande.</p>
+        <ul class="carrossel postais cenas" tabindex="0" aria-label="Cenas do jogo">
+          ${[['vale-panorama', 'O Vale do Brejo visto do alto'], ['movimento-pulo-alto-24', 'Pulo alto na frente do Correio'], ['treino-quintal', 'O quintal do treino'], ['movimento-nadar-24', 'Mergulho entre as vitórias-régias'], ['vale-morador-tartaruga', 'Visita à Dona Tartaruga'], ['bosque-arvores', 'A trilha do Bosque dos Vaga-lumes'], ['vale-casinha', 'Uma casinha do Vale'], ['vale-arvores-da-lagoa', 'A Lagoa do Brejo']].map(([img, n]) => `<li><div class="postal">${ampliar(img, n)}<strong>${n}</strong></div></li>`).join('\n          ')}
+        </ul>
+        ${SETAS}
       </section>
       <section class="bloco">
         <h2>Os seis capítulos</h2>
         <ol class="carrossel postais" tabindex="0" aria-label="Os seis capítulos">
-          ${[['vale-caixa-de-correio', 'O Vale do Brejo', 'Grátis'], ['bosque-luminho', 'O Bosque dos Vaga-lumes', 'Grátis'], ['capitulo-3', 'O Pântano dos Sapos Mudos', 'Passe'], ['capitulo-4', 'A Serra dos Ecos', 'Passe'], ['capitulo-5', 'O Ninho das Nuvens', 'Passe'], ['capitulo-6', 'O Lago Real', 'Passe']].map(([img, n, a], i) => `<li><a href="historia.html#capitulo-${i + 1}"><img src="imagens/${img}.webp" width="320" height="180" loading="lazy" decoding="async" alt=""><strong>${i + 1}. ${n}</strong><span class="carimbo${a === 'Grátis' ? ' livre' : ''}">${a}</span></a></li>`).join('\n          ')}
+          ${[['vale-caixa-de-correio', 'O Vale do Brejo', 'Grátis'], ['bosque-luminho', 'O Bosque dos Vaga-lumes', 'Grátis'], ['capitulo-3', 'O Pântano dos Sapos Mudos', 'Passe'], ['capitulo-4', 'A Serra dos Ecos', 'Passe'], ['capitulo-5', 'O Ninho das Nuvens', 'Passe'], ['capitulo-6', 'O Lago Real', 'Passe']].map(([img, n, a], i) => `<li><div class="postal">${ampliar(img, n, ...(i > 3 ? [480, 270] : []))}<a href="historia.html#capitulo-${i + 1}"><strong>${i + 1}. ${n}</strong></a><span class="carimbo${a === 'Grátis' ? ' livre' : ''}">${a}</span></div></li>`).join('\n          ')}
         </ol>
+        ${SETAS}
         <p class="miudo">Os capítulos 3 a 6 vêm no Passe Completo, uma compra única e opcional, feita por um adulto.</p>
       </section>
       <section class="bloco" id="instalar">
@@ -154,7 +175,7 @@ const CONTEUDO = {
         <div id="instalar-iphone" class="instalar-iphone">
         <h3>Como instalar no iPhone e no iPad</h3>
         <ol class="ilustrados">
-          <li>${CELULAR('o jogo aberto no Safari', JOGO_ABERTO)}<div><h4>Abra o jogo no Safari</h3><p>Toque em <a href="${casa}/#jogar">Abrir o jogo</a> e espere a tela inicial aparecer.</p></div></li>
+          <li>${CELULAR('o jogo aberto no Safari', JOGO_ABERTO)}<div><h4>Abra o jogo no Safari</h4><p>Toque em <a href="${casa}/#jogar">Abrir o jogo</a> e espere a tela inicial aparecer.</p></div></li>
           <li>${CELULAR('o botão Compartilhar, um quadrado com uma seta para cima', COMPARTILHAR)}<div><h4>Toque em Compartilhar</h4><p>É o quadrado com uma seta para cima. Se ele não aparecer, toque antes nos três pontinhos ao lado do endereço.</p></div></li>
           <li>${CELULAR('a opção Adicionar à Tela de Início no menu', ADICIONAR)}<div><h4>Escolha Adicionar à Tela de Início</h4><p>Role o menu para baixo até achar. Se aparecer "Abrir como App da Web", deixe ligado.</p></div></li>
           <li>${CELULAR('o ícone do CroacXpress na tela do iPhone', ICONE)}<div><h4>Toque em Adicionar</h4><p>O ícone do sapo aparece na tela do aparelho e abre o jogo direto, em tela cheia.</p></div></li>
@@ -431,7 +452,8 @@ const CONTEUDO = {
     desc: 'Fale com o CroacXpress: dúvidas, problemas no jogo, compras, reembolso, pedidos sobre dados e ideias. Escreva para o e-mail oficial do jogo.',
     selo: 'Fale conosco', h1: 'Fale conosco',
     corpo: (c) => `<p class="lide">Dúvida, problema, compra ou uma ideia para o jogo? Escreva para o Correio do Brejo.</p>
-        <div class="correio"><strong>E-mail oficial</strong><a class="endereco" href="mailto:${c}">${c}</a></div>
+        <div class="correio"><strong>E-mail oficial</strong><a class="endereco" href="mailto:${c}">${c}</a>
+          <button class="botao botao-claro copiar" type="button" data-copia="${c}">Copiar endereço</button></div>
         <h2>Sobre o que escrever</h2>
         <ul>
           <li><strong>Problemas no jogo:</strong> conte qual é o aparelho, o navegador e o que aconteceu. O modelo está em <a href="reclamacoes.html">Reclamações</a>.</li>
@@ -475,7 +497,7 @@ const pagina = (k, contato, anuncio) => { const p = CONTEUDO[k], tem = COM_ANUNC
 /** escreve as páginas, o CSS, os quadros, o robots.txt e o sitemap.xml em dist/ */
 export async function montarSite({ de, para, contato, anuncio }) {
   const todas = Object.keys(CONTEUDO), previas = new Set(todas.map((k) => `${PREVIA[k] ?? CONTEUDO[k].img ?? 'menu'}.png`)); for (const k of todas) await writeFile(para(`${k}.html`), pagina(k, contato, anuncio));
-  await mkdir(para('imagens'), { recursive: true }); for (const f of await readdir(de('site', 'img'))) if (f.endsWith('.webp') || previas.has(f)) await cp(de('site', 'img', f), para('imagens', f));
+  await mkdir(para('imagens'), { recursive: true }); for (const f of await readdir(de('site', 'img'))) if (f.endsWith('.webp') || previas.has(f)) await cp(de('site', 'img', f), para('imagens', f)); await cp(de('site', 'videos'), para('videos'), { recursive: true });
   await writeFile(para('robots.txt'), `User-agent: *\nAllow: /\n\nSitemap: ${SITE}/sitemap.xml\n`);
   const urls = ['', ...todas.map((k) => `${k}.html`), ...LEGAIS.map(([k]) => `${k}.html`)];
   await writeFile(para('sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => `  <url><loc>${SITE}/${u}</loc></url>`).join('\n')}\n</urlset>\n`);
