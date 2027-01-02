@@ -29,7 +29,7 @@ import { chapeuFolha, NOME_FOLHA } from './chapeu-folha.js';
 import { chapeuReal, NOME_REAL } from './chapeu-real.js';
 import { juntarSoltos, juntarFolhas, aoDesenhar } from './juntos.js';
 import { criarDeusSapo } from './deus-sapo.js';
-import { criarMundo, CASAS, CORREIO, PRESENTE_COROA, DEUS } from './mundo.js';
+import { criarMundo, CASAS, CORREIO, PRESENTE_COROA, DEUS, TRILHAS } from './mundo.js';
 import { criarInsetos } from './insetos.js';
 import { criarVila } from './vila.js';
 import { criarMoradores } from './moradores.js';
@@ -52,6 +52,9 @@ import { criarCapitulo4 } from './cap4.js';
 import { criarTunelVale, TUNEL_VALE } from './tunel-vale.js';
 import { criarPatio } from './patio.js';
 import { criarMenu } from './menu.js';
+import { criarPistas } from './pistas.js';
+import { quantos, MISTERIOS, resolvido } from './pistas-dados.js';
+import { rabisco, telaCarta, telaMapa, naDica, ladoDe } from './bussola.js';
 import { MORADIAS, PLANADORES } from './catalogo.js';
 import { usarFolha } from './folha.js';
 import { carregarOpcoes, salvarOpcoes, TELAS } from './opcoes.js';
@@ -238,7 +241,7 @@ const deus = await (async () => {
 })();
 
 // eventos cômicos aleatórios e segredos do vale (eventos.js)
-const eventos = criarEventos(cena, { est, sapo: () => sapo, mundo, moradores, insetos, efx, som, falar, avisar, salvar, ganharMoedas, ganharSelos: (n, m) => ganharSelos(n, m), CASAS, DEUS, deusY: () => deus.y, casaFora: () => ({ x: CASA_SAPO.x, z: CASA_SAPO.z, y: casa.fora.y }) });
+const eventos = criarEventos(cena, { est, facil: () => opc.facil, sapo: () => sapo, mundo, moradores, insetos, efx, som, falar, avisar, salvar, ganharMoedas, ganharSelos: (n, m) => ganharSelos(n, m), CASAS, DEUS, deusY: () => deus.y, casaFora: () => ({ x: CASA_SAPO.x, z: CASA_SAPO.z, y: casa.fora.y }) });
 const entregas = criarEntregas({ cena, casas: CASAS, moradores, emitir: efx.emitir, som, temCarta: (c) => !est.titulo && !est.dentro && (est.fase === 'cartas' && !c.entregue || est.cartasDia.some((q) => q.id === c.id)) });
 moradores.falaExtra = (n) => (est.fase === 'tutorial' ? null : divertido.balao(n) ?? eventos.falaContexto(n)); moradores.apressa = () => !!est.fantasia; gente.falaExtra = (n) => divertido.balao(n);
 
@@ -421,6 +424,7 @@ function aplicarMundo(d, mudou) {
   if (tem('vidaVale') && Array.isArray(d.vidaVale) && d.vidaVale.length === 5) est.vidaAlvo = d.vidaVale.map((v) => Math.max(0, Math.min(1, +v || 0))); if (tem('coroa') && d.coroa) mundo.presente.visible = false;
   if (tem('final') && d.final && !est.final) { est.final = true; est.chuva = [26, 26, 26, 26]; est.fimT = est.t; sapo.ventosas = true; som.trovao(); ag.fontes.push({ x: NASCENTE.x, z: NASCENTE.z, vazao: 4.5 }); }
   if (est.mist.poco >= 2 && est.final) vila.poco.agua.visible = true;
+  if (tem('mist')) pistas.refazer();
   if (tem('meias')) d.meias.forEach((v, i) => { if (v && vila.meias[i]) { vila.meias[i].pega = true; vila.meias[i].m.visible = false; } }); if (tem('garrafa') && d.garrafa) { vila.garrafa.achada = true; vila.garrafa.m.visible = false; }
   if (tem('luzes')) d.luzes.forEach((v, i) => { if (v && mundo.vagalumes[i] && !mundo.vagalumes[i].aceso) acender(mundo.vagalumes[i]); }); if (tem('coral')) d.coral.forEach((v, i) => { if (v && mundo.pedrasCoral[i]) mundo.pedrasCoral[i].cantou = true; });
   if (tem('fase') && d.fase !== 'tutorial' && typeof d.fase === 'string') { est.fase = d.fase; if (d.fase !== antes && ['pedidos', 'voltar', 'fim'].includes(d.fase)) deus.acordar(true); } if (tem('faseAntes')) est.faseAntes = d.faseAntes;
@@ -514,7 +518,7 @@ if (depurar) window.__vigia = vigia;
 if (TESTES) { const q = new URLSearchParams(location.search), h = parseFloat(q.get('hora')), k = parseFloat(q.get('ritmo'));
   if (CLIMAS.includes(q.get('clima'))) { clima.mudar(q.get('clima')); clima.preso = true; if (clima.nome === 'pos') clima.arcoTem = true; clima.saltar(); }
   if (h >= 0 && h < 24) clima.irParaHora(h); if (k > 0) clima.ritmo = Math.min(200, k); }
-if (depurar) window.__jogo = { deus, entregas, efx, missao: () => missao(), podePlanar: () => podePlanar(),  get vizinhos() { return vizinhos; }, insAtual: () => insAtual(), get ninho() { return ninho; }, get lago() { return lago; }, get anelP() { return anelP; }, get mataB() { return mataB; }, get cap6() { return cap6; }, get noturno() { return noturno; }, irAoLago, entrarNoLago: (c6, i) => entrarNoLago(c6, i), pousarNoLago: (a, r) => pousarNoLago(a, r), entrarNoNinho: (c5, i) => entrarNoNinho(c5, i), get cap5() { return cap5; }, get especiais() { return especiais; }, alto, copa, mirante, bolsa: () => itensDaBolsa(), emprestarTudo, trocarChapeu, abrirMenu, bichos: () => [insetos, bosque.insetos, patio.insetos].flatMap((s) => s.lista), get tesouros() { return tesouros; }, get retorno() { return retorno; }, get trofeus() { return trofeus; }, graficos, opc, noMenu: (p) => ui.noMenu(p), get trava() { return trava; }, get recibos() { return recibos; }, get anuncios() { return anuncios; }, mostrarPagar, acertarLoja, lerSalvo: () => ler().dados, gente, get cap3() { return cap3; }, get serra() { return serra; }, memoria, irSerra: () => { est.titulo = false; est.jaComecou = true; return entrarNaSerra(true); }, sairSerra: (d) => sairDaSerra(true, d), subirSerra: () => { est.titulo = false; est.jaComecou = true; return entrarNaSerra(true, true); }, get cap4() { return cap4; }, testarMalandro: (z) => testarMalandro(z), irAoNinho, irVale: () => irVale(), testarMissao: (e) => comecarTesteDaMissao(e), voltarAoBosque: () => voltarAoBosque(), entrarPelaHistoria: () => entrarPelaHistoria(), bosqueVivo: () => bosque, get divertido() { return divertido; }, abrirMenu: (n) => abrirMenu(n), irParaJogo: () => irParaJogo(), camera, renderer, pantano, irPantano: () => { est.titulo = false; est.jaComecou = true; entrarNoPantano(); }, apertarNota: () => apertarNota(), soltarNota: (c) => soltarNota(c), montar: (z) => prepararMapa(z), voltarAoNinho, LUGARES, DESPENSA, carregarParte, clima, som, tela, ui, treino, patio, irValeDoPatio: (j) => irValeDoPatio(j), coaxar: () => cantar(), lingua: () => lingua(), ler: () => ACOES_MOVEL.estante().f(), controle, altura, insetos, get casa() { return casa; }, est, get sapo() { return sapo; }, mundo, CORREIO, get marcos() { return mundo.marcos.lista; }, cam, CASAS, salvar, eventos, uniformes, moradores, bosque, irBosque: (j) => irBosque(j), irAoNinho, irVale: (j) => irVale(j), tunel, entrar: () => { comecar(); }, irParaJogo: () => { irParaJogo(); } };
+if (depurar) window.__jogo = { get pistas() { return pistas; }, alvoAgora: () => proximoAlvo(), feixeAceso: () => feixe.visible, naTela: () => ui.quadros.map((i) => i.tipo), fazEntrega: (c) => entregar(c), deus, entregas, efx, missao: () => missao(), podePlanar: () => podePlanar(),  get vizinhos() { return vizinhos; }, insAtual: () => insAtual(), get ninho() { return ninho; }, get lago() { return lago; }, get anelP() { return anelP; }, get mataB() { return mataB; }, get cap6() { return cap6; }, get noturno() { return noturno; }, irAoLago, entrarNoLago: (c6, i) => entrarNoLago(c6, i), pousarNoLago: (a, r) => pousarNoLago(a, r), entrarNoNinho: (c5, i) => entrarNoNinho(c5, i), get cap5() { return cap5; }, get especiais() { return especiais; }, alto, copa, mirante, bolsa: () => itensDaBolsa(), emprestarTudo, trocarChapeu, abrirMenu, bichos: () => [insetos, bosque.insetos, patio.insetos].flatMap((s) => s.lista), get tesouros() { return tesouros; }, get retorno() { return retorno; }, get trofeus() { return trofeus; }, graficos, opc, noMenu: (p) => ui.noMenu(p), get trava() { return trava; }, get recibos() { return recibos; }, get anuncios() { return anuncios; }, mostrarPagar, acertarLoja, lerSalvo: () => ler().dados, gente, get cap3() { return cap3; }, get serra() { return serra; }, memoria, irSerra: () => { est.titulo = false; est.jaComecou = true; return entrarNaSerra(true); }, sairSerra: (d) => sairDaSerra(true, d), subirSerra: () => { est.titulo = false; est.jaComecou = true; return entrarNaSerra(true, true); }, get cap4() { return cap4; }, testarMalandro: (z) => testarMalandro(z), irAoNinho, irVale: () => irVale(), testarMissao: (e) => comecarTesteDaMissao(e), voltarAoBosque: () => voltarAoBosque(), entrarPelaHistoria: () => entrarPelaHistoria(), bosqueVivo: () => bosque, get divertido() { return divertido; }, abrirMenu: (n) => abrirMenu(n), irParaJogo: () => irParaJogo(), camera, renderer, pantano, irPantano: () => { est.titulo = false; est.jaComecou = true; entrarNoPantano(); }, apertarNota: () => apertarNota(), soltarNota: (c) => soltarNota(c), montar: (z) => prepararMapa(z), voltarAoNinho, LUGARES, DESPENSA, carregarParte, clima, som, tela, ui, treino, patio, irValeDoPatio: (j) => irValeDoPatio(j), coaxar: () => cantar(), lingua: () => lingua(), ler: () => ACOES_MOVEL.estante().f(), controle, altura, insetos, get casa() { return casa; }, est, get sapo() { return sapo; }, mundo, CORREIO, get marcos() { return mundo.marcos.lista; }, cam, CASAS, salvar, eventos, uniformes, moradores, bosque, irBosque: (j) => irBosque(j), irAoNinho, irVale: (j) => irVale(j), tunel, entrar: () => { comecar(); }, irParaJogo: () => { irParaJogo(); } };
 const vibrar = (ms) => { if (!opc.vibrar) return; try { navigator.vibrate?.(ms); } catch {} };
 
 // quem está com a palavra agora (só enquanto as letras aparecem): mexe a boca e a cabeça
@@ -568,6 +572,7 @@ controle.reservar((p) => {
   if (est.perigo && p.x > tela.larg * 0.45) { apertouPulo = true; return true; }
   if (ui.noPedido(p)) { vizinhos.cancelar(); return true; }   // o X do cartãozinho do pedido
   const pa = ui.noAcao(p); if (pa && est.acoes[pa.i]) { est.acoes[pa.i].f(); return true; }
+  if (naDica(p) && pistas.podeDica()) { pistas.dica(); return true; }   // o vaga-lume na ponta da bússola
   const b = ui.noBotao(p);
   if (b === 'decorar') { est.decorando = !est.decorando; if (!est.decorando) { devolverCarregado(); casa.mostrarFantasma(null); } som.toque(); if (est.decorando && !est.vistos.decorar) { est.vistos.decorar = true; falar(['CARTEIRO: MODO DECORAR! CHEGUE PERTO DE UM MÓVEL E TOQUE EM MOVER. O QUADRADO VERDE MOSTRA ONDE ELE CABE.']); } return true; }
   if (divertido.pesca.agora && b !== 'som') { divertido.pesca.apertar(); return () => divertido.pesca.soltar(); }   // pescando, a tela toda é o carretel
@@ -628,10 +633,10 @@ window.addEventListener('keydown', (e) => {   // a conta da trava também aceita
 const SETAS = { ArrowUp: [0, -1], KeyW: [0, -1], ArrowDown: [0, 1], KeyS: [0, 1], ArrowLeft: [-1, 0], KeyA: [-1, 0], ArrowRight: [1, 0], KeyD: [1, 0] };
 window.addEventListener('keydown', (e) => {
   if (e.ctrlKey || e.metaKey || e.altKey || telaDoPasse || e.target?.closest?.('input, textarea, a, button')) return;
-  const seta = SETAS[e.code], ok = e.code === 'Enter' || e.code === 'NumpadEnter', esc = e.code === 'Escape', emTela = est.titulo || est.painel; if (!seta && !ok && !esc && e.code !== 'KeyP' && !(emTela && e.code === 'Space')) return;
+  const seta = SETAS[e.code], ok = e.code === 'Enter' || e.code === 'NumpadEnter', esc = e.code === 'Escape', emTela = est.titulo || est.painel; if (!seta && !ok && !esc && e.code !== 'KeyP' && e.code !== 'KeyH' && !(emTela && e.code === 'Space')) return;
   if (est.trans || est.montando || guarda?.travado || (est.zona === 'lago' && cap6?.filme()) || (e.repeat && !(seta && emTela))) return;
   if (emTela) { controle.toques.length = 0; controle.teclas.clear(); e.preventDefault(); }   // a tecla é do menu: o sapo não anda nem pula com ela
-  const P = est.painel, m = est.menu;
+  const P = est.painel, m = est.menu; if (e.code === 'KeyH') { if (!emTela && !e.repeat) pistas.dica(); return; }
   if (P) {
     if (esc) agirNoPainel({ tipo: 'fechar' });
     else if (seta && P.itens.length) { const n = P.itens.length, i = Math.max(0, Math.min(n - 1, P.sel + (seta[1] || seta[0]))); agirNoPainel({ tipo: 'item', i }); P.pag = Math.floor(P.sel / (P.porPag ?? 8)); }
@@ -709,7 +714,7 @@ function montarMenu(nome, sel = 0) {
     'ESC OU P: PAUSA',
     'BARRA AZUL: FÔLEGO. PARADO NO CHÃO, ELE VOLTA',
     'ENCOSTE NUMA ÁRVORE PARA SUBIR (COM AS VENTOSAS)',
-    'A SETA AMARELA NA BORDA MOSTRA A PRÓXIMA ENTREGA'] : [
+    opc.facil ? 'A SETA AMARELA NA BORDA MOSTRA A PRÓXIMA ENTREGA' : 'O ENVELOPE NA BÚSSOLA DÁ O RUMO. H: UM VAGA-LUME GUIA'] : [
     'DEDO NA ESQUERDA DA TELA: ANDA (POUCO: PULINHO CURTO)',
     'DEDO NA DIREITA DA TELA: GIRA A CÂMERA',
     'SETA: PULO ALTO. GRUDADO NA PEDRA: PULA PARA A DA FRENTE',
@@ -720,7 +725,7 @@ function montarMenu(nome, sel = 0) {
     ...(est.c3?.sopro ? ['SEGURAR A NOTA E SOLTAR: SOPRO, PARA ONDE ELE OLHA'] : []),
     'BARRA AZUL: FÔLEGO. PARADO NO CHÃO, ELE VOLTA',
     'ENCOSTE NUMA ÁRVORE PARA SUBIR (COM AS VENTOSAS)',
-    'A SETA AMARELA NA BORDA MOSTRA A PRÓXIMA ENTREGA'], itens: [{ rot: 'VOLTAR', acao: 'voltar' }] };
+    opc.facil ? 'A SETA AMARELA NA BORDA MOSTRA A PRÓXIMA ENTREGA' : 'O ENVELOPE NA BÚSSOLA DÁ O RUMO. PERDIDO? TOQUE NO VAGA-LUME'], itens: [{ rot: 'VOLTAR', acao: 'voltar' }] };
   else if (nome === 'bolsa') m = { titulo: 'BOLSA DO CARTEIRO', linhas: noCorreio() ? [] : ['NO CORREIO TEM TAMBÉM: CARTAS DO DIA E VENDA DE PEIXES.'], itens: [...itensDaBolsa().map((a) => ({ rot: a.rot, ic: a.icone, cor: a.cor ?? 10, f: () => { est.titulo = false; a.f(); if (est.painel) est.painel.daBolsa = true; } })), { rot: 'VOLTAR AO JOGO', acao: 'jogar' }] };
   else if (window.__corrida && nome.startsWith('corrida:')) m = window.__corrida.tela(nome.slice(8), { ir: irMenu, avisar, correr: () => { est.titulo = false; cap4.corrida.comecar(); }, voltar: est.pilha?.length > 1 ? 'voltar' : 'jogar' });
   else if (window.__pontos && (nome === 'pontos' || nome === 'bosquePontos' || nome === 'anelPontos')) {
@@ -810,7 +815,7 @@ function comecar() {
   if ((est.tutFeito ?? 0) < 2) { irTreino(); return; }   // o treino novo ainda não foi feito: passa por ele uma vez
   avisar('BEM-VINDO DE VOLTA, CARTEIRO!', 2.5);
   // de volta ao jogo: só um bom-dia curto (as instruções longas ficaram no treino)
-  falar([est.cartasDia?.length ? 'CHEFE DO CORREIO: BOM DIA, CARTEIRO! TEM CARTA NA BOLSA: SIGA A LUZ AMARELA.' : 'CHEFE DO CORREIO: BOM DIA, CARTEIRO! O BREJO SENTIU SUA FALTA.']);
+  falar([est.cartasDia?.length ? 'CHEFE DO CORREIO: BOM DIA, CARTEIRO! TEM CARTA NA BOLSA: ' + (opc.facil ? 'SIGA A LUZ AMARELA.' : 'OLHE O DESENHO NO ENVELOPE.') : 'CHEFE DO CORREIO: BOM DIA, CARTEIRO! O BREJO SENTIU SUA FALTA.']);
 }
 /** página de teste: todas as roupas e casas emprestadas para experimentar, sem gastar moeda e sem entrar no save */
 function emprestarTudo() { for (const id of [...Object.keys(SKINS), ...DE_MISSAO]) est.skins[id] ??= 'teste'; selarRoupas(est); est.casas ??= {}; for (const id in MORADIAS) if (MORADIAS[id].moedas) est.casas[id] ??= 'teste'; est.folhas ??= {}; for (const id in PLANADORES) if (PLANADORES[id].moedas) est.folhas[id] ??= 'teste'; }
@@ -833,7 +838,7 @@ function coaxoVisual() {
 function cantar() {
   if (est.t - est.cantoT < 1.0) return;
   cap3?.extras.antesDoCoaxo(); est.cantoT = est.t; parceria?.coaxou(); uniformes.canto.value.set(sapo.x, sapo.y + 0.6, sapo.z, est.t); som.coaxar(); ganharXp('coaxo', 1); if (!est.dentro && est.zona === 'vale') eventos.sinal('coaxo');
-  coaxoVisual(); tesouros.coaxo(); retorno.coaxo(); if (!est.dentro) (est.zona === 'vale' ? mundo : est.zona === 'patio' ? patio : null)?.taboas.sacudir(sapo.x, sapo.z, 3, efx.emitir);
+  coaxoVisual(); tesouros.coaxo(); retorno.coaxo(); pistas.coaxo(); if (!est.dentro) (est.zona === 'vale' ? mundo : est.zona === 'patio' ? patio : null)?.taboas.sacudir(sapo.x, sapo.z, 3, efx.emitir);
   for (let k = 0; k < 10; k++) { const a = k * 0.63; efx.emitir({ x: sapo.x, y: sapo.y + 0.7, z: sapo.z, vx: Math.cos(a) * 1.8, vy: 1.2, vz: Math.sin(a) * 1.8, vida: 0.9, cores: [14, 14, 8, 2], tam: 2 }); }
   if (est.zona === 'pantano') { pantano.coaxo(sapo.x, sapo.z, buffAtivo('MENTA') ? 1 : 0); est.pv.toques++; gente.ouviu(sapo); if (!est.livre) { anelP?.cantou(raioCoaxo()); cap3.coaxou(); } return; }
   if (est.zona === 'serra') { serra.toque(sapo, raioCoaxo()); if (!est.teste?.serra) cap4.coaxou(); return; }
@@ -886,7 +891,7 @@ function tomboPerto(forte) {
 
 function entregar(c) {
   c.entregue = true; entregas.entregou(c, sapo); som.carta(); vibrar([20, 40, 20]); setTimeout(() => { ganharMoedas(15); ganharSelos(1); }, 600);
-  falar([`CARTEIRO: CROACXPRESS! CARTA PRA ${c.nome}!`, ...c.fala]);
+  falar([`CARTEIRO: CROACXPRESS! CARTA PRA ${c.nome}!`, ...c.fala, ...pistas.aoEntregar(c)]);
   if (c.presente === 'flor' && !est.chapeus.includes('flor')) { est.chapeus.push('flor'); setTimeout(() => avisar('GANHOU: FLOR NA CABEÇA (BOTÃO DA COROA)', 3), 4000); }
   if (CASAS.every((q) => q.entregue) && est.fase === 'cartas') {
     est.fase = 'lenda';
@@ -948,7 +953,8 @@ const TUT = [
   { titulo: 'TREINAR', gesto: 'nivel', fala: [CH + 'REPAROU? QUANTO MAIS VOCÊ PULA ALTO, MAIS FORTE FICAM AS PERNAS. QUANTO MAIS COAXA, MAIS LONGE VAI A VOZ.'], ok: () => true },
   { titulo: 'NADAR', gesto: 'nadar', fala: [CH + 'SAPO NADA BEM! NA ÁGUA, É SÓ ARRASTAR O DEDO.', CH + 'TEM UMA CARTA EM CIMA DE UMA FOLHA, NA LAGOINHA. VÁ BUSCAR!'],
     rot: 'BUSQUE A CARTA NA LAGOINHA', alvo: () => treino.boia, ok: () => { const ok = perto2(treino.boia, 1.0); if (ok) { treino.boiaM.visible = false; som.carta(); } return ok; } },
-  { titulo: 'ENTREGA', gesto: 'carta', fala: [CH + 'CARTEIRO ENTREGA CARTAS! A LUZ AMARELA E A SETA NA BORDA DA TELA MOSTRAM ONDE.', CH + 'LEVE ESSA CARTA ATÉ A CAIXA VERMELHA, PERTO DA ESCOLA.'],
+  { titulo: 'ENTREGA', gesto: 'carta', get fala() { return opc.facil ? this.facil : this.novo; }, facil: [CH + 'CARTEIRO ENTREGA CARTAS! A LUZ AMARELA E A SETA NA BORDA DA TELA MOSTRAM ONDE.', CH + 'LEVE ESSA CARTA ATÉ A CAIXA VERMELHA, PERTO DA ESCOLA.'],
+    novo: [CH + 'CARTEIRO ENTREGA CARTAS! LÁ NO ALTO TEM UMA BÚSSOLA: O ENVELOPE MOSTRA PARA QUE LADO FICA A CASA.', CH + 'PERTO DO LUGAR OS VAGA-LUMES DANÇAM. SE TRAVAR, CHAME O VAGA-LUME GUIA, NA PONTA DA BÚSSOLA.', CH + 'LEVE ESSA CARTA ATÉ A CAIXA VERMELHA, PERTO DA ESCOLA.'],
     rot: 'ENTREGUE A CARTA NA CAIXA', alvo: () => treino.caixa, ok: () => perto2(treino.caixa, 2.1),
     depois: () => { ganharMoedas(10); treino.bandeirinha.rotation.z = -1.3; patio.comemorar(); return [CH + 'ENTREGOU, GANHOU! CADA CARTA ENTREGUE RENDE MOEDAS.']; } },
   { titulo: 'GUARDA-ROUPA', gesto: 'botao', botao: 'chapeu', fala: [CH + 'TODO CARTEIRO TEM ESTILO. O BOTÃO DA COROA, NO CANTO DE CIMA, TROCA O CHAPÉU. EXPERIMENTE!'],
@@ -1127,11 +1133,13 @@ function miraTela() {
   return b.pousos ? { sx: THREE.MathUtils.clamp(sx, 12, tela.larg - 12), sy: Math.max(46, sy) } : { sx, sy };   // argola acima da tela: o alvo espera na beirada
 }
 function selo() {
-  const n = (est.mist.meias >= 2) + (est.mist.garrafa >= 3) + (est.mist.poco >= 2);
-  avisar(`MISTÉRIO RESOLVIDO! ${n}/3`, 3); ganharSelos(2, 'MISTÉRIO');
-  if (n === 3) setTimeout(() => falar(['CHEFE DO CORREIO: TRÊS MISTÉRIOS RESOLVIDOS? VOCÊ É O MELHOR CARTEIRO QUE ESTE BREJO JÁ TEVE!']), 3500);
+  const n = quantos(est.mist), velhos = MISTERIOS.filter((m) => !m.jeito && resolvido(est.mist, m.id)).length;
+  avisar(`MISTÉRIO RESOLVIDO! ${n}/${MISTERIOS.length}`, 3); ganharSelos(2, 'MISTÉRIO'); pistas.arrumar(); setTimeout(() => misterioFeito(n), 7000);
+  if (velhos === 3) setTimeout(() => falar(['CHEFE DO CORREIO: TRÊS MISTÉRIOS RESOLVIDOS? VOCÊ É O MELHOR CARTEIRO QUE ESTE BREJO JÁ TEVE!']), 3500);
   salvar();
 }
+/** todos os mistérios: a última conversa com o chefe */
+function misterioFeito(n) { if (n === MISTERIOS.length && !est.vistos.todosMist) { est.vistos.todosMist = true; salvar(); falar([`CHEFE DO CORREIO: NOVE MISTÉRIOS! EU NEM SABIA QUE TINHA TANTA COISA ESCONDIDA POR AQUI.`, 'CHEFE DO CORREIO: A SUA BOLSA JÁ TEM AS NOVE FIGURAS. CARTEIRO BOM É O QUE REPARA.']); } }
 function eventosVila(lista) {
   for (const e of lista) {
     if (e.tipo === 'empurrou') som.toque();
@@ -1200,9 +1208,9 @@ function alvoDaHistoria() {
   if (est.zona === 'bosque') return alvoBosque();
   if (est.zona === 'vale' && !est.titulo && eventos.marca()) return eventos.marca();   // o balão da festa dos grilos: enquanto ele está solto, a seta e a luz são dele
   if (est.c2.fase === 'convite') return { nome: 'TÚNEL DO TRONCO', x: tunel.x, z: tunel.z, y: altura(tunel.x, tunel.z) };
-  if (est.cartasDia.length && est.fase !== 'tutorial') return mais(est.cartasDia.map((cd) => { const c = CASAS.find((q) => q.id === cd.id); return { nome: c.nome, x: c.caixa.x, z: c.caixa.z, y: c.caixa.y }; }));
+  if (est.cartasDia.length && est.fase !== 'tutorial') return pistas.escolher(est.cartasDia.map((cd) => { const c = CASAS.find((q) => q.id === cd.id); return { nome: c.nome, x: c.caixa.x, z: c.caixa.z, y: c.caixa.y }; }));
   if (est.fase === 'tutorial') { const a = TUT[est.tut.passo]?.alvo?.(); return a ? { nome: 'TREINO', x: a.x, z: a.z, y: a.y ?? altura(a.x, a.z) } : null; }
-  if (est.fase === 'cartas') { const c = mais(CASAS.filter((q) => !q.entregue).map((q) => ({ nome: q.nome, x: q.caixa.x, z: q.caixa.z, y: q.caixa.y }))); return c; }
+  if (est.fase === 'cartas') { const c = pistas.escolher(CASAS.filter((q) => !q.entregue).map((q) => ({ nome: q.nome, x: q.caixa.x, z: q.caixa.z, y: q.caixa.y }))); return c; }
   if (est.fase === 'lenda') return { nome: 'DONA CORUJA', x: coruja.caixa.x, z: coruja.caixa.z, y: coruja.caixa.y };
   if (est.fase === 'deus' || est.fase === 'voltar') return { nome: 'DEUS SAPO', x: DEUS.x, z: DEUS.z, y: deus.y + 3 };
   if (est.fase === 'pedidos') {
@@ -1222,7 +1230,7 @@ function missao() {
   if (est.zona === 'bosque') return missaoBosque();
   if (est.c2.fase === 'convite') return 'VÁ ATÉ O TÚNEL DO TRONCO, NO OESTE';
   if (est.cartasDia.length && est.fase !== 'tutorial') return `CARTAS DO DIA ${3 - est.cartasDia.length}/3`;
-  if (est.fase === 'fim') { const n = (est.mist.meias >= 2) + (est.mist.garrafa >= 3) + (est.mist.poco >= 2); return n < 3 ? `MISTÉRIOS ${n}/3` : null; }
+  if (est.fase === 'fim') { const n = quantos(est.mist); return n < MISTERIOS.length ? `MISTÉRIOS ${n}/${MISTERIOS.length}` : null; }
   if (est.fase === 'tutorial') { const r = TUT[est.tut.passo]?.rot; return typeof r === 'function' ? r() : r ?? null; }
   if (est.fase === 'cartas') return `CARTAS ${CASAS.filter((c) => c.entregue).length}/${CASAS.length}`;
   if (est.fase === 'lenda') return 'FALE COM A DONA CORUJA';
@@ -1364,7 +1372,7 @@ const receitas = {};
 function receita(id) { return (receitas[id] ??= casa.info[id].ingr.split('+').map((p) => { const m = p.trim().match(/^(\d+)\s+(.*)$/); return { id: idIngr(m ? m[2] : p), n: m ? +m[1] : 1 }; })); }
 const temReceita = (id) => receita(id).every((r) => (est.inv[r.id] ?? 0) >= r.n);
 const COMIDAS = Object.values(casa.info).filter((d) => d.grupo === 'comida');
-const MOVEIS = Object.values(casa.info).filter((d) => d.grupo === 'movel');
+const MOVEIS = Object.values(casa.info).filter((d) => d.grupo === 'movel' && !d.premio);   // os prêmios dos mistérios não se vendem
 const usadoEm = (ing) => COMIDAS.find((c) => receita(c.id).some((r) => r.id === ing));
 // cada tipo de prato dá um poder por alguns minutos (de jogo)
 const BUFFS = { TORTA: { rot: 'FÔLEGO RÁPIDO', dur: 180 }, SOPA: { rot: 'BARRIGA QUENTINHA', dur: 300 }, FRITO: { rot: 'PERNAS DE MOLA', dur: 180 },
@@ -1504,7 +1512,7 @@ function entregarDoDia(c, i) {
   som.carta(); vibrar([20, 40, 20]); setTimeout(() => ganharMoedas(cd.valor), 500);
   const linhas = [`${c.nome}: ${OBRIGADOS[Math.floor(Math.random() * OBRIGADOS.length)]}`];
   if (Math.random() < 0.25) { const ks = Object.keys(HORTA), k = ks[Math.floor(Math.random() * ks.length)]; est.inv[k] = (est.inv[k] ?? 0) + 1; linhas.push(`${c.nome}: LEVA TAMBÉM ${/A$/.test(NOME_ING[k]) ? 'UMA' : 'UM'} ${NOME_ING[k]} DA MINHA HORTA. PRA COZINHAR!`); }
-  falar(linhas);
+  falar([...linhas, ...pistas.aoEntregar(c)]);
   if (!est.cartasDia.length) { est.cartasProx = est.relogio + 120; setTimeout(() => ganharSelos(1, 'CARTAS DO DIA'), 1800); }
   salvar();
 }
@@ -1512,7 +1520,8 @@ function entregarDoDia(c, i) {
 /** a bolsa, lá em cima ao lado da pausa: tudo o que é tela (catálogo, loja, iscas, álbum) mora aqui, e não em pílulas em cima do jogo */
 const noCorreio = () => est.zona === 'vale' && !est.dentro && est.fase !== 'tutorial' && dentroDe(CORREIO.x, CORREIO.z, 4.6);
 function itensDaBolsa() {
-  const C = []; if (noCorreio()) {
+  const C = []; if (est.zona === 'vale' || est.zona === 'bosque') { const a = opc.facil ? null : proximoAlvo(); if (a) C.push({ rot: 'A CARTA DA VEZ', icone: 'carta', cor: 9, f: abrirCarta }); }
+  C.push({ rot: 'MAPA DO CARTEIRO', icone: 'catalogo', cor: 11, f: abrirMapa }); if (noCorreio()) {
     if (cartasLiberadas() && !est.cartasDia.length) C.push(!restam(est) ? { rot: 'CARTAS: AMANHÃ TEM MAIS', icone: 'lua', cor: 6, f: () => falar(REPOUSO) } : est.relogio >= est.cartasProx ? { rot: 'CARTAS DO DIA', icone: 'carta', cor: 9, f: pegarCartasDoDia } : { rot: `NOVAS CARTAS EM ${Math.ceil(est.cartasProx - est.relogio)}S`, icone: 'lua', cor: 6, f: () => avisar('OU DURMA NA SUA CAMA PARA ADIANTAR O DIA', 2) });
     if (est.peixes.length) C.push({ rot: `VENDER PEIXES ${est.peixes.length}`, icone: 'peixe', cor: 12, f: divertido.abrirVenda });
   }
@@ -1523,6 +1532,28 @@ function itensDaBolsa() {
   if (est.c5?.real && !est.c6?.coroado) C.push({ rot: 'CARTA REAL (LACRADA)', icone: 'carta', cor: 10, f: () => { som.carta(); carregarParte('nuvens').then((m) => falar(m.PROVA.ler), () => avisar(SEM_REDE, 3)); } });
   if (Object.keys(est.album).length) C.push({ rot: 'ÁLBUM DE PEIXES', icone: 'album', cor: 11, f: divertido.abrirAlbum });
   return C;
+}
+// ── a carta da vez e o mapa do carteiro (bussola.js) ──
+const desenhos = {}; let pedeFoto = null;
+/** o desenho do lugar: uma foto da própria cena, tirada uma vez por destino, de frente para a casa */
+function fotografar(a) {
+  const k = est.zona + a.nome; if (desenhos[k] || !['vale', 'bosque'].includes(est.zona)) return; const E = 4, w = 104 * E, h = 72 * E, rt = new THREE.WebGLRenderTarget(w, h, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: true }), c = [...CASAS, ...bosque.casas].find((q) => q.nome === a.nome), cn = est.zona === 'bosque' ? bosque.cena : cena;
+  const cx = c?.x ?? a.x, cz = c?.z ?? a.z; let dx = a.x - cx, dz = a.z - cz, d = Math.hypot(dx, dz); if (d < 0.5) { dx = (est.zona === 'bosque' ? 400 : 0) - a.x; dz = -a.z; d = Math.hypot(dx, dz) || 1; } dx /= d; dz /= d; const s = 0.45, ux = dx * Math.cos(s) - dz * Math.sin(s), uz = dx * Math.sin(s) + dz * Math.cos(s), r = est.zona === 'bosque' ? 7.5 : 9.5, cam2 = new THREE.PerspectiveCamera(50, w / h, 0.1, 200), px = cx + ux * r, pz = cz + uz * r, base = c ? altura(cx, cz) : a.y;
+  cam2.position.set(px, Math.max(altura(px, pz) + 1.3, (est.zona === 'bosque' ? a.y : base) + 2.6), pz); cam2.lookAt(cx, (est.zona === 'bosque' ? a.y : base) + 1.5, cz); cam2.updateMatrixWorld(); const pernas = sapo.pernas?.visible, corpo = sapo.corpo.visible, luz = feixe.visible, g = uniformes.grade.value, gx = g.x, gy = g.y, antes = renderer.getRenderTarget(), rolo = new Uint8Array(w * h * 4), janela = renderer.getViewport(new THREE.Vector4());
+  try { sapo.corpo.visible = feixe.visible = false; if (sapo.pernas) sapo.pernas.visible = false; g.x = g.y = 0; if (cn === cena) mundo.recorte.atualizar(cam2, 26); renderer.setRenderTarget(rt); renderer.setViewport(0, 0, w, h); renderer.clear(); renderer.render(cn, cam2); renderer.readRenderTargetPixels(rt, 0, 0, w, h, rolo); desenhos[k] = rabisco(rolo, w, h, E); } catch { desenhos[k] = null; }
+  finally { renderer.setRenderTarget(antes); renderer.setViewport(janela); sapo.corpo.visible = corpo; if (sapo.pernas) sapo.pernas.visible = pernas; feixe.visible = luz; g.x = gx; g.y = gy; rt.dispose(); }
+}
+const naBolsa = (p) => { const b = est.painel?.daBolsa; abrirPainel(p); est.painel.daBolsa = b ?? true; };
+function abrirCarta() {
+  if (!proximoAlvo()) { avisar('NENHUMA CARTA NA MÃO', 1.6); return; }
+  naBolsa(telaCarta(() => { const a = proximoAlvo() ?? { nome: '', x: 0, z: 0 }; pedeFoto = a; return { nome: a.nome, texto: pistas.endereco(a), foto: desenhos[est.zona + a.nome] ?? null, lado: `DAQUI, É PARA O ${ladoDe(a, sapo)}`, outras: pistas.cartas().length, trocar: pistas.outraCarta, mapa: abrirMapa }; }));
+}
+function abrirMapa() {
+  const z = est.zona === 'vale' || est.zona === 'bosque' ? est.zona : null, B = z === 'bosque';
+  naBolsa(telaMapa(() => { const a = z && !opc.facil ? proximoAlvo() : null; return { zona: z, visto: z && pistas.visto(z), sapo, alvo: a, nomeAlvo: a?.nome ?? '', casas: B ? bosque.casas.map((c) => c.caixa) : CASAS, lugares: B ? [] : mundo.marcos.lista.filter((m) => est.lugares?.[m.id]), placas: B ? [] : pistas.placas, trilhas: B ? [] : TRILHAS, correio: B ? null : CORREIO, lista: pistas.lista(), feitos: pistas.feitos(), total: pistas.total, fixar: pistas.fixar, figuras: abrirFiguras, carta: a ? abrirCarta : null, t: est.t }; }));
+}
+function abrirFiguras() {
+  naBolsa({ titulo: 'FIGURAS DOS MISTÉRIOS', semMoedas: true, rodape: `${pistas.feitos()} DE ${pistas.total}`, montar: () => pistas.figuras().map((m) => ({ id: 'mist-' + m.id, geo: () => pistas.figura(m.feito ? m.id : 'interroga'), nome: m.feito ? m.nome : m.pistas.length ? m.nome : '???', lado: m.feito ? 'COLADA' : m.pistas.length ? `${m.pistas.length} PISTA${m.pistas.length > 1 ? 'S' : ''}` : '', detalhe: m.feito ? m.fig : m.pistas.at(-1) ?? 'NENHUMA PISTA AINDA' })) });
 }
 const podeBolsa = () => est.fase !== 'tutorial' && !est.titulo && !est.painel && !est.trans && !est.cozinha && !est.decorando && !est.teste && !banho.agora && !divertido.pesca.agora && !divertido.rede.agora && !tesouros.brinc.agora && !(est.zona === 'serra' && (cap4.corrida.correndo() || NINHO && cap5.subindo())) && !(est.zona === 'pantano' && (est.livre || cap3.ocupado() || cap3.extras.correndo()));
 /** as pílulas do lugar, com a do vizinho que estiver perto na frente */
@@ -1678,7 +1709,13 @@ const tesouros = criarTesouros({ quando, est, sapo, som, vibrar, avisar, falar: 
 const retorno = criarRetorno({ est, sapo, som, vibrar, avisar, falar: (l) => falar(l), salvar, ganharMoedas, ganharSelos, emitir: (o) => efx.emitir(o), altura, casas: CASAS, cenas: { vale: cena, bosque: bosque.cena, pantano: pantano.cena }, cols: { vale: mundo.col, bosque: bosque.col, pantano: pantano.col }, pantano, cantar: () => cantar(), vidaMax, raioCoaxo: () => raioCoaxo(),
   agua: (z) => (z === 'vale' ? ag : z === 'bosque' ? bosque.riacho.agua : pantano.agua), livre: () => livreNoAlto() && !gancho().ativo,
   ocupado: () => !!(est.livre || est.teste || est.trans || banho.agora || divertido.agora() || tesouros.brinc.agora || (est.zona === 'bosque' && cap3?.viajando()) || (est.zona === 'pantano' && (cap3.ocupado() || cap3.extras.correndo()))) });
-if (est.fantSalva) divertido.vestir(est.fantSalva);
+// direção por pistas: bússola, mapa, sinais do lugar, mistérios e o vaga-lume que guia (pistas.js)
+const pistas = criarPistas({ est, sapo, som, vibrar, avisar, falar: (l) => falar(l), salvar, emitir: (o) => efx.emitir(o), altura, casas: CASAS, marcos: () => mundo.marcos.lista, fumacas: () => vila.fumacas, vila, bosque: () => bosque, cenas: { vale: cena, bosque: bosque.cena, patio: patio.cena, pantano: pantano.cena }, cols: { vale: mundo.col, bosque: bosque.col }, opc,
+  alvo: () => proximoAlvo(), feito: (n) => setTimeout(() => misterioFeito(n), 5000), junto: () => (parceria?.jogando() ? parceria.nome || 'SEU AMIGO' : null), olhar: () => { const d = camera.getWorldDirection(_dv); return Math.atan2(d.x, -d.z); },
+  ocupado: () => !!(banho.agora || divertido.agora() || tesouros.brinc.agora || (est.zona === 'serra' && cap4?.corrida.correndo()) || (est.zona === 'pantano' && (est.livre || cap3?.ocupado()))), calada: () => !!(est.falas.length && est.zona === 'lago' && cap6?.cenaT()) || !!divertido.pesca.agora || !!divertido.rede.agora || !!(est.zona === 'serra' && cap4?.corrida.correndo()),
+  ganharChapeu: (id) => { if (est.chapeus.includes(id)) return; est.chapeus.push(id); if (!est.fantasia) sapo.vestir(id); salvar(); setTimeout(() => avisar(`CHAPÉU NOVO: ${CHAPEUS_NOMES[id][0]}`, 3.4), 3400); },
+  ganharMovel: (id) => { if (contaMovel(id) || est.carregando?.id === id) return; est.lar.guardados.push(id); salvar(); setTimeout(() => avisar(`MÓVEL NOVO NA SUA CASA: ${casa.info[id].nome}`, 3.4), 3400); } });
+pistas.herdar(); if (est.fantSalva) divertido.vestir(est.fantSalva);
 const cap3 = criarCapitulo3({ quando, parte: () => partePantano, est, sapo, som, vibrar, avisar, falar: (l) => falar(l), salvar, ganharMoedas, ganharSelos, segredo: (id, l) => eventos.segredo(id, l), emitir: (o) => efx.emitir(o), bosque, pantano, gente, PANTANO, podeEntrar, entrar: () => entrarPelaHistoria(), manha: () => clima.hora >= 5 && clima.hora < 12,
   colocar(x, z, rumo, y) { sapo.colocar(x, z, y); sapo.rumo = sapo.rumoAlvo = rumo; sapo.vx = sapo.vy = sapo.vz = 0; cam.alvo.set(sapo.x, sapo.y + 0.6, sapo.z); },
   trocar(cartao, meio, desiste) { const preparo = comMapa('pantano'); if (cartao) { est.trans = { t: 0, dur: 3.8, tipo: 'carta', cena: 'pantano', titulo: 'CAPÍTULO 3', sub: 'O PÂNTANO DOS SAPOS MUDOS', dica: 'TOQUE NA NOTA: O COAXO ABRE A NEBLINA', preparo, meio, desiste }; som.carta(); } else { som.toque(); est.trans = { t: 0, dur: 1.8, x: tela.larg / 2, y: tela.alt / 2, preparo, meio, desiste }; } } });
@@ -1876,7 +1913,7 @@ function entregarBosque(c) {
     aranha: ['DONA ARANHA: CORREIO?! AQUI EM CIMA?! QUE SERVIÇO DE PRIMEIRA, MEU FILHO.', 'DONA ARANHA: AH, É A CONTA DA LÃ. OITO PATAS, OITO MEIAS, OITO VEZES O PREÇO.', 'DONA ARANHA: SE PRECISAR PULAR ALTO, USE MINHAS TEIAS LÁ EMBAIXO. ERAM PRA SER CORTINAS, MAS FICARAM ÓTIMAS DE CAMA ELÁSTICA.'],
     preguica: ['SEU PREGUIÇA: ...O... BRI... GA...', 'CARTEIRO: ELE AINDA ESTÁ AGRADECENDO. ACHO QUE VOU SENTAR.', 'SEU PREGUIÇA: ...DO... SABE... CARTEIRO... TÔ JUNTANDO... BOLOTAS DE OURO... PRA UMA SOPA... DESDE... MIL NOVECENTOS E NOVENTA E OITO...', 'SEU PREGUIÇA: ...SÃO DEZ... ESPALHADAS... SE ACHAR... TRAZ... AQUI...'],
   }[c.id];
-  falar(F);
+  falar([...F, ...pistas.aoEntregar(c)]);
   if (bosque.casas.every((q) => q.entregue)) setTimeout(() => avisar('TODAS AS CARTAS DO BOSQUE ENTREGUES!', 2.6), 3000);
 }
 function festaBosque() {
@@ -1909,8 +1946,7 @@ function alvoBosque() {
   if (cap3 && est.c2.fase === 'fim') return cap3.alvoBosque();
   if (est.c2.fase !== 'tarefas') return null;
   if (bosque.seguindo) { const l = mais(bosque.lanternas.filter((q) => !q.acesa)); return l && { nome: 'LANTERNA', x: l.x, z: l.z, y: l.y - 1.9 }; }
-  const c = mais(bosque.casas.filter((q) => !q.entregue));
-  return c && { nome: c.nome, x: c.caixa.x, z: c.caixa.z, y: c.caixa.y };
+  return pistas.escolher(bosque.casas.filter((q) => !q.entregue).map((c) => ({ nome: c.nome, x: c.caixa.x, z: c.caixa.z, y: c.caixa.y })));
 }
 function missaoBosque() {
   const M = mataB?.missao(); if (M) return M;
@@ -1998,12 +2034,12 @@ function irValeDoPatio(ja = false) {
     sapo.colocar(NASCER.x, NASCER.z); sapo.rumo = sapo.rumoAlvo = Math.PI;
     cam.yaw = 0; cam.pitch = Math.max(cam.pitch, 0.3); cam.alvo.set(sapo.x, sapo.y + 0.6, sapo.z); cam.dAt = cam.dist; controle.ultimoGiro = performance.now();
     const primeira = !est.vistos.vale; est.vistos.vale = true;
-    if (primeira) setTimeout(() => falar(['CARTEIRO: UAU... ENTÃO ESSE É O VALE DO BREJO!', 'CARTEIRO: TÃO SEQUINHO... O CHEFE DISSE QUE AS CARTAS TÊM QUE CHEGAR HOJE. VAMOS LÁ!']), 1200);
+    if (primeira) setTimeout(() => falar(['CARTEIRO: UAU... ENTÃO ESSE É O VALE DO BREJO!', 'CARTEIRO: TÃO SEQUINHO... O CHEFE DISSE QUE AS CARTAS TÊM QUE CHEGAR HOJE. VAMOS LÁ!', ...pistas.primeiro()]), 1200);
     salvar();
   };
   if (ja) { meio(); return; }
   if (est.vistos.vale) { est.trans = { t: 0, dur: 2.0, x: tela.larg / 2, y: tela.alt / 2, meio }; return; }
-  est.trans = { t: 0, dur: 3.8, tipo: 'carta', cena: 'vale', titulo: 'CAPÍTULO 1', sub: 'O VALE DO BREJO', dica: 'SIGA A LUZ AMARELA ATÉ CADA CAIXA DE CORREIO', meio }; som.carta();
+  est.trans = { t: 0, dur: 3.8, tipo: 'carta', cena: 'vale', titulo: 'CAPÍTULO 1', sub: 'O VALE DO BREJO', dica: opc.facil ? 'SIGA A LUZ AMARELA ATÉ CADA CAIXA DE CORREIO' : 'A CARTA NA BOLSA TEM UM DESENHO DO LUGAR', meio }; som.carta();
 }
 // ── capítulo 3, protótipo: área de teste do Pântano (?pantano=1). Coaxo de Sopro: tocar a nota coaxa na hora; continuar
 // segurando enche o papo (0,6 s) e soltar sopra para onde o sapo olha (o dedo da esquerda mira) ──
@@ -2484,7 +2520,7 @@ function passo(dt) {
   // cartas do dia
   for (let i = est.cartasDia.length - 1; i >= 0; i--) { const c = CASAS.find((q) => q.id === est.cartasDia[i].id); if (c && !est.falas.length && Math.hypot(c.caixa.x - sapo.x, c.caixa.z - sapo.z) < 1.9 && !recusou(c)) entregarDoDia(c, i); }
   }
-  vizinhos.passo(dt); tesouros.passo(dt); retorno.passo(dt); trofeus.passo(dt); est.acoes = acoesDoLugar();
+  vizinhos.passo(dt); tesouros.passo(dt); retorno.passo(dt); pistas.passo(dt); trofeus.passo(dt); est.acoes = acoesDoLugar();
   // balão do coaxo em cima do sapo (some sozinho)
   if (est.ribbit && est.t - est.ribbit.t < 1.1 && !est.dentro) est.baloes = [...(est.baloes ?? []), { x: sapo.x, y: sapo.y + 1.15 + Math.min(0.25, (est.t - est.ribbit.t) * 0.6), z: sapo.z, texto: est.ribbit.txt, coaxo: true, idade: est.t - est.ribbit.t }];
   if (est.maniaTxt && !est.dentro) est.baloes = [...(est.baloes ?? []), { x: sapo.x, y: sapo.y + 1.35, z: sapo.z, texto: est.maniaTxt, coaxo: true, idade: 1 }];
@@ -2735,7 +2771,7 @@ function quadro(agora) {
   if (!est.dentro && (est.zona === 'vale' || est.zona === 'patio')) (est.zona === 'vale' ? mundo : patio).taboas.atualizar(dt, sapo, efx.emitir, camera);
   if (!est.dentro) desenharMascara(dt); else uniformes.sombra.value.set(9999, 9999, 0.01, -99);
   const alvo = proximoAlvo();
-  feixe.visible = !!alvo && !est.titulo && est.zona !== 'pantano';   // no Pântano a neblina cobre a luz: fica só a seta
+  feixe.visible = !!alvo && opc.facil && !est.titulo && est.zona !== 'pantano';   // no Pântano a neblina cobre a luz: fica só a seta
   let alvoTela = null;
   if (alvo) {
     let piso = alvo.y; for (const [u, v] of PE_DA_LUZ) piso = Math.min(piso, sapo.pisoEm(alvo.x + u, alvo.z + v, alvo.y + 0.3));   // em volta também: em cima de poste ou de morador, ela desce até o chão
@@ -2752,7 +2788,7 @@ function quadro(agora) {
   }
   // perto: o que ficar colado na lente (folha, tronco) some em pontilhado; só no jogo, não nos retratos nem no menu
   if (naInicial) { if (est.carregou && est.tMenu > 0.5) aquecer(); const f = uniformes.fantasia.value, d = uniformes.dorme.value, l = _t1.copy(uniformes.luz.value); uniformes.fantasia.value = 0; telaInicio.atualizar(dt); renderer.render(telaInicio.cena, telaInicio.camera); uniformes.fantasia.value = f; uniformes.dorme.value = d; uniformes.luz.value.copy(l); }   // o sapo do menu está de folga: sem roupa
-   else { const cn = cenaAtual(); graficos.sombras.atualizar(cn, sapo.x, sapo.y, sapo.z, forcaDoSol()); graficos.comNevoa(!est.dentro && est.zona !== 'pantano', () => { if (cn === cena) { mundo.recorte.atualizar(camera, uniformes.nevoaD.value.y + 3); moradores?.detalhar(camera); } uniformes.perto.value = 1 + (cam.funde ?? 0); renderer.render(cn, camera); uniformes.perto.value = 0; if (cn === cena) mundo.recorte.desenhou(renderer.info.render.triangles); }); if (est.painel) renderizarPrevia(); }
+   else { const cn = cenaAtual(); graficos.sombras.atualizar(cn, sapo.x, sapo.y, sapo.z, forcaDoSol()); graficos.comNevoa(!est.dentro && est.zona !== 'pantano', () => { if (cn === cena) { mundo.recorte.atualizar(camera, uniformes.nevoaD.value.y + 3); moradores?.detalhar(camera); } uniformes.perto.value = 1 + (cam.funde ?? 0); renderer.render(cn, camera); uniformes.perto.value = 0; if (cn === cena) mundo.recorte.desenhou(renderer.info.render.triangles); }); if (est.painel) renderizarPrevia(); if (pedeFoto) { const a = pedeFoto; pedeFoto = null; fotografar(a); } }
   if (!est.carregou) { est.carregou = true; conferirPasse(); ouvirCroac(); requestAnimationFrame(() => requestAnimationFrame(() => window.__carregando?.fim())); }   // o primeiro quadro é o mais pesado (sobe tudo para a placa): a tela de abertura só começa a sair com ele já pintado
   const tr2 = travessia(), aTela = amigoTela();
   ui.desenhar({
@@ -2762,7 +2798,7 @@ function quadro(agora) {
     buff: est.buff && est.buff.ate > est.relogio ? { rot: est.buff.rot, resta: est.buff.ate - est.relogio } : null,
     pesca: est.dentro ? null : divertido.pesca.tela(), pescou: est.pescou && est.t - est.pescou.t < 4.4 ? est.pescou : null, naRede: !!divertido.rede.agora,
     t: est.t, cartao: est.cartao, titulo: est.titulo, menu: est.menu, iris, falaIdade: est.t - est.falaAbriu, agora: agora / 1000, inicio: naInicial, tMenu: est.tMenu, musT: est.musT, musNome: som.nomeMusicaMenu(FAIXA_MENU), missao: missao(), folego: sapo.stamina, folegoMax: sapo.folegoMax, carga: sapo.carga, cargaMin: sapo.atolado ? (est.zona === 'lago' ? lago : pantano).lama.saida : 0, vida: est.vida, vidaMax: vidaMax(), vidaT: est.vidaT, selos: est.selos, baloes: [...balaoTela(), ...(aTela?.baloes ?? [])], amigo: aTela, fome: est.fome, mira: miraTela(), dica: naInicial ? null : dicaTela(alvo, dt),
-    alvo: alvoTela && !est.titulo ? alvoTela : null,
+    alvo: alvoTela && opc.facil && !est.titulo ? alvoTela : null, bussola: pistas.bussola(alvo),
     anel: controle.anel(), fala: est.falas.length && !(est.trans && !est.falaTexto) ? est.falaTexto : null, falaCheia: est.falas.length ? semNome(est.falas[0]) : null, falaQuem: est.falas.length ? est.falaQuem : null, falaMais: est.falas.length > 1, falaPronta: est.falas.length > 0 && est.falaTexto.length >= semNome(est.falas[0]).length, aviso: est.aviso, mudo: som.mudo(),
     cantando: est.t - est.cantoT < 0.6, sopro: est.zona === 'pantano' || podeSoprarAqui() || (est.zona === 'serra' || aereo()) ? sapo.sopro : null, soproCusto: SOPRO_CUSTO, arremesso: est.arremesso, entrega: est.zona === 'serra' && !est.trans ? cap4.entregas.cartao() : aereo() && !est.trans ? capAereo().cartao() : null, cronos: ['pantano', 'serra', 'lago', 'ninho'].includes(est.zona) ? est.cronos : null, brinca: est.brinca, pedido: est.trans ? null : vizinhos.cartao(), puloAceso: sapo.estado === 'chao' || sapo.nadando, planar: podePlanar() ? (mapaAereo().aberta ? 2 : 1) : 0, chapeu: sapo.chapeu, filme: est.zona === 'lago' && cap6 ? cap6.filme() : null, cenaReal: est.zona === 'lago' && cap6 ? cap6.cenaT() : 0,
   });

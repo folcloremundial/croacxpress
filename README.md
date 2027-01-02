@@ -14,6 +14,7 @@ esta pasta é a do site público.
 - Metade direita: arrastar gira a câmera (e inclina).
 - Botões: pulo alto (sobe patamar), nota (canta e mostra a gota mais perto), coroa (troca o chapéu), som.
 - Teclado: WASD/setas, Espaço = pulo alto, C = cantar, Q/E = girar câmera.
+- Direção: bússola no alto, carta com desenho e mapa na bolsa; H (ou o vaga-lume na ponta da bússola) chama o guia. A seta amarela volta em Opções, Jogabilidade, MODO FÁCIL. Teste: `node tools/sapo/testar-direcao.mjs`.
 
 ## Arquivos
 - `js/terreno.js`: relevo (patamares do morro, riacho, lagoa), regiões (Brejo, Campo, Bosque, Morro).

@@ -369,7 +369,7 @@ const CONTEUDO = {
         ${quadro('vale-caixa-de-correio', 'Uma caixa de correio vermelha diante de uma casinha redonda no Vale', 'Cada morador tem a sua caixa de correio.')}
         <div>
           <ul>
-            <li>A seta amarela na borda da tela aponta para a próxima entrega. Siga a luz amarela até cada caixa de correio.</li>
+            <li>O envelope na bússola, no alto da tela, mostra para que lado fica a próxima entrega. A carta na bolsa traz um desenho do lugar. Travou? Chame o vaga-lume guia. No modo fácil, nas configurações, a seta amarela volta.</li>
             <li>Um losango flutua sobre o que dá para usar. Chegando perto, ele vira um balão com o que fazer.</li>
             <li>No Correio tem também as cartas do dia, que rendem moedas, e a venda de peixes.</li>
             <li>Com as moedas, o carteiro compra chapéus, roupas e móveis para a própria casa.</li>

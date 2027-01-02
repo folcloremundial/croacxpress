@@ -144,7 +144,7 @@ export function criarEventos(cena, j) {
       },
       comecar(s) { const p = this.lugar(s); return { t: 0, x: p.x, z: p.z, y: altura(p.x, p.z) + 0.6, a: Math.atan2(s.x - p.x, s.z - p.z), dur: 42 }; },
       inicio() {
-        j.avisar('O BALÃO DA FESTA DOS GRILOS FUGIU! SIGA A SETA', 3.4); j.som.carta(); dizer(morador('OS GRILOS'), 'CRI! NOSSO BALÃO! ALGUÉM SEGURA!');
+        j.avisar(j.facil?.() ? 'O BALÃO DA FESTA DOS GRILOS FUGIU! SIGA A SETA' : 'O BALÃO DA FESTA DOS GRILOS FUGIU! OLHE A BÚSSOLA', 3.4); j.som.carta(); dizer(morador('OS GRILOS'), 'CRI! NOSSO BALÃO! ALGUÉM SEGURA!');
         if (!est.vistos.balaoFesta) { est.vistos.balaoFesta = true; j.falar(['OS GRILOS: CRI! CRI! CARTEIRO! O VENTO LEVOU O BALÃO DA NOSSA FESTA!', 'OS GRILOS: ESTOURA ELE ANTES QUE VIRE ESTRELA! O CONFETE ESTÁ LÁ DENTRO!']); }
       },
       passo(e, dt, s) {
