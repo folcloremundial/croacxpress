@@ -126,9 +126,9 @@ if (!PORTAL) {
   if (!COM_NOME.has('js/main.js')) throw new Error('index.html: não achei o main.js');
 }
 
-// jogo sem internet: a lista fechada desta versão, com o resumo de cada arquivo (sw.js). ads.txt e licencas.txt ficam só na rede
+// jogo sem internet: a lista fechada desta versão, com o resumo de cada arquivo (sw.js). ads.txt, licencas.txt e o trailer do site (videos/) ficam só na rede
 if (!PORTAL) {
-  const lista = {}; for (const f of (await readdir(para(), { recursive: true, withFileTypes: true })).filter((f) => f.isFile()).map((f) => join(f.parentPath, f.name).slice(para().length + 1).replaceAll('\\', '/')).sort()) if (!/\.(txt|xml)$|^\.well-known\//.test(f) && f !== 'mudanca.html' && f !== 'js/mudanca.js' && !COM_NOME.has(f) && !(JOGO && f.endsWith('.html') && f !== 'index.html')) lista[f] = resumoDe(await readFile(para(f)), 16);
+  const lista = {}; for (const f of (await readdir(para(), { recursive: true, withFileTypes: true })).filter((f) => f.isFile()).map((f) => join(f.parentPath, f.name).slice(para().length + 1).replaceAll('\\', '/')).sort()) if (!/\.(txt|xml)$|^\.well-known\/|^videos\//.test(f) && f !== 'mudanca.html' && f !== 'js/mudanca.js' && !COM_NOME.has(f) && !(JOGO && f.endsWith('.html') && f !== 'index.html')) lista[f] = resumoDe(await readFile(para(f)), 16);
   // o número da versão: o do package.json e o resumo de tudo, que muda sozinho a cada publicação com diferença. O mesmo no sw.js e no manifest
   const cab = await readFile(de('vercel.json')), versao = `${JSON.parse(await readFile(de('package.json'), 'utf8')).version}-${createHash('sha256').update(JSON.stringify(lista)).update(cab).digest('hex').slice(0, 12)}`;   // os cabeçalhos ficam guardados junto com as páginas
   // só o iPhone recebe o manifest (js/entrada.js): nos outros aparelhos o navegador convidaria para um segundo ícone, ao lado do app oficial

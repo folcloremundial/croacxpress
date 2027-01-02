@@ -139,6 +139,11 @@ const CONTEUDO = {
           <p><a href="guia.html">Ver os controles e as dicas</a></p>
         </div>
       </section>
+      <section class="bloco cinema">
+        <h2>Veja o jogo</h2>
+        <p>Tudo gravado no próprio jogo.</p>
+        <div class="postal trailer"><div class="telinha"><img src="imagens/trailer-capa.webp" width="640" height="360" loading="lazy" decoding="async" alt="O sapo carteiro no meio de um mega pulo, acima do Vale do Brejo"><video width="640" height="360" muted loop playsinline controls preload="none" aria-label="Trailer do CroacXpress: pulo, escalada, pesca, nado, roupas e jogo em dupla"><source src="videos/trailer.webm" type="video/webm"><source src="videos/trailer.mp4" type="video/mp4"></video></div></div>
+      </section>
       <section class="bloco mural">
         <h2>Moradores do Brejo</h2>
         <p>São mais de vinte. Arraste para o lado.</p>
@@ -492,7 +497,7 @@ const pagina = (k, contato, anuncio) => { const p = CONTEUDO[k], tem = COM_ANUNC
 /** escreve as páginas, o CSS, os quadros, o robots.txt e o sitemap.xml em dist/ */
 export async function montarSite({ de, para, contato, anuncio }) {
   const todas = Object.keys(CONTEUDO), previas = new Set(todas.map((k) => `${PREVIA[k] ?? CONTEUDO[k].img ?? 'menu'}.png`)); for (const k of todas) await writeFile(para(`${k}.html`), pagina(k, contato, anuncio));
-  await mkdir(para('imagens'), { recursive: true }); for (const f of await readdir(de('site', 'img'))) if (f.endsWith('.webp') || previas.has(f)) await cp(de('site', 'img', f), para('imagens', f));
+  await mkdir(para('imagens'), { recursive: true }); for (const f of await readdir(de('site', 'img'))) if (f.endsWith('.webp') || previas.has(f)) await cp(de('site', 'img', f), para('imagens', f)); await cp(de('site', 'videos'), para('videos'), { recursive: true });
   await writeFile(para('robots.txt'), `User-agent: *\nAllow: /\n\nSitemap: ${SITE}/sitemap.xml\n`);
   const urls = ['', ...todas.map((k) => `${k}.html`), ...LEGAIS.map(([k]) => `${k}.html`)];
   await writeFile(para('sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => `  <url><loc>${SITE}/${u}</loc></url>`).join('\n')}\n</urlset>\n`);

@@ -43,6 +43,7 @@
   for (const b of todos('.copiar')) { const antes = b.textContent, aviso = novo('span', 'so-leitor', b.parentNode); aviso.setAttribute('role', 'status');
     ouve(b, 'click', async () => { let t = 'Copiado!'; try { await navigator.clipboard.writeText(b.dataset.copia); } catch { t = 'Não deu para copiar'; } b.style.minWidth = `${b.offsetWidth}px`; b.textContent = aviso.textContent = t; setTimeout(() => { b.textContent = antes; aviso.textContent = ''; }, 1800); }); }
 
+  const tr = D.querySelector('.trailer video'); if (tr) tr.poster = 'imagens/trailer-capa.webp';
   if (calmo.matches) return;
   /** toca uma fila de quadros: pinta(k) a cada quadro novo, n quadros em ms */
   const toca = (n, ms, pinta, fim) => { let t0 = 0, k = -1; pede((t) => { t0 ||= t; const q = Math.floor((t - t0) / ms * n); if (q >= n) { fim?.(); return false; } if (q > k) pinta(k = q); return true; }); };
@@ -92,6 +93,11 @@
   // ── o sapo do rodapé acena com a carta; com o mouse em cima (ou um toque), coaxa. E o da cortina já fica guardado para a próxima página ──
   const pe = D.querySelector('.rodape'); if (pe) { const s = novo('span', 'acena', pe); s.setAttribute('aria-hidden', 'true'); const c = () => s.classList.add('coaxa'); ouve(s, 'pointerenter', c); ouve(s, 'pointerdown', c); ouve(s, 'animationend', () => s.classList.remove('coaxa')); }
   for (const n of ['sapo-cortina', 'sapo-coaxo']) traz(n).catch(() => {});
+
+  // ── a vitrine: o trailer só é baixado quando aparece, toca mudo e para quando sai da tela. Com menos movimento, fica o botão de tocar do navegador ──
+  if (tr) { tr.controls = false; const b = novo('p', 'mandos', tr.closest('.trailer')); let quis = true; const bt = (f) => { const e = novo('button', 'botao botao-claro', b); e.type = 'button'; ouve(e, 'click', f); return e; };
+    const nomes = () => { pausa.textContent = tr.paused ? 'Tocar' : 'Pausar'; som.textContent = tr.muted ? 'Ligar o som' : 'Desligar o som'; }, pausa = bt(() => { quis = tr.paused; quis ? tr.play().catch(() => {}) : tr.pause(); }), som = bt(() => { tr.muted = !tr.muted; if (!tr.muted) { quis = true; tr.play().catch(() => {}); } });
+    for (const e of ['play', 'pause', 'volumechange']) ouve(tr, e, nomes); nomes(); new IntersectionObserver(([e]) => { if (!e.isIntersecting) tr.pause(); else if (quis) tr.play().catch(() => {}); }, { threshold: 0.35 }).observe(tr); }
 
   // ── o que entra na tela: o bloco se abre em xadrez e os cartões chegam em fila, uma vez só. Primeiro se esconde fora da tela, depois aparece ──
   if (window.IntersectionObserver) {
