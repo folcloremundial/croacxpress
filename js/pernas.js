@@ -155,6 +155,7 @@ export function montarPernas(cena, raiz, ossoPorNome) {
       const m = l.malha = new THREE.SkinnedMesh(g, mat(nome)); m.name = 'pernas' + nome; m.bindMode = 'detached'; m.bind(new THREE.Skeleton(l.ossos, l.ossos.map(() => new THREE.Matrix4())), new THREE.Matrix4());
       m.boundingSphere = new THREE.Sphere(); m.matrixAutoUpdate = false; m.frustumCulled = false; m.userData.pernaSapo = true; m.layers.enable(1); grupo.add(m);
     }
+    grupo.userData.aoJuntar?.(grupo);
   }
   /** as matrizes das peças vão para os ossos das malhas juntas */
   function levar() {

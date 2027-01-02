@@ -14,6 +14,7 @@ import { materialSapo, materialBolha, uniformes, CHAPEUS } from './material.js';
 import { BORDA_ANEL } from './anel-lugares.js';
 import { alturaMalha, altura, PATIO, PANTANO, SERRA } from './terreno.js';
 import { montarPernas, encurtarPatas } from './pernas.js';
+import { contornar } from './contorno.js';
 import { criarMarcha, ARCO } from './marcha.js';
 import { FISICA, tempoNoAr } from '../src/config/fisica.js';
 import { autorizarTeleporte, autorizarImpulso } from '../src/security/fisica.js';
@@ -136,12 +137,12 @@ export async function carregarSapo(cena, url, manchas) {
     for (const m of partes.Quepe ?? []) { m.skeleton?.update(); const n = m.geometry.attributes.position.count; for (let i = 0; i < n; i++) cx.expandByPoint(m.getVertexPosition(i, v).applyMatrix4(m.matrixWorld).applyMatrix4(inv)); }
     return [(cx.min.x + cx.max.x) / 2, cx.min.y, (cx.min.z + cx.max.z) / 2];
   };
-  s.naCabeca = (o, x = 0, y = 0, z = 0) => { const b = s.baseCabeca(); corpo.add(o); o.position.set(b[0] + x, b[1] + y, b[2] + z); corpo.updateMatrixWorld(true); s.osso('Head')?.attach(o); };
+  s.naCabeca = (o, x = 0, y = 0, z = 0) => { const b = s.baseCabeca(); corpo.add(o); o.position.set(b[0] + x, b[1] + y, b[2] + z); corpo.updateMatrixWorld(true); s.osso('Head')?.attach(o); contornar(o); };
 
   /** prende um enfeite num osso (ou, sem osso, no corpo que amassa e estica), na posição x, y, z do corpo na pose de agora */
-  s.prender = (o, osso, x, y, z) => { let h = null; if (osso) raiz.traverse((b) => { if (b.isBone && b.name === osso) h = b; }); corpo.add(o); o.position.set(x, y, z); corpo.updateMatrixWorld(true); (h ?? pivo).attach(o); o.base = o.rotation.clone(); o.e = o.scale.clone(); };
+  s.prender = (o, osso, x, y, z) => { let h = null; if (osso) raiz.traverse((b) => { if (b.isBone && b.name === osso) h = b; }); corpo.add(o); o.position.set(x, y, z); corpo.updateMatrixWorld(true); (h ?? pivo).attach(o); o.base = o.rotation.clone(); o.e = o.scale.clone(); contornar(o); };
 
-  montarBone();
+  montarBone(); contornar(corpo);
   const soltarDaLama = () => { s.atolado = false; s.passosLama = s.meioPasso = 0; };
   const preso = (c) => { s.puloPendente = null; s.ladoV += (s.puxa = -(s.puxa ?? 1)) * 2.2; s.sqv += 2; s.eventos.push({ tipo: 'preso', carga: c }); return false; };   // atolado: puxa as patas e não sai
   // monta um pulo: altura h e distância d (m) na direção (dirX, dirZ); a velocidade sai da física (g fixa)
@@ -672,7 +673,7 @@ export async function carregarSapo(cena, url, manchas) {
   const ossoPorNome = {}; raiz.traverse((o) => { if (o.name) ossoPorNome[o.name] = o; });
   const PES_OSSOS = ['FrontFootL', 'FrontFootR', 'BackFootL', 'BackFootR'].map((n) => ossoPorNome[n]).filter(Boolean), _pe = new THREE.Vector3();
   // pernas novas em peças (pernas.js); ?pernas=velhas mostra as do modelo, para comparar
-  const pernas = typeof __PRODUCAO__ === 'undefined' && new URLSearchParams(location.search).get('pernas') === 'velhas' ? null : montarPernas(cena, raiz, ossoPorNome); if (pernas) { s.pernas = pernas.grupo; Object.defineProperty(s, 'maoFechada', { get: () => pernas.segurando }); }   // vai de mapa em mapa ao lado do corpo: quem limpa a memória dos mapas não pode levar
+  const pernas = typeof __PRODUCAO__ === 'undefined' && new URLSearchParams(location.search).get('pernas') === 'velhas' ? null : montarPernas(cena, raiz, ossoPorNome); if (pernas) { s.pernas = pernas.grupo; pernas.grupo.userData.aoJuntar = contornar; contornar(pernas.grupo); Object.defineProperty(s, 'maoFechada', { get: () => pernas.segurando }); }   // vai de mapa em mapa ao lado do corpo: quem limpa a memória dos mapas não pode levar
   /** dorso: curva agachando, arqueia no impulso, dobra e volta no pouso (as patas têm alvo próprio e não saem do lugar) */
   function espinhaViva() { if (Math.abs(ORG.esp) < 1e-3) return; const x = LADO.clone().applyQuaternion(pivo.getWorldQuaternion(_q2)); girarNoMundo(ossoPorNome.Shoulders, x, ORG.esp * 0.7); girarNoMundo(ossoPorNome.Hips, x, -ORG.esp * 0.6); girarNoMundo(osPescoco, x, -ORG.esp * 0.45); corpo.updateMatrixWorld(true); }
   function cabecaViva(dt) {
