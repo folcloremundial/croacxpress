@@ -4,7 +4,10 @@ name: iPhone
 # Roda só quando um PR mexe no que importa para o iPhone. O Mac do GitHub é grátis porque o repositório é público.
 
 on:
+  # à mão: testa o jogo de outra branch com o robô desta
   workflow_dispatch:
+    inputs:
+      jogo: { description: 'Branch do jogo a testar (vazio = esta mesma)', required: false, default: '' }
   pull_request:
     paths: ['apps/iphone/**', 'apps/teste/servidor.mjs', '.github/workflows/iphone.yml', 'index.html', 'estilo.css', 'js/em-pe.js', 'js/entrada.js', 'js/deitado.js', 'js/tela.js', 'js/som.js', 'js/offline.js', 'js/nova-versao.js', 'sw.js', 'construir.mjs']
 
@@ -12,7 +15,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: iphone-${{ github.ref }}
+  group: iphone-${{ github.ref }}-${{ inputs.jogo }}
   cancel-in-progress: true
 
 jobs:
@@ -22,6 +25,13 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
+        with: { ref: "${{ inputs.jogo || github.ref }}" }
+      - name: Trazer o robô desta branch
+        if: inputs.jogo
+        run: |
+          git fetch -q --depth=1 origin "$GITHUB_SHA"
+          git checkout -q FETCH_HEAD -- apps/iphone apps/teste
+          git log -1 --format='jogo testado: %h %s'
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
       - run: npm ci --no-audit --no-fund && npm run build

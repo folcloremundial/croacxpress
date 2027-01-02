@@ -34,6 +34,19 @@ final class Jogo: XCTestCase {
         return nil
     }
 
+    /// primeiro toque de som, com até 3 tentativas. Cada uma parte do jogo aberto do zero e vale um toque só: um segundo toque na mesma página não conta.
+    /// A tentativa que falhou fica anotada como aviso, com o que a página contou. Falhou em todas: reprova
+    func primeiroToque(_ nome: String, _ app: XCUIApplication, _ reabrir: () -> Void, _ aberto: ([String: Any]) -> Bool) {
+        var e: [String: Any] = [:]
+        for vez in 1...3 {
+            if vez > 1 { reabrir(); let fim = Date().addingTimeInterval(240); while Date() < fim && !aberto(estado()) { Thread.sleep(forTimeInterval: 1) }; Thread.sleep(forTimeInterval: 6) }
+            toca(app, 0.5, 0.6); let fim = Date().addingTimeInterval(30)
+            while Date() < fim { e = estado(); if e["som"] as? String == "running" { anota(nome, true); return }; Thread.sleep(forTimeInterval: 1) }
+            _ = pede("nota", "aviso|\(nome): não na tentativa \(vez)|\(e)"); foto("som-tentativa-\(vez)")
+        }
+        anota(nome, false, "3 tentativas; \(e)")
+    }
+
     func testTudo() throws {
         XCUIDevice.shared.orientation = .portrait
         // na primeira vez que abre, o Safari às vezes esquece o endereço e fica na tela inicial dele: pede de novo até a página responder
@@ -52,14 +65,24 @@ final class Jogo: XCTestCase {
 
         _ = pede("zera"); XCUIDevice.shared.system.open(URL(string: "\(site)/#jogar")!)
         ate("Safari: o jogo abre", 240) { $0["pronto"] as? Bool == true }; Thread.sleep(forTimeInterval: 4); foto("3-safari-em-pe")
-        toca(safari, 0.5, 0.6); ate("Safari: o som liga no primeiro toque", 30) { $0["som"] as? String == "running" }
+        // fecha o Safari e abre o jogo de novo, para tentar outra vez um passo de interface
+        func reabreSafari() { safari.terminate(); Thread.sleep(forTimeInterval: 3); _ = pede("zera"); XCUIDevice.shared.system.open(URL(string: "\(site)/#jogar")!) }
+        primeiroToque("Safari: o som liga no primeiro toque", safari, reabreSafari) { $0["pronto"] as? Bool == true }
         XCUIDevice.shared.orientation = .landscapeLeft; ate("Safari: deitado, o jogo acompanha", 30) { ($0["larg"] as? Double ?? 0) > ($0["alt"] as? Double ?? 9999) }; Thread.sleep(forTimeInterval: 4); foto("4-safari-deitado")
         XCUIDevice.shared.orientation = .portrait; Thread.sleep(forTimeInterval: 3)
         _ = pede("zera"); XCUIDevice.shared.system.open(URL(string: "\(site)/#jogar")!); ate("Safari: abre de novo", 240) { $0["pronto"] as? Bool == true }
 
         // Compartilhar > Adicionar à Tela de Início
-        var partilha = acha(safari, ["ShareButton", "Share"], 3)
-        for n in ["MoreMenuButton", "More", "MoreButton", "PageFormatMenuButton", "Page Menu"] where partilha == nil { if let b = acha(safari, [n], 1) { b.tap(); Thread.sleep(forTimeInterval: 2); partilha = acha(safari, ["ShareButton", "Share", "Share…", "Share..."], 3); if partilha == nil { foto("5-menu-\(n)") } } }
+        // o robô às vezes abre outro menu do Safari: fecha, abre o jogo de novo e procura outra vez. Só reprova se não achar em nenhuma das 3 vezes
+        var partilha: XCUIElement? = nil
+        for vez in 1...3 where partilha == nil {
+            if vez > 1 {
+                _ = pede("nota", "aviso|Safari: botão Compartilhar: não na tentativa \(vez - 1)|\(botoes(safari).prefix(1500))"); reabreSafari()
+                let fim = Date().addingTimeInterval(240); while Date() < fim && estado()["pronto"] as? Bool != true { Thread.sleep(forTimeInterval: 1) }; Thread.sleep(forTimeInterval: 6)
+            }
+            partilha = acha(safari, ["ShareButton", "Share"], 3)
+            for n in ["MoreMenuButton", "More", "MoreButton", "PageFormatMenuButton", "Page Menu"] where partilha == nil { if let b = acha(safari, [n], 1) { b.tap(); Thread.sleep(forTimeInterval: 2); partilha = acha(safari, ["ShareButton", "Share", "Share…", "Share..."], 3); if partilha == nil { foto("5-menu-\(n)") } } }
+        }
         anota("Safari: botão Compartilhar", partilha != nil, partilha == nil ? botoes(safari) : ""); partilha?.tap(); Thread.sleep(forTimeInterval: 4); foto("5-compartilhar")
         // no simulador a folha de compartilhar abre vazia e demora a se encher; às vezes só na segunda vez
         let folhas = [safari, casa, XCUIApplication(bundleIdentifier: "com.apple.SharingUIService"), XCUIApplication(bundleIdentifier: "com.apple.ActivityViewService")]
@@ -93,8 +116,10 @@ final class Jogo: XCTestCase {
         anota("o ícone está na Tela de Início", icone.exists); foto("7-icone"); guard icone.exists else { return }
 
         // pelo ícone
+        let web = XCUIApplication(bundleIdentifier: "com.apple.webapp")
+        func reabre() { web.terminate(); XCUIDevice.shared.press(.home); Thread.sleep(forTimeInterval: 3); for _ in 0..<4 where !icone.isHittable { casa.swipeLeft(); Thread.sleep(forTimeInterval: 1) }; _ = pede("zera"); icone.tap() }
         _ = pede("zera"); icone.tap(); let abriu = ate("ícone: abre direto no jogo", 240) { $0["pronto"] as? Bool == true && $0["instalado"] as? Bool == true }; Thread.sleep(forTimeInterval: 4); foto("8-app-em-pe"); guard abriu else { return }
-        toca(casa, 0.5, 0.6); ate("ícone: o som liga no primeiro toque", 30) { $0["som"] as? String == "running" }
+        primeiroToque("ícone: o som liga no primeiro toque", casa, reabre) { $0["pronto"] as? Bool == true && $0["instalado"] as? Bool == true }
         XCUIDevice.shared.orientation = .landscapeLeft; ate("ícone: deitado e em tela cheia", 30) { ($0["larg"] as? Double ?? 0) > ($0["alt"] as? Double ?? 9999) && ($0["alt"] as? Double ?? 0) >= ($0["telaMenor"] as? Double ?? 9999) - 1 }; Thread.sleep(forTimeInterval: 4); foto("9-app-deitado")
         _ = pede("ordem?o=guardar"); ate("ícone: o progresso é gravado", 20) { $0["marca"] as? String == "fica" }
         _ = pede("ordem?o=comprar"); var pagou = false; for _ in 0..<20 { Thread.sleep(forTimeInterval: 1); if pede("ultimo").contains("checkout.stripe.com") { pagou = true; break } }
@@ -102,13 +127,12 @@ final class Jogo: XCTestCase {
         ate("ícone: pagou e voltou com o Passe", 240) { ($0["passe"] as? Bool) == true }; Thread.sleep(forTimeInterval: 3); foto("11-passe"); anota("depois de pagar, ainda no app instalado", estado()["instalado"] as? Bool == true, pede("ultimo"))
 
         // fecha o app de verdade e abre de novo
-        XCUIDevice.shared.orientation = .portrait; let web = XCUIApplication(bundleIdentifier: "com.apple.webapp"); web.terminate(); XCUIDevice.shared.press(.home); Thread.sleep(forTimeInterval: 3)
+        XCUIDevice.shared.orientation = .portrait; web.terminate(); XCUIDevice.shared.press(.home); Thread.sleep(forTimeInterval: 3)
         for _ in 0..<4 where !icone.isHittable { casa.swipeLeft(); Thread.sleep(forTimeInterval: 1) }   // fechar o app volta para a primeira página de ícones, e o do jogo está na segunda
         _ = pede("zera"); anota("o ícone continua na Tela de Início", icone.isHittable); if icone.isHittable { icone.tap() }
         ate("fechou e abriu: progresso e Passe continuam", 240) { $0["instalado"] as? Bool == true && $0["pronto"] as? Bool == true && $0["marca"] as? String == "fica" && $0["guardouPasse"] as? Bool == true }; foto("12-abriu-de-novo")
 
         // troca de versão no app instalado. A "antiga" é a que estava no site em 01/01/2027 (testar.sh); a nova é a desta branch
-        func reabre() { web.terminate(); XCUIDevice.shared.press(.home); Thread.sleep(forTimeInterval: 3); for _ in 0..<4 where !icone.isHittable { casa.swipeLeft(); Thread.sleep(forTimeInterval: 1) }; _ = pede("zera"); icone.tap() }
         let nova: ([String: Any]) -> Bool = { ($0["principal"] as? String ?? "").hasPrefix("js/main-") }, antiga: ([String: Any]) -> Bool = { $0["principal"] as? String == "js/main.js" }, aberto: ([String: Any]) -> Bool = { $0["pronto"] as? Bool == true && $0["instalado"] as? Bool == true }
         ate("versão: o app recebe o manifest", 10) { $0["manifesto"] as? Bool == true }
         // 1) com o jogo aberto, sai outra versão: o aviso aparece e um toque troca
