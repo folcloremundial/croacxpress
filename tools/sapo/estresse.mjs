@@ -1,17 +1,17 @@
 // Teste de estresse no perfil do Redmi Note 13 Pro 5G (Snapdragon 7s Gen 2, Adreno 710, 2712 x 1220 a 120 Hz): a mesma tela e o processador 4 vezes mais lento.
 // Mede por mapa o tempo de JavaScript de cada quadro, os desenhos, os triângulos, o que sobe para a placa e a memória gasta por quadro. A placa de vídeo do
 // aparelho não existe aqui: o que se controla dela é a conta de pixels, desenhos e triângulos.
-//   node tools/sapo/estresse.mjs [mapa,mapa] [--perfil] [--raiz=pasta]      --perfil: mostra quem gasta tempo e memória
+//   node tools/sapo/estresse.mjs [mapa,mapa] [--perfil] [--raiz=pasta] [--grafico=0]      --perfil: mostra quem gasta tempo e memória
 import { resolve } from 'node:path';
 import { abrir } from './bancada.mjs';
-const A = process.argv.slice(2), quais = A.find((a) => !a.startsWith('--')) ?? 'patio,vale,bosque,copas,pantano,ceu,serra,ninho,lago', PERFIL = A.includes('--perfil'), raiz = resolve(A.find((a) => a.startsWith('--raiz='))?.slice(7) ?? 'sapo');
+const A = process.argv.slice(2), quais = A.find((a) => !a.startsWith('--')) ?? 'patio,vale,bosque,copas,pantano,ceu,serra,ninho,lago', PERFIL = A.includes('--perfil'), raiz = resolve(A.find((a) => a.startsWith('--raiz='))?.slice(7) ?? 'sapo'), GRAFICO = +(A.find((a) => a.startsWith('--grafico='))?.slice(10) ?? 1);
 const LENTO = 4, META = { meio: 11, p95: 16.7, pior: 50, lixo: 80, desenhos: 330, tri: 300000 };   // ms por quadro (cabe em 60 por segundo com folga para a placa), KB por quadro
 let falhas = 0; const J0 = { patio: { salvo: { fase: undefined, tutFeito: 0, vistos: {} }, menu: true } };
 // ceu: o Pântano com a neblina toda aberta. copas: a Vila das Copas, no Bosque
 const DENTRO = { ceu: 'pantano', copas: 'bosque' };
 for (const nome of quais.split(',')) {
   const z = DENTRO[nome] ?? nome;
-  const b = await abrir(raiz, { virtual: true, desenhar: false, tela: { width: 904, height: 407 }, dpr: 3, args: ['--enable-precise-memory-info', '--js-flags=--expose-gc'], ...J0[z] }), { p } = b, c = await p.context().newCDPSession(p);
+  const b = await abrir(raiz, { virtual: true, desenhar: false, tela: { width: 904, height: 407 }, dpr: 3, opcoes: { grafico: GRAFICO, graficoAuto: false }, args: ['--enable-precise-memory-info', '--js-flags=--expose-gc'], ...J0[z] }), { p } = b, c = await p.context().newCDPSession(p);
   await p.evaluate(async ([z, nome]) => {
     const J = window.J = __jogo, e = J.est, espera = () => new Promise((r) => { const c = new MessageChannel(); c.port1.onmessage = r; c.port2.postMessage(0); });
     if (z === 'patio') J.irParaJogo(); else if (z === 'bosque') J.irBosque(); else if (z === 'pantano') J.irPantano(); else if (z === 'serra') J.irSerra(); else if (z === 'ninho') J.entrarNoNinho({}, 0); else if (z === 'lago') J.entrarNoLago({}, 'cais');

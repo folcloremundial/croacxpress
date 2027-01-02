@@ -535,15 +535,15 @@ export function cor(geo, seca, viva = seca) { geo = geo.index ? geo.toNonIndexed
 
 // ── sapo: malha com pele (skinning na GPU), 2 tons por face, rampas pelos nomes dos materiais do glb ──
 export const RAMPAS_SAPO = {
-  Green: [11, 3, 0], Yellow: [7, 15, 0.35], Red: [9, 4, 0], Black: [0, 0, 9], Dobra: [3, 1, 0], Grao: [3, 1, 0.35],
+  Green: [11, 3, 0], Yellow: [7, 15, 0.35], Red: [9, 4, 0.3], Black: [0, 0, 9], Brilho: [7, 7, 9], Linha: [1, 0, 0], Dobra: [3, 1, 0], Grao: [3, 1, 0.35],
   Flanco: [12, 1, 0], Perna: [11, 3, 0], Barra: [15, 9, 0.35], Dedos: [9, 4, 0.35], Teia: [4, 2, 0.1], Labio: [7, 15, 0.35], Pinta: [7, 15, 0.35],
-  Alca: [4, 2, 0], Bolsa: [4, 2, 0], Tampa: [4, 2, 0], Costura: [15, 4, 0.35], Correia: [2, 0, 0], Fivela: [10, 9, 0],
-  Bolso: [4, 2, 0], Argola: [10, 9, 0], Carta: [7, 6, 0], Lacre: [8, 2, 0], Selo: [12, 1, 0],
+  Alca: [4, 2, 0], Bolsa: [4, 2, 0.35], Tampa: [9, 4, 0.6], Costura: [15, 4, 0.35], Correia: [2, 0, 0], Fivela: [10, 9, 0.5],
+  Bolso: [4, 2, 0.22], Argola: [10, 9, 0.5], Carta: [7, 6, 0.4], Lacre: [8, 2, 0], Selo: [12, 1, 0],
   Pedra: [6, 5, 0], OlhoPedra: [5, 0, 0], OlhoAceso: [10, 9, 0.35],
   FolhaV: [11, 3, 0.35], BordaV: [3, 1, 0], AvessoV: [8, 2, 0], PetalaV: [14, 8, 0.35], AsaV: [7, 12, 0.35], CorpoV: [12, 1, 0],
   Boina: [5, 0, 0], Caule: [3, 1, 0], Crista: [8, 2, 0.2], Bico: [10, 9, 0.2], BicoS: [9, 4, 0.1], PenaG: [7, 6, 0.2], PenaS: [15, 6, 0.1], Lencol: [7, 6, 0.1], Furo: [0, 0, 9], Aro: [9, 4, 0.2], Metal: [6, 5, 0.2],
   Ret0: [8, 2, 0.2], Ret1: [14, 2, 0.2], Ret2: [10, 9, 0.2], Ret3: [12, 1, 0.2], Ret4: [11, 3, 0.2], Ret5: [7, 6, 0.2], Ponto: [15, 4, 0.35], Pompom: [7, 6, 0.35],
-  Coroa: [10, 9, 0], Gema: [8, 2, 0], GemaAzul: [12, 1, 0], Quepe: [12, 1, 0], Aba: [1, 0, 0], Distintivo: [10, 9, 0], Petala: [14, 2, 0], Miolo: [10, 9, 0],
+  Coroa: [10, 9, 0], Gema: [8, 2, 0], GemaAzul: [12, 1, 0], Quepe: [12, 1, 0.8], Aba: [1, 0, 0], Distintivo: [10, 9, 0.5], Petala: [14, 2, 0], Miolo: [10, 9, 0],
 };
 export const CHAPEUS = { coroa: ['Coroa', 'Gema', 'GemaAzul'], quepe: ['Quepe', 'Aba', 'Distintivo'], flor: ['Petala', 'Miolo'] };
 const DESENHO_ROUPA = `
@@ -583,26 +583,36 @@ export function materialSapo(nome, manchas = null, pecas = null) {
   const [l, s, claro] = RAMPAS_SAPO[nome] ?? [11, 3, 0];
   const comManchas = nome === 'Green' && manchas;
   const nM = comManchas ? manchas.manchas.length : 1;
-  const tipo = { Green: 1, Perna: 2, Dobra: 2, Flanco: 2, Grao: 1, Pinta: 1, Dedos: 3, Teia: 3, Barra: 3, Black: 4, Red: 4, Boina: 4, Caule: 4, Lacre: 4, Crista: 4, Bico: 4, BicoS: 4, PenaG: 4, PenaS: 4, Lencol: 4, Furo: 4, Aro: 4, Metal: 4, Pedra: 4, OlhoPedra: 4, OlhoAceso: 4 }[nome] ?? 0;   // o que cada malha vira na fantasia: 1 pele, 2 calça, 3 luva, 4 fica como é
+  const tipo = { Green: 1, Perna: 2, Dobra: 2, Flanco: 2, Grao: 1, Pinta: 1, Dedos: 3, Teia: 3, Barra: 3, Black: 4, Red: 4, Brilho: 4, Linha: 4, Boina: 4, Caule: 4, Lacre: 4, Crista: 4, Bico: 4, BicoS: 4, PenaG: 4, PenaS: 4, Lencol: 4, Furo: 4, Aro: 4, Metal: 4, Pedra: 4, OlhoPedra: 4, OlhoAceso: 4 }[nome] ?? 0;   // o que cada malha vira na fantasia: 1 pele, 2 calça, 3 luva, 4 fica como é
   return new THREE.ShaderMaterial({
-    defines: { TIPO: tipo, ...(pecas ? { PECAS: '' } : nome === 'Green' ? { PELE: '' } : nome === 'Yellow' ? { BARRIGA: '' } : {}), ...(nome === 'Red' ? { OLHO: '' } : nome === 'Black' ? { PUPILA: '' } : {}), ...(comManchas ? { MANCHAS: '', NM: nM } : nome === 'Perna' ? { PERNA: '', NM: 1 } : ['Dedos', 'Teia', 'Barra'].includes(nome) ? { PE: '', NM: 1 } : { NM: 1 }) },
+    name: nome, defines: { TIPO: tipo, ...(pecas ? { PECAS: '' } : nome === 'Green' ? { PELE: '' } : nome === 'Yellow' ? { BARRIGA: '' } : {}), ...(nome === 'Red' ? { OLHO: '' } : nome === 'Black' || nome === 'Brilho' ? { PUPILA: '' } : {}), ...(comManchas ? { MANCHAS: '', NM: nM, ...(manchas.flanco ? { FLANCO: '' } : {}) } : nome === 'Perna' ? { PERNA: '', NM: 1 } : ['Dedos', 'Teia', 'Barra'].includes(nome) ? { PE: '', NM: 1 } : { NM: 1 }) },
     uniforms: {
       ...luzDoCeu, ...pecas, tc: uniformes.tc, tp: uniformes.tp, tf: uniformes.tf,
       dorme: uniformes.dorme, fantasia: uniformes.fantasia, pico: uniformes.pico, corteAgua: uniformes.corteAgua, projCam: uniformes.projCam, tempo: uniformes.tempo, aneis: uniformes.aneis, aneisDir: uniformes.aneisDir, aneisCaixa: uniformes.aneisCaixa, luz: uniformes.luz, lim: uniformes.lim, cl: { value: rgb3(l) }, cs: { value: rgb3(s) }, claro: { value: claro },
-      ml: { value: rgb3(nome === 'Perna' ? 9 : 3) }, ms: { value: rgb3(nome === 'Perna' ? 4 : 1) },
+      ...(nome === 'Perna' ? { abre: { value: new THREE.Vector2() } } : {}),
+      ml: { value: rgb3(nome === 'Perna' ? 12 : 3) }, ms: { value: rgb3(nome === 'Perna' ? 12 : 1) },
       mc: { value: comManchas ? manchas.manchas.map((m) => new THREE.Vector4(...m)) : [new THREE.Vector4(0, 0, 0, 1)] },
-      esc: { value: comManchas ? manchas.escala : 1 },
+      esc: { value: comManchas ? manchas.escala : 1 }, ...(comManchas && manchas.flanco ? { fl: { value: manchas.flanco.pontos.map((q) => new THREE.Vector3(...q)) }, fr: { value: manchas.flanco.r } } : {}),
     },
     vertexShader: `
       #include <common>
       #include <skinning_pars_vertex>
       varying vec3 vW; varying vec3 vB; varying vec3 vN; uniform float corteAgua; uniform float tempo;
+      #ifdef PERNA
+      attribute vec2 aDentro; varying float vDentro; uniform vec2 abre;
+      #endif
+      #ifndef PECAS
+      attribute vec3 aFaceta; flat varying vec3 vF;   // a direção da faceta inteira (facetas, em liso.js)
+      #endif
       #ifdef PECAS
       attribute vec3 aLuz; attribute vec3 aSom; attribute vec3 aOnde; attribute vec4 aMov; uniform mat4 osso[3]; uniform vec3 atraso; uniform float bate;
       flat varying vec3 vL; flat varying vec3 vS; flat varying float vClaro; flat varying float vTex;
       #endif
       void main(){
         vB = position;
+        #ifdef PERNA
+        vDentro = aDentro.x - 1.15 * (1.0 - (aDentro.y > 0.0 ? abre.x : abre.y));
+        #endif
         #ifdef PECAS
         // aOnde: osso, brilho, quanto bate como asa; aMov: quanto atrasa (balanço), quanto ondula, fase
         vL = aLuz; vS = aSom; vClaro = aOnde.y; vTex = aMov.w; vec3 q = position; float f = max(0.0, abs(q.x) - 0.15) * aOnde.z * bate;
@@ -611,11 +621,11 @@ export function materialSapo(nome, manchas = null, pecas = null) {
         vec4 w = osso[int(aOnde.x + 0.5)] * vec4(q, 1.0); vec3 nn = mat3(osso[int(aOnde.x + 0.5)]) * normal;
         #else
         #include <skinbase_vertex>
-        #include <beginnormal_vertex>
+        vec3 objectNormal = aFaceta;
         #include <skinnormal_vertex>
         #include <begin_vertex>
         #include <skinning_vertex>
-        vec4 w = modelMatrix * vec4(transformed, 1.0); vec3 nn = mat3(modelMatrix) * objectNormal;
+        vec4 w = modelMatrix * vec4(transformed, 1.0); vec3 nn = mat3(modelMatrix) * objectNormal; vF = dot(nn, nn) > 1e-14 ? normalize(nn) : vec3(0.0);
         #endif
         vN = dot(nn, nn) > 1e-14 ? normalize(nn) : vec3(0.0);
         // refração: o que está dentro d'água ondula de leve, mais quanto mais fundo (só na imagem, não mexe na pose)
@@ -627,14 +637,31 @@ export function materialSapo(nome, manchas = null, pecas = null) {
     fragmentShader: `
 #include <hash_seguro>
 #include <ceu_luz>
+      #define TEXEL 24.0
       ${BAYER}
       ${AGUA}
       uniform vec3 luz; uniform vec2 lim; uniform vec3 cl; uniform vec3 cs; uniform float claro;
       uniform vec3 ml; uniform vec3 ms; uniform vec4 mc[NM]; uniform float esc;
+      const vec3 ml12 = vec3(0.161, 0.678, 1.0);
       uniform float corteAgua; uniform mat4 projCam; uniform float fantasia; uniform float dorme; uniform vec3 pico[16];
       varying vec3 vW; varying vec3 vB;
+      #ifdef PERNA
+      varying float vDentro;
+      #endif
+      #ifdef FLANCO
+      uniform vec3 fl[5]; uniform float fr;
+      #endif
       ${LISA}
       ${DESENHO_ROUPA}
+      #ifndef PECAS
+      flat varying vec3 vF;
+      #endif
+      /** o meio do pixel da textura em que o ponto cai: quadradinhos de 1/g m, presos à pele e deitados na face (o "mais próximo" de uma textura pequena) */
+      vec3 texel(vec3 q, float g){
+        vec3 k = cross(dFdx(q), dFdy(q)), m = abs(k), d = (floor(q * g) + 0.5) / g - q;
+        if (m.x >= m.y && m.x >= m.z) d.x = -(k.y * d.y + k.z * d.z) / (k.x == 0.0 ? 1.0 : k.x); else if (m.y >= m.z) d.y = -(k.x * d.x + k.z * d.z) / k.y; else d.z = -(k.x * d.x + k.y * d.y) / (k.z == 0.0 ? 1.0 : k.z);
+        return q + d;
+      }
       #ifdef PECAS
       flat varying vec3 vL; flat varying vec3 vS; flat varying float vClaro; flat varying float vTex;
       #endif
@@ -662,29 +689,26 @@ export function materialSapo(nome, manchas = null, pecas = null) {
           else if (vTex < 4.5) { if (abs(fract(vB.y * 20.0 + abs(vB.x) * 14.0) - 0.5) < 0.1) a = b; }
           else if (fract(sin(dot(floor(vB * 60.0), vec3(12.9, 78.2, 37.7))) * 4375.5) > 0.8) a = b; }
         #else
-        n = lisa(n); float v = dot(n, luz) + claro; vec3 a = cl, b = cs;
+        if (dot(vF, vF) > 0.1) n = vF;   // a faceta inteira recebe a mesma luz: 2 tons chapados, e xadrez só na que está na passagem
+        float v = dot(n, luz) + claro; vec3 a = cl, b = cs;
         #endif
         #ifdef MANCHAS
-        // manchas: esferas no espaço da malha (acompanham a pele), borda irregular e em xadrez
-        float d = 1e9;
-        for (int i = 0; i < NM; i++) d = min(d, length(vB - mc[i].xyz) / mc[i].w);
-        vec3 u = vB * esc;
-        d *= 1.0 + 0.16 * sin(9.0 * u.x + 4.0 * u.z) * sin(7.0 * u.y + 5.0 * u.x);
-        if (d < 1.0 || (d < 1.2 && xz)) { a = ml; b = ms; }
-        // verruguinhas: pontos pequenos na pele (presos à malha, não à tela), claros na mancha e escuros fora dela
-        vec3 q = vB * esc * 3.2, qi = floor(q), qf = fract(q) - 0.5;
-        float hv = hs3(qi);
-        if (hv > 0.82 && length(qf) < 0.24) { if (d < 1.0) { a = cl; b = cl; } else { a = cs; } }
+        // a textura da pele, em pixel grande (o mesmo tamanho do pixel da textura dos vizinhos) e sem pontilhado: manchas do dorso
+        vec3 tx = texel(vB * esc, TEXEL) / esc; float d = 1e9;
+        for (int i = 0; i < NM; i++) d = min(d, length(tx - mc[i].xyz) / mc[i].w);
+        if (d < 1.0) { a = ml; b = ms; }
+        #ifdef FLANCO
+        // lateral do corpo azul, com filete amarelo: fica atrás da coxa e do cotovelo quando ele senta
+        { vec3 q = vec3(abs(tx.x), tx.yz), e; float k = 9.0; for (int i = 0; i < 4; i++) { e = fl[i + 1] - fl[i]; k = min(k, length(q - fl[i] - e * clamp(dot(q - fl[i], e) / dot(e, e), 0.0, 1.0)) / fr); } if (k < 0.62) { a = ml12; b = ml12; } else if (k < 1.0) { a = vec3(1.0, 0.925, 0.153); b = vec3(1.0, 0.639, 0.0); } }
+        #endif
         #endif
         #ifdef PERNA
-        // o verde da coxa não pode sumir no verde da grama: pontos escuros espalhados, e a faceta que vira de lado para a
-        // câmera escurece inteira (contorno)
-        if (dot(n, normalize(cameraPosition - vW)) < 0.5 || bayer(p) < 0.24) a = b;
-        // perna de perereca: verde por cima; por dentro e por baixo laranja com listras pretas de tigre
-        if (n.y < 0.3) {
-          float f = fract(vB.y * 6.0 + 0.6 * sin(atan(vB.x, vB.z) * 2.0));
-          if (f < 0.28 || (f < 0.34 && xz)) { a = vec3(0.0); b = vec3(0.0); } else { a = ml; b = ms; }
-        }
+        // perna de perereca-de-olho-vermelho, no verde do corpo. Só a face de dentro da coxa é azul, com um filete amarelo: dobrada, some; esticada, aparece
+        // as manchas do dorso continuam na coxa e na batata da perna (onde a peça é grossa), presas à peça e no mesmo pixel grande
+        vec2 pg = (floor(vec2(atan(vB.x, vB.z) * 0.08, vB.y * 0.24) * TEXEL) + 0.5) / TEXEL, pm = vec2(pg.x / 0.08 * 1.1, pg.y / 0.24 * 4.2), pi = floor(pm), pf = fract(pm) - 0.5; float ph = hs2(pi + 3.0);
+        if (ph > 0.5 && length(vB.xz) > 0.07 && length(pf - 0.16 * vec2(ph - 0.5, 0.5 - ph)) < 0.24 + 0.16 * ph) { a = vec3(0.0, 0.529, 0.318); b = vec3(0.114, 0.169, 0.325); }
+        if (vDentro > 0.5) { a = ml; b = ms; }
+        else if (vDentro > 0.3) { a = vec3(1.0, 0.925, 0.153); b = vec3(1.0, 0.639, 0.0); }
         #endif
         #if TIPO != 4
         if (fantasia > 0.5 && fantasia < 1.5) {

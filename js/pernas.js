@@ -2,7 +2,7 @@
 // facetadas no lugar das pernas do modelo, que sumiam na grama e pareciam de aranha. Cada peça vai de um osso ao próximo e é reposta a cada quadro, então segue as
 // animações do Duet (mesmos ossos). Verde por cima, laranja com listras pretas
 // por dentro e por baixo (material 'Perna'); pés compridos com dedos laranja em leque, membrana e ventosas nas pontas.
-import { alisar } from './liso.js';
+import { facetas } from './liso.js';
 import * as THREE from 'three';
 import { materialSapo } from './material.js';
 
@@ -15,40 +15,42 @@ const SOME = /^(Front(UpLeg|LowLeg|Foot)|Back(Leg|UpLeg|LowLeg|Foot))[LR]$/;
 // tarso comprido até o alvo BackFoot. Dianteira: braço e antebraço cheios que afinam no punho, até FrontFoot. Terminar no
 // osso do pé (e não no _end da canela) fecha a folga de até 2–3 cm que aparecia no chute e no pouso.
 const PERFIL = {
-  coxa: [[0, 0.086], [0.14, 0.1], [0.34, 0.102], [0.58, 0.082], [0.82, 0.06], [1, 0.05]],
-  canela: [[0, 0.05], [0.12, 0.062], [0.3, 0.069], [0.52, 0.054], [0.78, 0.036], [1, 0.032]],
-  tarso: [[0, 0.034], [0.2, 0.037], [0.55, 0.03], [0.85, 0.031], [1, 0.034]],
-  braco: [[0, 0.044], [0.3, 0.052], [0.7, 0.042], [1, 0.037]],
-  antebraco: [[0, 0.038], [0.28, 0.051], [0.6, 0.042], [1, 0.028]],
+  coxa: [[0, 0.076], [0.17, 0.086], [0.36, 0.089], [0.58, 0.082], [0.8, 0.069], [1, 0.054]],
+  canela: [[0, 0.054], [0.16, 0.058], [0.34, 0.059], [0.54, 0.053], [0.76, 0.044], [1, 0.037]],
+  tarso: [[0, 0.037], [0.2, 0.039], [0.55, 0.034], [0.85, 0.034], [1, 0.036]],
+  braco: [[0, 0.056], [0.3, 0.06], [0.7, 0.051], [1, 0.044]],
+  antebraco: [[0, 0.044], [0.3, 0.052], [0.65, 0.043], [1, 0.031]],
 };
+// Quanto de cada osso das patas fica: membros curtos de sapo, com os mesmos ossos, nomes, giros e animações. Coxa e canela quase iguais
+// fecham em Z rente ao corpo; braço e antebraço deixam o cotovelo ao lado do peito
+const CURTO = { BackUpLeg: 0.74, BackLowLeg: 0.68, BackLowLeg_end: 0.62, FrontLowLeg: 0.65, FrontLowLeg_end: 0.67 };
+/** encurta as patas de um modelo recém-aberto (o lugar de descanso dos ossos e as animações que mexem nele). Uma vez só por modelo */
+export function encurtarPatas(raiz, animacoes = []) {
+  const k = (n) => CURTO[n.replace(/\.?[LR](?=_end$|$)/, '')];
+  raiz.traverse((o) => { const f = o.isBone || /Leg/.test(o.name) ? k(o.name) : 0; if (f && !o.userData.curto) { o.position.multiplyScalar(f); o.userData.curto = true; } });
+  for (const a of animacoes) if (!a.curto) { a.curto = true; for (const t of a.tracks) { const [n, prop] = t.name.split('.').length > 2 ? [t.name.slice(0, t.name.lastIndexOf('.')), t.name.slice(t.name.lastIndexOf('.') + 1)] : t.name.split('.'), f = prop === 'position' ? k(n) : 0; if (f) t.values = t.values.map((v) => v * f); } }
+}
 //   osso de partida, osso de chegada, perfil, lados
 const SEGS = (l) => [
-  [`BackLeg${l}`, `BackUpLeg${l}`, 'coxa', 7],
-  [`BackUpLeg${l}`, `BackLowLeg${l}`, 'canela', 6],
+  [`BackLeg${l}`, `BackUpLeg${l}`, 'coxa', 9],
+  [`BackUpLeg${l}`, `BackLowLeg${l}`, 'canela', 7],
   [`BackLowLeg${l}`, `BackFoot${l}`, 'tarso', 6],
   [`FrontUpLeg${l}`, `FrontLowLeg${l}`, 'braco', 6],
   [`FrontLowLeg${l}`, `FrontFoot${l}`, 'antebraco', 6],
 ];
-// músculos: gomo alongado que salta para o lado de dentro da dobra (batata da perna atrás da canela, posterior da coxa).
-// O salto é a parte da peça vizinha perpendicular ao osso: some sozinho com a perna esticada, sem estalo.
-//   começo, fim, vizinho, onde no osso (0–1), raio, meio comprimento (fração do osso), salto (m)
-const MUSCULOS = (l) => [
-  [`BackUpLeg${l}`, `BackLowLeg${l}`, `BackLeg${l}`, 0.32, 0.054, 0.28, 0.034],
-  [`BackUpLeg${l}`, `BackLeg${l}`, `BackLowLeg${l}`, 0.56, 0.066, 0.34, 0.032],
-];
 // juntas: bolinha facetada em cada osso do meio, no raio das peças que se encontram ali (maior vira calombo)
 const JUNTAS = (l) => [
-  [`BackLeg${l}`, 0.088, `BackUpLeg${l}`],
-  [`BackUpLeg${l}`, 0.053, `BackLowLeg${l}`],
+  [`BackLeg${l}`, 0.075, `BackUpLeg${l}`],
+  [`BackUpLeg${l}`, 0.054, `BackLowLeg${l}`],
   [`BackLowLeg${l}`, 0.037, `BackFoot${l}`],
-  [`FrontUpLeg${l}`, 0.046, `FrontLowLeg${l}`],
-  [`FrontLowLeg${l}`, 0.04, `FrontFoot${l}`],
+  [`FrontUpLeg${l}`, 0.055, `FrontLowLeg${l}`],
+  [`FrontLowLeg${l}`, 0.044, `FrontFoot${l}`],
 ];
 // pés: 5 dedos atrás (o 4º é o maior, como nos sapos) e 4 na frente, do lado de dentro para o de fora: ângulo (rad) e
 // comprimento (m). palma: comprimento e meia largura; r: grossura do dedo; disco: raio da almofada; teia: até onde vai
 // a membrana (fração do dedo menor de cada par)
-const PE_TRAS = { dedos: [[-0.92, 0.1], [-0.46, 0.14], [-0.04, 0.175], [0.36, 0.195], [0.82, 0.145]], palma: 0.075, larg: 0.036, r: 0.0145, disco: 0.027, teia: 0.62 };
-const PE_FRENTE = { dedos: [[-0.95, 0.075], [-0.32, 0.1], [0.3, 0.11], [0.92, 0.085]], palma: 0.034, larg: 0.03, r: 0.0135, disco: 0.023, teia: 0.25 };
+const PE_TRAS = { dedos: [[-0.8, 0.08], [-0.4, 0.112], [-0.03, 0.14], [0.32, 0.155], [0.72, 0.115]], palma: 0.066, larg: 0.036, r: 0.0145, disco: 0.027, teia: 0.62 };
+const PE_FRENTE = { dedos: [[-0.9, 0.066], [-0.3, 0.088], [0.3, 0.096], [0.88, 0.075]], palma: 0.034, larg: 0.03, r: 0.0135, disco: 0.023, teia: 0.25 };
 
 /** junta geometrias (só posição) numa só: o pé inteiro sai em 3 desenhos, não em 9 */
 function juntar(gs) {
@@ -125,7 +127,7 @@ export function montarPernas(cena, raiz, ossoPorNome) {
       let m = 0; for (let k = 1; k < 4; k++) if (sw.getComponent(v, k) > sw.getComponent(v, m)) m = k;
       some[v] = SOME.test(ossos[si.getComponent(v, m)]?.name ?? '') ? 1 : 0;
     }
-    const idx = g.index.array, fica = [];
+    const idx = g.index?.array ?? Array.from({ length: g.attributes.position.count }, (_, i) => i), fica = [];
     for (let t = 0; t < idx.length; t += 3) if (!(some[idx[t]] || some[idx[t + 1]] || some[idx[t + 2]])) fica.push(idx[t], idx[t + 1], idx[t + 2]);
     if (fica.length !== idx.length) g.setIndex(fica);
   });
@@ -136,8 +138,9 @@ export function montarPernas(cena, raiz, ossoPorNome) {
   // com trocarCena/sala.add, e peças presas à cena do vale sumiam nas outras. A matriz do grupo anula a do pai, então
   // a matriz de cada peça continua em coordenadas de mundo. Camada 1 = entram na máscara da sombra, como o corpo.
   const grupo = new THREE.Group(); grupo.name = 'pernasSapo'; grupo.matrixAutoUpdate = false; cena.add(grupo);
-  const peca = (geo, nome) => {
-    const m = { geo: alisar(geo, 80), nome, matrix: new THREE.Matrix4(), visible: true }; todas.push(m); lotes.clear(); return m;
+  const peca = (geo, nome, dentro = null) => {
+    const g = facetas(geo, 30); if (nome === 'Perna') { const p = g.attributes.position, d = new Float32Array(p.count * 2); for (let i = 0; i < p.count; i++) d.set(dentro ? dentro(p.getX(i), p.getY(i), p.getZ(i)) : [-1, 0], i * 2); g.setAttribute('aDentro', new THREE.BufferAttribute(d, 2)); }   // [1 = face de dentro da coxa, qual das pernas]
+    const m = { geo: g, nome, matrix: new THREE.Matrix4(), visible: true }; todas.push(m); lotes.clear(); return m;
   };
   // celular: eram 36 desenhos por quadro só de pernas e pés (e outros 36 na sombra). As peças da mesma cor viram UMA malha em que cada
   // peça é um "osso" com a matriz dela: 4 desenhos, com os mesmos vértices nos mesmos lugares. Peça escondida = osso de tamanho zero
@@ -147,8 +150,8 @@ export function montarPernas(cena, raiz, ossoPorNome) {
     for (const p of todas) (lotes.get(p.nome) ?? lotes.set(p.nome, { pecas: [], ossos: [] }).get(p.nome)).pecas.push(p);
     for (const [nome, l] of lotes) {
       const g = new THREE.BufferGeometry(), n = l.pecas.reduce((s, p) => s + p.geo.attributes.position.count, 0), pos = new Float32Array(n * 3), nor = new Int8Array(n * 4), idx = [], si = new Uint16Array(n * 4), sw = new Float32Array(n * 4); let o = 0;
-      l.pecas.forEach((p, i) => { const a = p.geo.attributes, k = a.position.count; pos.set(a.position.array, o * 3); nor.set(a.normal.array, o * 4); if (p.geo.index) for (const q of p.geo.index.array) idx.push(q + o); else for (let q = 0; q < k; q++) idx.push(q + o); for (let v = o; v < o + k; v++) { si[v * 4] = i; sw[v * 4] = 1; } o += k; const b = new THREE.Bone(); b.matrixWorld = new THREE.Matrix4(); l.ossos.push(b); });
-      g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 4, true)); g.setIndex(idx); g.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4));
+      l.pecas.forEach((p, i) => { const a = p.geo.attributes, k = a.position.count; pos.set(a.position.array, o * 3); nor.set(a.aFaceta.array, o * 4); if (p.geo.index) for (const q of p.geo.index.array) idx.push(q + o); else for (let q = 0; q < k; q++) idx.push(q + o); for (let v = o; v < o + k; v++) { si[v * 4] = i; sw[v * 4] = 1; } o += k; const b = new THREE.Bone(); b.matrixWorld = new THREE.Matrix4(); l.ossos.push(b); });
+      g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('aFaceta', new THREE.BufferAttribute(nor, 4, true)); g.setIndex(idx); if (nome === 'Perna') g.setAttribute('aDentro', new THREE.BufferAttribute(Float32Array.from(l.pecas.flatMap((p) => [...p.geo.attributes.aDentro.array])), 2)); g.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4));
       const m = l.malha = new THREE.SkinnedMesh(g, mat(nome)); m.name = 'pernas' + nome; m.bindMode = 'detached'; m.bind(new THREE.Skeleton(l.ossos, l.ossos.map(() => new THREE.Matrix4())), new THREE.Matrix4());
       m.boundingSphere = new THREE.Sphere(); m.matrixAutoUpdate = false; m.frustumCulled = false; m.userData.pernaSapo = true; m.layers.enable(1); grupo.add(m);
     }
@@ -167,16 +170,12 @@ export function montarPernas(cena, raiz, ossoPorNome) {
   for (const l of ['L', 'R']) {
     for (const [a, b, perfil, lados] of SEGS(l)) {
       const A = ossoPorNome[a], B = ossoPorNome[b];
-      if (A && B) pecas.push({ A, B, m: peca(rolico(PERFIL[perfil], lados), 'Perna') });
-    }
-    for (const [a, b, v, onde, r, meio, salto] of MUSCULOS(l)) {
-      const A = ossoPorNome[a], B = ossoPorNome[b], V = ossoPorNome[v];
-      if (A && B && V) { const g = new THREE.IcosahedronGeometry(1, 1); g.scale(r, meio, r); g.translate(0, onde, 0); pecas.push({ A, B, V, salto, m: peca(g, 'Perna') }); }
+      if (A && B) { const lado = l === 'L' ? 1 : -1, coxa = perfil === 'coxa'; pecas.push({ A, B, coxa: coxa ? lado : 0, C: coxa ? ossoPorNome[`BackLowLeg${l}`] : null, m: peca(rolico(PERFIL[perfil], lados), 'Perna', coxa ? (x, y, z) => [(0.9 * x - 0.436 * lado * z) / (Math.hypot(x, z) || 1), lado] : null) }); }
     }
     for (const [o, r, prox] of JUNTAS(l)) {
       const O = ossoPorNome[o]; if (!O) continue;
       // orientada pela peça que sai dela: as facetas giram com a perna
-      juntas.push({ O, P: ossoPorNome[prox], m: peca(new THREE.IcosahedronGeometry(r, 0), 'Perna') });
+      juntas.push({ O, P: ossoPorNome[prox], m: peca(new THREE.IcosahedronGeometry(r, /BackUpLeg|FrontLowLeg/.test(o) ? 1 : 0), 'Perna') });
     }
     for (const [pe, tor, modelo] of [[`BackFoot${l}`, `BackLowLeg${l}`, PE_TRAS], [`FrontFoot${l}`, `FrontLowLeg${l}`, PE_FRENTE]]) {
       const P = ossoPorNome[pe], T = ossoPorNome[tor];
@@ -224,7 +223,9 @@ export function montarPernas(cena, raiz, ossoPorNome) {
         if (p.A) {
           lugar(p.A, _a); lugar(p.B, _b); _d.subVectors(_b, _a); const L = _d.length(); _d.normalize();
           _q.setFromUnitVectors(_y.set(0, 1, 0), _d);
-          if (p.V) { lugar(p.V, _v).sub(_a).normalize(); _v.addScaledVector(_d, -_v.dot(_d)); _a.addScaledVector(_v, p.salto); }
+          // a coxa sabe qual é a face de dentro: x vira para o corpo, e a dobra com a canela fica sempre do mesmo lado
+          if (p.coxa) { lugar(p.C, _v).sub(_b).normalize(); (mats.Perna?.uniforms.abre.value ?? _v).setComponent(p.coxa > 0 ? 0 : 1, THREE.MathUtils.smoothstep(_v.dot(_d), -0.55, 0.25)); }   // joelho fechado = 0, abrindo = 1: o azul sai da dobra junto com a perna
+          if (p.coxa) { _x.crossVectors(cimaCorpo, frenteCorpo).multiplyScalar(-p.coxa); _x.addScaledVector(_d, -_x.dot(_d)); if (_x.lengthSq() > 1e-4) { _x.normalize(); _m.makeBasis(_x, _d, _z.crossVectors(_x, _d)); _q.setFromRotationMatrix(_m); } }
           p.m.matrix.compose(_a, _q, _s.set(1, L, 1)); p.m.visible = visivel;
           continue;
         }
@@ -233,7 +234,7 @@ export function montarPernas(cena, raiz, ossoPorNome) {
         const dela = parede?.patas?.[p.nome]; if (dela) _cima.copy(dela); else if (parede?.patas) _cima.copy(cimaCorpo);   // no tronco, cada pata deita no pedaço de casca embaixo dela
         const livre = Math.max(livreTodos, soltas?.[p.nome] ?? 0);   // andando, só a pata que está no arco solta os dedos
         lugar(p.pe, _a); lugar(p.tor, _b); _f.subVectors(_a, _b).normalize();
-        if (p.frente) _z.copy(frenteCorpo).applyAxisAngle(_cima, 0.5 * p.lado); else if (parede) _z.set(-_cima.z * p.lado, dela ? 1.5 : 0.55, _cima.x * p.lado); else _z.copy(_f);
+        if (p.frente) _z.copy(frenteCorpo).applyAxisAngle(_cima, -0.42 * p.lado); else if (parede) _z.set(-_cima.z * p.lado, dela ? 1.5 : 0.55, _cima.x * p.lado); else _z.copy(_f);
         // piso: altura do chão que se vê. O pé deita na inclinação do pedaço de chão embaixo DELE (não na do corpo)
         const cima = _n.copy(_cima);
         if (piso && livre < 0.99) {

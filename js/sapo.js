@@ -7,24 +7,24 @@
 // batendo numa parede no ar (tronco, pedra alta, barranco), o botão dá o pulo de parede para o lado oposto.
 // Tudo que é construído tem colisão (colisao.js): o baixo vira degrau, o alto barra; dá pra pousar em cima.
 import { abrirGlb } from './rede-segura.js';
-import { alisar, caixaMacia } from './liso.js';
+import { alisar, caixaMacia, facetas } from './liso.js';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { materialSapo, materialBolha, uniformes, CHAPEUS } from './material.js';
 import { BORDA_ANEL } from './anel-lugares.js';
 import { alturaMalha, altura, PATIO, PANTANO, SERRA } from './terreno.js';
-import { montarPernas } from './pernas.js';
+import { montarPernas, encurtarPatas } from './pernas.js';
 import { criarMarcha, ARCO } from './marcha.js';
 import { FISICA, tempoNoAr } from '../src/config/fisica.js';
 import { autorizarTeleporte, autorizarImpulso } from '../src/security/fisica.js';
 
 export const ESCALA = 0.3;
-const PAPO_ANCORA = [0, 0.258, 0.3];   // debaixo da mandíbula (medido na malha em descanso: fundo da cabeça em y≈0,25 para z 0,28–0,36)          // a malha mede ~3,4 de comprimento → ~1 m de jogo
+const PAPO_ANCORA = [0, 0.268, 0.3];   // debaixo da mandíbula (medido na malha em descanso: fundo da cabeça em y≈0,25 para z 0,28–0,36)          // a malha mede ~3,4 de comprimento → ~1 m de jogo
 // a física (gravidade, pulos, andar, nado) mora em src/config/fisica.js, selada
 const { G, G_QUEDA, PULO_ALTO, MEGA, QUIQUE, PULINHO, SALTINHO, ANDAR, VEL_ANDAR, PAREDE, GUIADO, NADO_IMP, NADO_MAX } = FISICA;
 // postura sentada: tronco (linha Back→Shoulders, que já tem 21° no modelo) a ~37° de nariz para cima, quadril a
 // 10 cm do chão; patas da frente apoiadas à frente
-const SENTADO = { incl: -0.28, quadril: 0.10 };
+const SENTADO = { incl: -0.035, quadril: 0.096 };
 // subida do pulo: o tronco (que no modelo já tem 21°) não passa de ~55° (0,59 rad + 21° = 55°): nada de sapo em pé
 const INCL_SUBIDA = 0.59;
 const RAIO = 0.32, DEGRAU = 0.32, ALTURA_CORPO = 0.6;
@@ -49,7 +49,7 @@ export async function carregarSapo(cena, url, manchas) {
   raiz.traverse((o) => {
     if (!o.isMesh) return;
     const nome = o.material.name;
-    o.material = materialSapo(nome, manchas); alisar(o.geometry);
+    o.material = materialSapo(nome, manchas); facetas(o.geometry, nome === 'Green' || nome === 'Yellow' ? 0 : 24);
     o.userData.nome = nome;
     o.frustumCulled = false;
     (partes[nome] ??= []).push(o);
@@ -58,6 +58,7 @@ export async function carregarSapo(cena, url, manchas) {
   const corpo = new THREE.Group(), pivo = new THREE.Group();
   pivo.position.y = PIVO; raiz.position.y = -PIVO; pivo.add(raiz); corpo.add(pivo); raiz.scale.setScalar(ESCALA);
   cena.add(corpo);
+  encurtarPatas(raiz, gltf.animations);
   const mixer = new THREE.AnimationMixer(raiz);
   const clip = (n) => gltf.animations.find((a) => a.name.endsWith(n));
   // animações do Duet (cofre/Evolução gráfica): todas no lugar, com a perna sempre presa no pé. O ciclo de andar e o
@@ -76,21 +77,24 @@ export async function carregarSapo(cena, url, manchas) {
   };
   s.fundoLama = 0.1; s.naLama = false; s.atolado = false; s.passosLama = 0; s.meioPasso = 0; s.afundado = 0; s.sopro = null;   // capítulo 3: lama e Coaxo de Sopro (0 a 1 enquanto o papo enche)
   const MA = s.marcha = criarMarcha(s);   // o andar desenhado (marcha.js): corpo macio e passos em arco por cima da física
+  /** a alça no peito: some debaixo da fantasia (toda fantasia pinta ou cobre o peito) */
+  s.alca = (sim) => raiz.traverse((o) => { if (o.isSkinnedMesh && ['Alca', 'Fivela'].includes(o.userData.nome)) o.visible = sim; });
   s.boca = 0;   // 0 fechada … 1 aberta (para a língua)
   {
     const g = new THREE.Group(), fora = new THREE.Mesh(new THREE.SphereGeometry(1, 8, 4), new THREE.MeshBasicMaterial({ color: 0x7e2553 }));
     const dentro = new THREE.Mesh(new THREE.SphereGeometry(0.7, 8, 4), new THREE.MeshBasicMaterial({ color: 0xff77a8 }));
     fora.scale.set(0.11, 1, 0.05); dentro.scale.set(0.075, 0.7, 0.04); dentro.position.z = 0.012; g.add(fora, dentro);
-    g.position.set(0, 0.255 - PIVO, 0.43); g.scale.y = 0.0001; pivo.add(g); s.bocaMalha = g;
+    g.position.set(0, 0.277 - PIVO, 0.425); g.scale.y = 0.0001; pivo.add(g); s.bocaMalha = g;
   }
   // papo: a bolsa de som debaixo do queixo; respira devagar parado e enche duas vezes no coaxo ("ri-bbit")
   {
-    const papo = new THREE.Mesh(new THREE.SphereGeometry(1, 10, 6), new THREE.MeshBasicMaterial({ color: 0xffccaa }));
+    const papo = new THREE.Mesh(new THREE.SphereGeometry(1, 10, 6), new THREE.MeshBasicMaterial({ color: new THREE.Color().setHex(0xffccaa, THREE.LinearSRGBColorSpace) }));
     const brilho = new THREE.Mesh(new THREE.SphereGeometry(0.45, 6, 4), new THREE.MeshBasicMaterial({ color: 0xfff1e8 }));
     brilho.position.set(0.25, 0.35, 0.55); papo.add(brilho);
     // a origem da malha é a face de cima (encosta na mandíbula): inflando, cresce só para baixo e para a frente
     papo.geometry.translate(0, -1, 0.4); brilho.position.set(0.25, -0.65, 0.95);
     papo.position.set(0, PAPO_ANCORA[1] - PIVO, PAPO_ANCORA[2]); pivo.add(papo); s.papo = papo;
+    s.corPapo = (cor) => papo.material.color.setRGB(cor.x, cor.y, cor.z);   // com fantasia, o papo tem a cor do peito dela
     // preso direto ao osso Head na pose de descanso: attach guarda a posição no mundo e devolve a escala local que
     // compensa a escala do esqueleto (o osso é minúsculo dentro do armature)
     const cab = (() => { let h = null; raiz.traverse((o) => { if (o.isBone && o.name === 'Head') h = o; }); return h; })();
@@ -120,13 +124,14 @@ export async function carregarSapo(cena, url, manchas) {
     const cab = s.osso('Head'); if (!cab) return; const b = s.baseCabeca(); corpo.updateMatrixWorld(true); osBone.position.set(...b); corpo.add(osBone); corpo.updateMatrixWorld(true); cab.attach(osBone); osBone.updateMatrixWorld(true);
     casaBone = { p: osBone.position.clone(), q: osBone.quaternion.clone(), e: osBone.scale.clone() };
     const m = new THREE.Matrix4().copy(osBone.matrixWorld).invert();
-    for (const n of ['Quepe', 'Aba', 'Distintivo']) for (const o of partes[n] ?? []) { if (!o.isSkinnedMesh) continue; o.skeleton.update(); const P = o.geometry.attributes.position, N = o.geometry.attributes.normal, L = new Float32Array(P.count * 3), v = new THREE.Vector3(); o.updateMatrixWorld(true);
+    for (const n of ['Quepe', 'Aba', 'Distintivo']) for (const o of partes[n] ?? []) { if (!o.isSkinnedMesh) continue; o.skeleton.update(); const P = o.geometry.attributes.position, L = new Float32Array(P.count * 3), v = new THREE.Vector3(); o.updateMatrixWorld(true);
       for (let i = 0; i < P.count; i++) { o.getVertexPosition(i, v).applyMatrix4(o.matrixWorld).applyMatrix4(m); L.set([v.x, v.y, v.z], i * 3); }
-      const g = o.geometry.clone(), si = new Uint16Array(P.count * 4), sw = new Float32Array(P.count * 4); for (let i = 0; i < P.count; i++) sw[i * 4] = 1; g.setAttribute('position', new THREE.BufferAttribute(L, 3)); g.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4)); if (N) g.computeVertexNormals(); g.boundingSphere = g.boundingBox = null;
+      const g = o.geometry.clone(), si = new Uint16Array(P.count * 4), sw = new Float32Array(P.count * 4); for (let i = 0; i < P.count; i++) sw[i * 4] = 1; g.setAttribute('position', new THREE.BufferAttribute(L, 3)); g.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4)); facetas(g); g.boundingSphere = g.boundingBox = null;
       o.geometry = g; o.bind(new THREE.Skeleton([osBone], [new THREE.Matrix4()]), new THREE.Matrix4()); }
   }
   s.osso = (nome) => { let h = null; raiz.traverse((b) => { if (b.isBone && b.name === nome) h = b; }); return h; };
-  s.partes = partes; s.gesto = null;   // gesto: jeito próprio de pular e de ficar parado das skins míticas (só desenho, chamado em animar)
+  s.partes = partes; s.encena = null; s.gesto = null;   // encena: as ferramentas que gravam o sapo para o site mexem nos ossos aqui, depois da pose pronta; devolve as patas soltas do chão
+    // gesto: jeito próprio de pular e de ficar parado das skins míticas (só desenho, chamado em animar)
   s.baseCabeca = () => {
     corpo.updateMatrixWorld(true); const cx = new THREE.Box3(), v = new THREE.Vector3(), inv = corpo.matrixWorld.clone().invert();
     for (const m of partes.Quepe ?? []) { m.skeleton?.update(); const n = m.geometry.attributes.position.count; for (let i = 0; i < n; i++) cx.expandByPoint(m.getVertexPosition(i, v).applyMatrix4(m.matrixWorld).applyMatrix4(inv)); }
@@ -677,7 +682,7 @@ export async function carregarSapo(cena, url, manchas) {
     // olha para onde vai antes de o corpo chegar lá; andando, a cabeça segura o olhar enquanto o tronco ginga
     // a cabeça vira primeiro (e um pouco além); o tronco chega depois, puxado
     const alvo = THREE.MathUtils.clamp(dr * 0.95, -0.8, 0.8) + s.olhar * 0.8 - MA.ginga * 0.8;
-    const alvoX = MA.on ? 0.05 * MA.w * Math.sin(MA.fase * 4 * Math.PI) : s.estado === 'ar' ? THREE.MathUtils.clamp(-s.vy * 0.03, -0.18, 0.18) : 0.035 * Math.sin(s.tt * 1.7);
+    const alvoX = MA.on ? 0.05 * MA.cab : s.estado === 'ar' ? THREE.MathUtils.clamp(-s.vy * 0.03, -0.18, 0.18) : 0;
     const n = Math.max(1, Math.ceil(dt / 0.008)), h = dt / n;
     for (let i = 0; i < n; i++) { cabV += (85 * (alvo - cab) - 9.6 * cabV) * h; cab += cabV * h; cabXV += (95 * (alvoX - cabX) - 9 * cabXV) * h; cabX += cabXV * h; }
     corpo.updateMatrixWorld(true);
@@ -695,7 +700,7 @@ export async function carregarSapo(cena, url, manchas) {
     // sentado e andando (IDLE/WALK) abaixa mais ~13°: olha o horizonte à frente; o giro para o rumo e o olhar (s.olhar) seguem por cima
     const chao = !s.nadando && s.estado !== 'escala' && !s.grudado && (s.miudo || (s.estado === 'chao' && s.carga === null)) ? 1 : 0;
     s.nivelaW = THREE.MathUtils.damp(s.nivelaW ?? chao, chao, 6, dt);
-    const nivela = (-0.6 * Math.min(0, s.incl) + 0.23 * s.nivelaW) * (s.wP ?? 1);
+    const nivela = (-0.6 * Math.min(0, s.incl) + 0.08 * s.nivelaW) * (s.wP ?? 1);
     girarNoMundo(osPescoco, ladoCorpo, nivela * 0.4); girarNoMundo(osCabeca, ladoCorpo, nivela * 0.6);   // o pescoço leva parte do giro: curva macia
   }
   // quadros dos pulos (24 por segundo): agachado, sai do chão, no alto, braços prontos, encosta, fim
@@ -964,13 +969,14 @@ export async function carregarSapo(cena, url, manchas) {
     if (!voo) { s.soltouPe = false; s.tSolta = null; s.lancado = false; for (const p of PERNA) p.solta = null; }
     const uP = e === 'pouso' ? THREE.MathUtils.clamp(s.t / (miudo ? s.miudo.po : s.alto ? T_POUSO_ALTO : T_POUSO), 0, 1) : 0;
     const amp = miudo ? 0.35 : 1;   // o saltinho do andar usa as mesmas fases, menores
+    s.dobraW = dt > 0 ? THREE.MathUtils.damp(s.dobraW ?? 1, voo || rolando ? 0 : 1, 14, dt) : s.dobraW ?? 1;
     for (const p of PERNA) {
       if (!p.joelho || !p.tornozelo || !p.ponta) continue;
       const l = p.lado, H = p.quadril.getWorldPosition(new THREE.Vector3());
       const a = H.distanceTo(p.joelho.getWorldPosition(_pG)), b = _pG.distanceTo(p.tornozelo.getWorldPosition(_pX)), c = _pX.distanceTo(p.ponta.getWorldPosition(_pG));
       // SENTADO (corpo-local, chão em y = 0): tornozelo ao lado e um pouco atrás do quadril, rente ao chão; pé para a frente
       const Hc = paraCorpo(H.clone());
-      const sentA = doCorpo(new THREE.Vector3(Hc.x + 0.13 * l, 0.035, Hc.z - 0.12)), sentDir = doCorpo(new THREE.Vector3(0.27 * l, -0.11, 1).normalize().add(Hc)).sub(doCorpo(Hc.clone()));
+      const sentA = doCorpo(new THREE.Vector3(Hc.x + 0.07 * l, 0.04, Hc.z - 0.035)), sentDir = doCorpo(new THREE.Vector3(-0.02 * l, -0.18, 1).normalize().add(Hc)).sub(doCorpo(Hc.clone()));
       // calcanhar e ponta do pé, cada um no chão que há embaixo dele
       { const pt = sentA.clone().addScaledVector(sentDir, c); pt.y = Math.max(pt.y, planoY(pt.x, pt.z) + 0.002); const a0 = sentA.clone(); pisar(sentA, p.mA ??= {}, dt); pisar(pt, p.mT ??= {}, dt); if (a0.distanceToSquared(sentA) > 1e-12 || pt.y > planoY(pt.x, pt.z) + 0.05 || Math.abs(pt.y - planoY(pt.x, pt.z)) > 0.004) sentDir.subVectors(pt, sentA).normalize(); }
       if (p.outA && chaveP && chaveP !== p.chave) {
@@ -1007,7 +1013,7 @@ export async function carregarSapo(cena, url, manchas) {
       // nada abaixo do chão (senão a trava de "pé na terra" levantaria o corpo todo)
       const naBola = rolando || (s.bola && voo);   // encolhido girando: a bolinha rola por cima das patas
       if (marcha) p.eA = p.eT = undefined; else if (!naBola) erguer(A, p.eA ??= {}, 0.01, dt);
-      const polo = new THREE.Vector3(l, 0.1, 0.7).normalize().applyQuaternion(_qpv);   // joelho para a frente e ~45° para fora
+      const polo = new THREE.Vector3(l * (1 - 0.95 * s.dobraW), 0.1 + 0.9 * s.dobraW, 0.7).normalize().applyQuaternion(_qpv);   // no ar, joelho para a frente e ~45° para fora; no chão, para cima e para a frente: coxa e canela fecham em Z rente ao corpo
       const K = ik2(H, a, b, A, polo, true, new THREE.Vector3(), w > 0.9 ? p.kAnt : null);
       p.kAnt = paraPivo(K.clone());
       const T = A.clone().addScaledVector(D, c);   // travado: D aponta para o dedo preso (o pé inteiro fica no lugar)
@@ -1027,7 +1033,7 @@ export async function carregarSapo(cena, url, manchas) {
       const l = bq.lado, S = bq.ombro.getWorldPosition(new THREE.Vector3());
       const a = S.distanceTo(bq.cotovelo.getWorldPosition(_pG)), b = _pG.distanceTo(bq.ponta.getWorldPosition(_pX));
       const Sc = paraCorpo(S.clone()), Sp = paraPivo(S.clone());
-      const sent = doCorpo(new THREE.Vector3(Sc.x + 0.05 * l, 0.003, Sc.z + 0.12)); pisar(sent, bq.mS ??= {}, dt);
+      const sent = doCorpo(new THREE.Vector3(Sc.x - 0.01 * l, 0.003, Sc.z + 0.12)); pisar(sent, bq.mS ??= {}, dt);
       if (bq.outM && chaveB && chaveB !== bq.chave) { const t = (w > 0.9 ? bq.outM : sent).clone(); t.y = pisoEm(t.x, t.z) + 0.003; bq.lk = travar(t); }
       bq.chave = chaveB;
       if (bq.lk) bq.trava = travado(bq.lk);
@@ -1059,7 +1065,7 @@ export async function carregarSapo(cena, url, manchas) {
       bq.dobraAnt = (bq.dobraAnt ?? new THREE.Vector3()).copy(dobraV).normalize();
       const lat = new THREE.Vector3(1, 0, 0).addScaledVector(u, -u.x).normalize().multiplyScalar(l);
       const poloVoo = dobraV.normalize().multiplyScalar(Math.cos(0.31)).addScaledVector(lat, Math.sin(0.31));
-      const polo = new THREE.Vector3(0.7 * l, e === 'pouso' || (voo && k > 0.7) ? 0.42 : 0.1, -0.7).normalize().lerp(poloVoo, s.poloW).normalize().applyQuaternion(_qpv);
+      const polo = new THREE.Vector3(0.85 * l, e === 'pouso' || (voo && k > 0.7) ? 0.2 : -0.05, -1).normalize().lerp(poloVoo, s.poloW).normalize().applyQuaternion(_qpv);
       const E = ik2(S, a, b, M, polo, false, new THREE.Vector3());
       mirar(bq.ombro, bq.cotovelo, _pF.subVectors(E, bq.ombro.getWorldPosition(_pG)).normalize(), w);
       mirar(bq.cotovelo, bq.ponta, _pF.subVectors(M, bq.cotovelo.getWorldPosition(_pG)).normalize(), w);
@@ -1199,7 +1205,7 @@ export async function carregarSapo(cena, url, manchas) {
   }
   // Subindo o tronco: ele abraça a árvore. Mão de um lado e pé do outro ficam presos na casca enquanto o outro par avança; quem marca o
   // passo é a distância andada (sobe, desce ou dá a volta), então a pata presa não escorrega. Parado, as quatro assentam.
-  const ESC = { w: 0, arv: null, passo: 0, da: 0, dy: 0, bal: 0 }, PASSADA = 0.58, _ea = new THREE.Vector3(), _et = new THREE.Vector3(), _ek = new THREE.Vector3(), _eh = new THREE.Vector3(), _ep = new THREE.Vector3();
+  const ESC = { w: 0, arv: null, passo: 0, da: 0, dy: 0, bal: 0 }, PASSADA = 0.5, _ea = new THREE.Vector3(), _et = new THREE.Vector3(), _ek = new THREE.Vector3(), _eh = new THREE.Vector3(), _ep = new THREE.Vector3();
   const MEMBROS = [[BRACO[0], 0, 0], [PERNA[1], 0, 1], [BRACO[1], 1, 0], [PERNA[0], 1, 1]].map(([c, par, pe]) => ({ c, par, pe, a: 0, y: 0, a0: 0, y0: 0, no: false, A: new THREE.Vector3(), T: new THREE.Vector3() }));
   const naCasca = (a, ang, y, fora, v) => { const r = raioCasca(a, ang, y) + fora; return v.set(a.x + Math.sin(ang) * r, y, a.z + Math.cos(ang) * r); };
   function escalar(dt) {
@@ -1241,7 +1247,7 @@ export async function carregarSapo(cena, url, manchas) {
       else { mirar(c.ombro, c.cotovelo, _pF.subVectors(_ek, H).normalize(), w); mirar(c.cotovelo, c.ponta, _pF.subVectors(_ea, c.cotovelo.getWorldPosition(_pG)).normalize(), w); if (c.pe) { c.ponta.getWorldPosition(_pG); c.pe.parent.worldToLocal(_pG); c.pe.position.lerp(_pG, w); c.pe.updateMatrixWorld(true); } }
     }
   }
-  const QUADRIL_CASCA = 0.1, ABRE_MAO = 0.27, ABRE_PE = 0.19, ALTO_MAO = 0.6, ALTO_PE = -0.33;   // m: do quadril à casca; quanto cada pata abre para o lado; altura dela a partir dos pés do sapo
+  const QUADRIL_CASCA = 0.1, ABRE_MAO = 0.27, ABRE_PE = 0.19, ALTO_MAO = 0.5, ALTO_PE = -0.33;   // m: do quadril à casca; quanto cada pata abre para o lado; altura dela a partir dos pés do sapo
   /** os 8 estados de animação (mais CLING agarrado), a partir do estado da física */
   function faseAtual() {
     if (s.nadando) return s.nado?.fase ?? 'SWIM_GLIDE';
@@ -1283,9 +1289,9 @@ export async function carregarSapo(cena, url, manchas) {
       alvoIncl = NADO_PITCH - 0.13 * (ORG.r - 0.35);   // boiando com o nariz para cima; ergue o peito recolhendo e deita no chute
     } else if (s.estado === 'chao' && s.carga !== null) { alvo.pulo = 1; AN.pulo.time = entre(2, 7, 0.4 + 0.6 * s.carga); alvoIncl = SENTADO.incl - 0.12 * s.carga; alvoQuadril = 0.045 - 0.028 * s.carga; }
     else if (MA.on) {
-      // andando: tronco um pouco mais deitado e quadril mais alto que sentado (as pernas têm espaço para o arco);
+      // andando: o corpo continua agachado, só um tico acima do chão; quem sobe, desce e inclina é a marcha;
       // parando, os alvos já são os da pose sentada e as molas levam o corpo até lá durante o passo de acerto
-      alvo.idle = 1; alvoIncl = SENTADO.incl + (MA.andando ? 0.1 + 0.02 * Math.sin(MA.fase * 4 * Math.PI) : 0); alvoQuadril = SENTADO.quadril + (MA.andando ? 0.03 : 0);
+      alvo.idle = 1; alvoIncl = SENTADO.incl + MA.incl; alvoQuadril = SENTADO.quadril + (MA.andando ? 0.012 : 0);
     }
     else if ((s.estado === 'chao' || s.estado === 'banho') && tc < 0.62 && !s.papoMudo) { alvo.coaxa = 1; AN.coaxa.time = Math.max(0, tc); alvoIncl = SENTADO.incl; }
     else if (s.estado === 'chao') { alvo.idle = 1; alvoIncl = SENTADO.incl; }
@@ -1347,7 +1353,7 @@ export async function carregarSapo(cena, url, manchas) {
     // mochila: inércia pela variação de velocidade no corpo (frente/trás e lados), além da vertical do pulo
     { const mvx = MA.on ? MA.vx : s.vx, mvz = MA.on ? MA.vz : s.vz, dvx = mvx - (s.vxAnt ?? mvx), dvz = mvz - (s.vzAnt ?? mvz); s.vxAnt = mvx; s.vzAnt = mvz;
       const sr = Math.sin(s.rumo), cr = Math.cos(s.rumo);
-      s.mochila?.atualizar(Math.min(dt, 0.05), s.estado === 'ar' && !MA.on ? s.vy : MA.on ? 0.9 * MA.w * Math.sin(MA.fase * 4 * Math.PI) : 0, dvx * sr + dvz * cr, dvx * cr - dvz * sr); }
+      s.mochila?.atualizar(Math.min(dt, 0.05), s.estado === 'ar' && !MA.on ? s.vy : MA.on ? 0.9 * MA.bal : 0, dvx * sr + dvz * cr, dvx * cr - dvz * sr); }
     if (s.chovendo > 0) s.chovendo -= dt; s.mochila?.molhar(dt, s.nadando || s.chovendo > 0, s.tt); s.mochila?.tranco?.(ORG.dvy ?? 0);
     // boné: fica para trás subindo, levanta caindo, bate no pouso e tomba para fora da curva
     if (dt > 0) { const B = ORG.bone, V = ORG.boneV, ar = s.estado === 'ar' && !s.grudado, D = THREE.MathUtils.clamp(ORG.dvy ?? 0, -6, 10); V[0] -= D * 0.05; V[1] += D * 0.42; const A = [ar ? THREE.MathUtils.clamp(-s.vy * 0.006, -0.01, 0.05) : 0, ar ? THREE.MathUtils.clamp(s.vy * 0.012, -0.14, 0.1) : -cabX * 0.25, THREE.MathUtils.clamp(cabV * 0.05, -0.2, 0.2)]; for (let i = 0; i < 3; i++) { [B[i], V[i]] = molar(B[i], V[i], A[i], i ? 130 : 190, i ? 7.5 : 11, dt); } B[0] = THREE.MathUtils.clamp(B[0], 0, 0.08); B[1] = THREE.MathUtils.clamp(B[1], -0.24, 0.24); B[2] = THREE.MathUtils.clamp(B[2], -0.24, 0.24);
@@ -1363,6 +1369,7 @@ export async function carregarSapo(cena, url, manchas) {
     s.tt += dt;
     // parado: respira (o papo sobe e desce), olha em volta, ajeita as patas, coça a cabeça com a pata
     const parado = s.estado === 'chao' && !MA.on && s.carga === null && !s.nadando && s.pesoPulo < 0.1;
+    AN.idle.timeScale = parado ? 0 : 1;   // parado, o tronco não balança: quem respira é o papo
     if (parado) s.ocio += dt; else { s.ocio = 0; s.olharAlvo = 0; }
     if (parado && s.ocio > s.proxOcio) {
       s.proxOcio = s.ocio + 2.2 + Math.random() * 3.5;
@@ -1377,12 +1384,12 @@ export async function carregarSapo(cena, url, manchas) {
     // papo: respiração + duas infladas no coaxo
     // ("ri-bbit"): cada inflada enche rápido (ease-out) e esvazia acelerando (ease-in). O papo é filho do osso Head e
     // a face de cima é a origem da malha, então ele nunca descola da mandíbula, nem com a cabeça virando ou no pulo.
-    { const tc = s.tt - s.coaxoT; let k = parado || MA.on || s.estado === 'chao' ? 0.45 + 0.12 * Math.sin(s.tt * 3.4) : 0.3;
+    { const tc = s.tt - s.coaxoT; let k = parado || MA.on || s.estado === 'chao' ? 0.5 + 0.17 * Math.sin(s.tt * 3.4) : 0.3;
       const inflada = (t0, dur, amp) => { const u = (tc - t0) / dur; if (u < 0 || u > 1) return 0; const a = 0.3; return amp * (u < a ? easeOut(u / a) : 1 - easeIn((u - a) / (1 - a))); };
       if (tc < 0.5) k = Math.max(k, (s.papoMudo ? 0.75 : 1.25) * Math.max(inflada(0, 0.17, 1), inflada(0.2, 0.27, 1.1))); else s.papoMudo = false;
       if (s.sopro !== null) k = Math.max(k, 0.6 + 1.5 * easeOut(s.sopro) + (s.sopro >= 1 ? 0.08 * Math.sin(s.tt * 40) : 0));   // papo enchendo para o sopro
       const b = s.papoBase; s.papo.scale.set(b.x * 0.11 * k + 1e-4, b.y * 0.085 * k + 1e-4, b.z * 0.1 * k + 1e-4); s.papo.visible = !s.nadando || k > 0.5; }
-    const q = s.sq + MA.amassa + (parado ? 0.011 * Math.sin(s.tt * 2.6) : 0);
+    const q = s.sq + MA.amassa ;
     if (q >= 0) pivo.scale.set(1 + q * 0.45, 1 - q, 1 + q * 0.45); else pivo.scale.set(1 + q * 0.3, 1 + q * 0.3, 1 - q * 0.9);
     pivo.position.y = PIVO * pivo.scale.y;   // amassa em cima dos pés (os pés não saem do chão)
     // cambalhota: o giro segue o arco. u vai de 0 a 1 e chega a 1 um instante antes do chão (o tempo que falta é refeito a cada quadro, então
@@ -1398,10 +1405,10 @@ export async function carregarSapo(cena, url, manchas) {
       if (s.giroResto) { s.giroResto *= Math.exp(-dt * 13); if (Math.abs(s.giroResto) < 0.02) s.giroResto = 0; giro = s.giroResto; }
     }
     if (s.rolando > 0) s.rolando -= dt;
-    pivo.rotation.x = s.incl - s.boca * 0.12 + giro - s.deitado * 2.02 - s.puxa * 0.2; pivo.rotation.z = s.lado + s.balanco + MA.rola; ORG.olha += (s.olhar - ORG.olha) * (1 - Math.exp(-dt * 2.6)); pivo.rotation.y = ORG.olha * 0.34 + MA.ginga; pivo.position.z = ORG.rec; pivo.position.x = MA.lado;   // abrindo a boca, a cabeça sobe um pouquinho
+    pivo.rotation.x = s.incl - s.boca * 0.12 + giro - s.deitado * 2.02 - s.puxa * 0.2; pivo.rotation.z = s.lado + s.balanco + MA.rola; ORG.olha += (s.olhar - ORG.olha) * (1 - Math.exp(-dt * 2.6)); pivo.rotation.y = ORG.olha * 0.34 + MA.ginga; pivo.position.z = ORG.rec + MA.frente; pivo.position.x = MA.lado;   // abrindo a boca, a cabeça sobe um pouquinho
     s.gesto?.(dt, pivo);
     const ronca = s.dorme > 0.5 ? 0.1 + 0.16 * Math.max(0, Math.sin(s.tt * 2.03)) : 0; uniformes.dorme.value = s.dorme > 0.5 ? 1 : 0;
-    s.bocaMalha.scale.y = Math.max(0.0001, s.bocaBase.y * Math.max(s.boca, ronca) * 0.06);
+    s.bocaMalha.scale.y = Math.max(0.0001, s.bocaBase.y * Math.max(s.boca, ronca) * 0.06); s.bocaMalha.visible = Math.max(s.boca, ronca) > 0.01;
     // nadando: só a cabeça (e a bolha da bolsa) fora d'água; o corpo afunda devagar e balança na marola
     s.afunda = (s.afunda ?? 0) + ((s.nadando ? NADO_AFUNDA + 0.01 * Math.sin(s.tt * 2.4) + (s.mergulho ?? 0) : 0) - (s.afunda ?? 0)) * (1 - Math.exp(-dt * 6));
     assentar(dt);
@@ -1416,9 +1423,9 @@ export async function carregarSapo(cena, url, manchas) {
       if (sobe > 0) { corpo.position.y += Math.min(sobe, 0.15); corpo.updateMatrixWorld(true); }
     }
     // dedos: soltos no ar (depois que o pé larga o chão) e na água, apoiados no resto. Só desenho, nenhum osso muda
-    { const solto = s.nadando || (s.estado === 'ar' && !MA.on && (s.soltouPe || !s.lancado)) && !s.grudado ? 1 : 0; s.peLivre = relax.w > 0.05 ? 1 : dt > 0 && s.peLivre != null ? THREE.MathUtils.damp(s.peLivre, solto, 16, dt) : solto; }
+    { const solto = s.nadando || (s.estado === 'ar' && !MA.on && (s.soltouPe || !s.lancado)) && !s.grudado ? 1 : 0; s.peLivre = relax.w > 0.05 ? 1 : dt > 0 && s.peLivre != null ? THREE.MathUtils.damp(s.peLivre, solto, solto ? 16 : 45, dt) : solto; }
     pernas?.segurar(s.plana && pl.w > 0.6 ? _cabo : null); s.plana = null; s.pendura = null;   // vale por um quadro: quem guia (serra-gancho.js) avisa de novo
-    pernas?.atualizar(corpo, s.peLivre, true, mundoAtual?.col?.sobPata && !s.nadando && s.estado !== 'escala' && s.estado !== 'banho' && !s.grudado ? pisoEm : null, MA.on ? MA.solta : null, s.grudado || s.noTronco);
+    pernas?.atualizar(corpo, s.peLivre, true, mundoAtual?.col?.sobPata && !s.nadando && s.estado !== 'escala' && s.estado !== 'banho' && !s.grudado ? pisoEm : null, s.encena?.() ?? (MA.on ? MA.solta : null), s.grudado || s.noTronco);
   }
   /** outro sistema manda no sapo (banho): põe na posição e só anima. chao = altura que a câmera segue */
   s.posar = (dt, x, y, z, estado = 'chao', chao = null) => { autorizarTeleporte(); s.x = x; s.y = s.sy = y; s.z = z; s.chaoY = chao ?? (estado === 'ar' ? s.chaoY : y); s.yTopo = y; s.vx = s.vz = 0; s.estado = estado; s.perigo = false; s.sobre = null; animar(dt); };
@@ -1437,47 +1444,49 @@ export async function carregarSapo(cena, url, manchas) {
 
 // ── mochila de carteiro: caixas fechadas (sem placa fina, nunca fica vazada), maior e por cima das costas,
 // presa ao osso do tronco (acompanha o pulo) e com um balanço de mola próprio ──
-const BOLSA_VELHA = ['Bolsa', 'Tampa', 'Costura', 'Correia', 'Fivela', 'Bolso', 'Argola', 'Carta', 'Lacre', 'Selo'];
 function montarMochila(raiz, corpo, partes) {
-  for (const n of BOLSA_VELHA) for (const m of partes[n] ?? []) m.visible = false;
   const mats = {}, mat = (n) => (mats[n] ??= materialSapo(n));
   const g = new THREE.Group(), mola = new THREE.Group(); g.add(mola);
-  const caixa = (n, w, h, d, x, y, z, rx = 0, rz = 0) => { const m = new THREE.Mesh(h === 0.035 || Math.min(w, h, d) > 0.1 ? alisar(caixaMacia(w, h, d, 0.22)) : new THREE.BoxGeometry(w, h, d), mat(n)); m.position.set(x, y, z); m.rotation.set(rx, 0, rz); m.frustumCulled = false; mola.add(m); return m; };
-  // corpo da bolsa (couro), um pouco mais largo embaixo: duas caixas
-  caixa('Bolsa', 0.31, 0.15, 0.2, 0, 0.075, 0);
-  caixa('Bolsa', 0.33, 0.05, 0.22, 0, 0.02, 0);
-  // costuras claras nas quinas de trás
-  for (const sx of [-1, 1]) caixa('Costura', 0.012, 0.15, 0.012, sx * 0.152, 0.08, 0.1);
-  // tampa por cima, caindo na frente (lado de trás do sapo, que é o que a câmera vê)
-  caixa('Tampa', 0.335, 0.035, 0.23, 0, 0.16, 0.005);
-  caixa('Tampa', 0.335, 0.085, 0.03, 0, 0.12, 0.118);
-  caixa('Costura', 0.3, 0.01, 0.01, 0, 0.082, 0.134);
-  // correia e fivela dourada fechando a tampa
-  caixa('Correia', 0.045, 0.13, 0.012, 0, 0.09, 0.136);
-  caixa('Fivela', 0.07, 0.045, 0.016, 0, 0.065, 0.14);
-  caixa('Correia', 0.03, 0.025, 0.02, 0, 0.065, 0.145);
-  // bolsos dos lados com argola
-  for (const sx of [-1, 1]) { caixa('Bolso', 0.04, 0.09, 0.13, sx * 0.175, 0.06, 0.01); caixa('Argola', 0.012, 0.03, 0.03, sx * 0.198, 0.1, 0.01); }
-  // cartas espiando por baixo da tampa, com lacre vermelho e um selo
-  caixa('Carta', 0.12, 0.08, 0.012, -0.06, 0.205, -0.02, 0, 0.18);
-  caixa('Carta', 0.11, 0.07, 0.012, 0.05, 0.195, -0.05, 0, -0.22);
-  caixa('Lacre', 0.025, 0.025, 0.016, -0.065, 0.2, -0.012, 0, 0.18);
-  caixa('Selo', 0.025, 0.03, 0.014, 0.075, 0.205, -0.042, 0, -0.22);
-  // alça de mão em cima
-  caixa('Correia', 0.12, 0.015, 0.02, 0, 0.19, 0.06); for (const sx of [-1, 1]) caixa('Correia', 0.015, 0.03, 0.02, sx * 0.055, 0.175, 0.06);
+  const poe = (n, geo, x = 0, y = 0, z = 0, rx = 0, rz = 0) => { const m = new THREE.Mesh(geo, mat(n)); m.position.set(x, y, z); m.rotation.set(rx, 0, rz); m.frustumCulled = false; mola.add(m); return m; };
+  const caixa = (n, w, h, d, x, y, z, rx = 0, rz = 0) => poe(n, Math.min(w, h, d) > 0.03 ? alisar(caixaMacia(w, h, d, 0.28)) : new THREE.BoxGeometry(w, h, d), x, y, z, rx, rz);
+  /** couro costurado: o contorno de lado [z, y] puxado pela largura w, com as duas pontas arredondadas */
+  const couro = (n, P, w, b = 0.022) => {
+    const V = [], cz = P.reduce((s, q) => s + q[0], 0) / P.length, cy = P.reduce((s, q) => s + q[1], 0) / P.length, K = P.length, enc = (q, f) => { const l = Math.hypot(q[0] - cz, q[1] - cy) || 1; return [q[0] - (q[0] - cz) / l * f, q[1] - (q[1] - cy) / l * f]; };
+    const A = [[-w / 2, b], [-w / 2 + b * 0.35, b * 0.3], [-w / 2 + b, 0], [w / 2 - b, 0], [w / 2 - b * 0.35, b * 0.3], [w / 2, b]].map(([x, f]) => P.map((q) => { const [z, y] = enc(q, f); return [x, y, z]; }));
+    for (let i = 0; i + 1 < A.length; i++) for (let k = 0; k < K; k++) { const l = (k + 1) % K; V.push(...A[i][k], ...A[i][l], ...A[i + 1][l], ...A[i][k], ...A[i + 1][l], ...A[i + 1][k]); }
+    for (const [a, s] of [[A[0], 1], [A[A.length - 1], 0]]) for (let k = 1; k + 1 < K; k++) V.push(...a[0], ...a[s ? k + 1 : k], ...a[s ? k : k + 1]);
+    return poe(n, alisar(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(V, 3))));
+  };
+  // bojo: fundo que abraça o lombo, barriga cheia atrás e boca mais estreita em cima. z cresce para trás do sapo
+  couro('Bolsa', [[-0.088, 0.02], [-0.05, 0.004], [0.04, 0.004], [0.086, 0.02], [0.104, 0.065], [0.094, 0.125], [0.07, 0.15], [-0.062, 0.15], [-0.088, 0.11]], 0.29);
+  // tampa: uma folha só de couro que nasce na frente, passa por cima e cai atrás, com a ponta arredondada, e o debrum claro na beirada
+  couro('Tampa', [[-0.092, 0.118], [-0.072, 0.157], [-0.02, 0.172], [0.05, 0.17], [0.092, 0.148], [0.113, 0.1], [0.116, 0.07], [0.102, 0.07], [0.098, 0.105], [0.078, 0.138], [-0.06, 0.14]], 0.306, 0.012);
+  couro('Tampa', [[0.1, 0.075], [0.116, 0.075], [0.117, 0.056], [0.112, 0.046], [0.102, 0.046]], 0.24, 0.02);
+  caixa('Costura', 0.226, 0.007, 0.006, 0, 0.054, 0.1165); for (const sx of [-1, 1]) caixa('Costura', 0.007, 0.058, 0.006, sx * 0.14, 0.1, 0.1185, -0.12);
+  // correia, fivela de latão vazada e a ponta da correia passando por ela
+  caixa('Correia', 0.042, 0.085, 0.01, 0, 0.098, 0.1185, -0.12); caixa('Correia', 0.036, 0.04, 0.01, 0, 0.024, 0.108, 0.3);
+  for (const sx of [-1, 1]) caixa('Fivela', 0.011, 0.046, 0.013, sx * 0.027, 0.056, 0.121); for (const sy of [-1, 1]) caixa('Fivela', 0.065, 0.011, 0.013, 0, 0.056 + sy * 0.02, 0.121); caixa('Fivela', 0.01, 0.034, 0.008, 0, 0.056, 0.127);
+  // bolsos dos lados, com aba e botão; no direito, um rolo de mapa amarrado
+  for (const sx of [-1, 1]) { caixa('Bolso', 0.046, 0.085, 0.12, sx * 0.158, 0.052, 0.008); caixa('Tampa', 0.05, 0.03, 0.126, sx * 0.159, 0.087, 0.008); caixa('Argola', 0.01, 0.018, 0.018, sx * 0.187, 0.078, 0.01); }
+  poe('Carta', alisar(new THREE.CylinderGeometry(0.019, 0.019, 0.15, 6)), -0.155, 0.1, 0.0, 0.16, 0.1); poe('Lacre', new THREE.CylinderGeometry(0.021, 0.021, 0.014, 6), -0.152, 0.115, 0.003, 0.16, 0.1);
+  // cartas espiando pela boca da bolsa: envelopes em leque, com a dobra, o lacre e o selo virados para trás
+  const carta = (x, y, z, rx, rz, w, h, selo) => { const e = new THREE.Group(); e.position.set(x, y, z); e.rotation.set(rx, 0, rz); e.updateMatrix(); const q = (n, a, b, c, dx, dy, dz, r = 0) => { const m = caixa(n, a, b, c, dx, dy, dz, 0, r); m.updateMatrix(); m.matrix.premultiply(e.matrix).decompose(m.position, m.quaternion, m.scale); };
+    q('Carta', w, h, 0.01, 0, 0, 0); if (selo) { q('Selo', 0.026, 0.03, 0.005, w * 0.3, h * 0.2, 0.0065); q('Costura', w * 0.4, 0.005, 0.004, -w * 0.14, h * 0.22, 0.006); q('Costura', w * 0.28, 0.005, 0.004, -w * 0.2, h * 0.08, 0.006); }
+    else if (selo === false) { const a = Math.atan2(h * 0.42, w / 2); for (const s of [-1, 1]) q('Costura', Math.hypot(w / 2, h * 0.42), 0.005, 0.004, s * w / 4, h * 0.29, 0.006, s * a); q('Lacre', 0.024, 0.024, 0.008, 0, h * 0.08, 0.0075, 0.785); } };
+  carta(-0.07, 0.162, -0.03, -0.1, 0.2, 0.125, 0.088, false); carta(0.062, 0.165, -0.045, -0.06, -0.17, 0.12, 0.09, true); carta(0, 0.168, -0.066, 0.02, 0.03, 0.13, 0.1);
   // nada disso se mexe em separado: uma malha por cor em vez de uma por pedaço (menos desenhos na placa, a mesma bolsa)
   { const por = new Map(); for (const m of [...mola.children]) (por.get(m.material) ?? por.set(m.material, []).get(m.material)).push(m);
     for (const [material, L] of por) { if (L.length < 2) continue; const V = [], N = [], v = new THREE.Vector3(), n3 = new THREE.Matrix3();
       for (const m of L) { m.updateMatrix(); n3.getNormalMatrix(m.matrix); const g2 = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry, p = g2.attributes.position, q = g2.attributes.normal; for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(m.matrix); V.push(v.x, v.y, v.z); v.fromBufferAttribute(q, i).applyMatrix3(n3).normalize(); N.push(v.x, v.y, v.z); } mola.remove(m); }
       const g2 = new THREE.BufferGeometry(); g2.setAttribute('position', new THREE.Float32BufferAttribute(V, 3)); g2.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); const m = new THREE.Mesh(g2, material); m.frustumCulled = false; mola.add(m); } }
   // põe nas costas (coordenadas do corpo na pose de descanso) e prende ao osso do tronco sem mudar onde está
-  corpo.add(g); g.position.set(0, 0.41, -0.1); g.rotation.set(-0.15, Math.PI, 0, 'YXZ'); g.scale.setScalar(0.9);
+  corpo.add(g); g.position.set(0, 0.274, -0.228); g.rotation.set(-0.52, Math.PI, 0, 'YXZ'); g.scale.setScalar(0.8);
   corpo.updateMatrixWorld(true);
   let torso = null; raiz.traverse((o) => { if (o.isBone && o.name === 'Torso') torso = o; });
   if (torso) torso.attach(g);
   // bolha de sabão em volta da bolsa quando o sapo nada: as cartas dos moradores não molham (desenho em materialBolha)
   const bolha = new THREE.Mesh(new THREE.SphereGeometry(0.215, 18, 12), materialBolha());
-  bolha.renderOrder = 5; bolha.frustumCulled = false; bolha.position.set(0, 0.09, 0.01); bolha.scale.setScalar(0.0001); mola.add(bolha);
+  bolha.renderOrder = 5; bolha.frustumCulled = false; bolha.position.set(0, 0.09, 0.01); bolha.scale.setScalar(0.0001); bolha.visible = false; mola.add(bolha);
   const m = { g, mola, a: 0, v: 0, bolha, b: 0, casa: null };
   /** tira das costas (a bolsa passa a ser da cena, no mesmo lugar) e põe de volta */
   m.tirar = (cena) => { if (m.casa) return; m.casa = { pai: g.parent, p: g.position.clone(), q: g.quaternion.clone(), e: g.scale.clone() }; cena.attach(g); };

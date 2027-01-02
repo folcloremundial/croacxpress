@@ -221,10 +221,10 @@ const FAIXA_MENU = (() => { let i = Math.floor(Math.random() * 4); try { const v
 sapo.colocar(NASCER.x, NASCER.z); sapo.rumo = Math.PI; sapo.rumoAlvo = Math.PI;
 cam.alvo.set(sapo.x, sapo.y + 0.6, sapo.z);
 
-// o Deus Sapo: estátua de pedra (o mesmo sapo, 4 vezes maior, de coroa) no alto das montanhas; quando é convocado,
+// o Deus Sapo: estátua de pedra de coroa no alto das montanhas; quando é convocado,
 // os olhos acendem e ele fala
 const deus = await (async () => {
-  const g = await abrirGlb(new GLTFLoader(), 'assets/sapo-carteiro.glb'), raiz = g.scene, olhos = [];
+  const g = await abrirGlb(new GLTFLoader(), 'assets/deus-sapo.glb'), raiz = g.scene, olhos = [];   // arquivo só dele: mexer no sapo carteiro não mexe na estátua
   raiz.traverse((o) => {
     if (!o.isMesh) return;
     const n = o.material.name, ac = ['Bolsa', 'Tampa', 'Costura', 'Correia', 'Fivela', 'Bolso', 'Argola', 'Carta', 'Lacre', 'Selo', 'Alca', 'Quepe', 'Aba', 'Distintivo', 'Petala', 'Miolo'];

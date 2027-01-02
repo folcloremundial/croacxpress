@@ -28,6 +28,10 @@ Na sessão em nuvem o Playwright e o Chromium já vêm prontos: não instale de 
 
 Cada arquivo explica nas primeiras linhas o que confere e quais partes aceita. `grep -m1 '^//' tools/sapo/testar-*.mjs` lista todos.
 
+- `auditar-pes.mjs` mede só o chão que aparece embaixo do sapo. Use `TIPO=trilha`, `rampa`, `toco`, `pedra` ou `raiz`, dois por vez.
+- `estresse.mjs <mapa> --grafico=0` mede no BÁSICO. Rode sozinho: outro teste ao lado estraga o tempo.
+- `testar-deitado.mjs`: 12 falhas conhecidas no analógico e no pulo de toque em tela de PC (o PC não mostra os botões de toque). Já existiam antes do sapo novo.
+
 ## A bancada
 
 `tools/sapo/bancada.mjs` abre o jogo com relógio e sorteio controlados e deixa `window.__motor`, `__ag` e `__jogo` para o teste mexer. `?debug=1` abre a tela do Passe; use `&passe=0` para não abrir.
