@@ -116,7 +116,9 @@ jobs:
       - name: Revisor de segurança
         id: seguranca
         continue-on-error: true
-        run: node tools/sapo/ci-seguranca.mjs --base=origin/${{ github.base_ref || 'main' }} --relatorio=revisao-seguranca.md
+        run: |
+          node tools/sapo/ci-seguranca.mjs --base=origin/${{ github.base_ref || 'main' }} --relatorio=revisao-seguranca.md
+          node tools/sapo/testar-antitrapaca.mjs   # ninguém honesto marcado, e os três degraus
 
       - name: Montar o relatório da rodada
         if: always()

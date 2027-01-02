@@ -13,7 +13,8 @@ export function riqueza(d) { let n = int(d.moedas) + int(ficha(d.malandro).levou
 // ── moedas do save na nuvem ──
 export const COTA = Object.freeze({
   folga: 5000, minuto: 150,            // continuando o mesmo save: 5000 de uma vez e mais 150 por minuto. Um jogador casual faz ~175 por DIA
-  folga0: 20000, minuto0: 300,         // save que a nuvem ainda não conhecia: contra as horas de jogo que ele mesmo declara
+  folga0: 20000, minuto0: 300,         // outra linha de progresso: contra as horas de jogo que ela declara ou as que a nuvem já conhecia
+  semHistoria: 100000,                 // primeiro save da conta: o relógio dele pode ser o de um amigo novato (co-op) ou nem existir (save antigo)
   peixe: 100, honesto: 10, honestoMax: 500,   // peixe guardado vale até isto na venda; o que fica para a pessoa depois da correção, por minuto
 });
 const comecou = (c) => !!c?.fase && c.fase !== 'convite';
@@ -43,7 +44,10 @@ export function julgarSave({ antes, novo, continua, compradas = 0, todas = compr
     // contador do dia que andou para trás: vale o maior
     if (a.remessas?.dia && a.remessas.dia === d.remessas?.dia) d.remessas = { ...d.remessas, n: Math.max(int(a.remessas.n), int(d.remessas.n)) };
     if (!passe) for (const k of pagos(d)) if (!pagos(a).includes(k) || peso(d[k]) > peso(a[k]) + 400) { if (a[k] === undefined) delete d[k]; else d[k] = structuredClone(a[k]); V.trapaca = { tipo: 'passe', levou: 0, tirar: {} }; }
-  } else { if (!Number.isFinite(d.relogio) || d.relogio < 1) return V; teto = COTA.folga0 + COTA.minuto0 * Math.min(d.relogio / 60, min(NASCEU)) + compradas; base = COTA.honesto * d.relogio / 60 + compradas; }
+  } else {   // o relógio voltou, sumiu ou é de outro aparelho. Pode ser visita a um amigo novato, partida nova ou save antigo: vale sempre o teto MAIS generoso; zerar o relógio não livra da conta
+    const a = antes && !antes.rasgado ? antes : null, h = Math.max(0, Number.isFinite(d.relogio) ? d.relogio : 0, a?.dados.relogio ?? 0) / 60;
+    teto = Math.max(COTA.folga0 + COTA.minuto0 * Math.min(h, min(NASCEU)), a ? riqueza(a.dados) + COTA.folga + COTA.minuto * min(a.updatedAt) : COTA.semHistoria) + compradas; base = Math.max(COTA.honesto * h, COTA.honestoMax, a ? riqueza(a.dados) + COTA.honestoMax : 0) + compradas;
+  }
   if (W <= teto) return V;
   // confisca só o que foi trapaceado: primeiro as moedas; se ainda sobra, o que foi "comprado" com elas desde o último save
   const tirar = {}, a = ficha(A?.dados); let sobra = W - base; const levou = Math.min(int(d.moedas), Math.ceil(sobra)); d.moedas = int(d.moedas) - levou; sobra -= levou;

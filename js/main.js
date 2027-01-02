@@ -10,7 +10,7 @@ import * as THREE from 'three';
 import { vidaDoVale, coracoesDoSalvo } from './salvo.js';
 import { guardar, ler, apagarTudo, conferirSalvo, aoGuardar } from './integridade.js';
 import { RECUSAS, denunciar, saber, semTrapaca, temConta } from '../src/security/trato.js';
-import { ALCANCE_LINGUA, ESCALANDO, LEVADO, NADANDO, PLANANDO, PROVA } from '../src/security/julgamento.js';
+import { ALCANCE_LINGUA, ESCALANDO, LEVADO, NADANDO, PLANANDO, PROVA, confirmar } from '../src/security/julgamento.js';
 import { criarNuvemDoCastigo } from './castigo.js';
 import { espelhar, recuperar } from './espelho.js';
 import { criarGuarda, selarRoupas, saveAntigoSuspeito } from '../src/security/antiCheat.js';
@@ -511,8 +511,8 @@ function reconferir() {
 }
 if (!TESTES) { window.addEventListener('online', reconferir); document.addEventListener('visibilitychange', reconferir); }
 if (comGuarda) guarda = criarGuarda({ est, sapo, conferirSave: conferirSalvo, aoTravar: async (tipo, prova) => { som.pausar(true); window.__carregando?.fim(); if (!visita && await denunciar(tipo, prova)) return location.reload(); import('../src/security/telaTrava.js').then((m) => m.mostrarTrava(tipo, { renderer, tela, manchas })); } });
-let flagrando = false;   // com conta na nuvem, o jogo espera 2,6 s antes de fechar: o servidor só confirma o que continua impossível, e um engasgo isolado nunca vira prova
-const vigia = criarVigia({ sapo, pegar: (tipo, quanto) => { if (guarda) { if (!flagrando && temConta()) { flagrando = true; setTimeout(() => guarda.travar(tipo, { caminho: vigia.caminho() }), 2600); } else if (!flagrando) guarda.travar(tipo); } else if (TESTES) (vigia.casos ??= []).push({ tipo, quanto, zona: est.zona, estado: sapo.estado, de: vigia.de && { ...vigia.de }, x: sapo.x, y: sapo.y, z: sapo.z, vx: sapo.vx, vy: sapo.vy, vz: sapo.vz }); } });   // sem a guarda (bancada) só anota
+let flagrando = false;   // com conta na nuvem, o jogo olha por até 8 s antes de fechar: o servidor só confirma o que continua impossível, e um engasgo isolado nunca vira prova
+const vigia = criarVigia({ sapo, pegar: (tipo, quanto) => { if (guarda) { if (!flagrando && temConta()) { flagrando = true; const t0 = Date.now(), olha = setInterval(() => { const prova = { caminho: vigia.caminho() }; if (!confirmar(tipo, prova) && Date.now() - t0 < 8000) return; clearInterval(olha); guarda.travar(tipo, prova); }, 400); } else if (!flagrando) guarda.travar(tipo); } else if (TESTES) (vigia.casos ??= []).push({ tipo, quanto, zona: est.zona, estado: sapo.estado, de: vigia.de && { ...vigia.de }, x: sapo.x, y: sapo.y, z: sapo.z, vx: sapo.vx, vy: sapo.vy, vz: sapo.vz }); } });   // sem a guarda (bancada) só anota
 if (depurar) window.__vigia = vigia;
 // para testar o céu: ?clima=neblina prende o tempo, ?hora=18 começa nessa hora, ?ritmo=20 acelera o dia
 if (TESTES) { const q = new URLSearchParams(location.search), h = parseFloat(q.get('hora')), k = parseFloat(q.get('ritmo'));

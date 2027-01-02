@@ -2,9 +2,19 @@
 // escurece em dois segundos e o trovão cresce devagar (som.trovaoLonge). O que foi trapaceado vai embora pulando, como sapinhos. 1ª e 2ª vez: aviso. 3ª: o castigo.
 import * as THREE from 'three';
 import { criarSapoMenu } from '../../js/menu-sapo.js';
-import { materialSapo, uniformes } from '../../js/material.js';
+import { uniformes } from '../../js/material.js';
+import { criarNuvemDoCastigo } from '../../js/castigo.js';
+import { quepeTorto } from '../../js/chapeus.js';
+import { criarDeusSapo } from './deusSapo.js';
 
 const lin = (h) => new THREE.Color().setHex(h, THREE.LinearSRGBColorSpace), cor = (h) => new THREE.MeshBasicMaterial({ color: lin(h) }), liso = (a, b, x) => { const u = Math.max(0, Math.min(1, (x - a) / (b - a))); return u * u * (3 - 2 * u); };
+/** onde fica o carteirinho: ao pé do trono, do lado de fora do cartão */
+const CARTEIRO = [-0.74, 3.0];
+/** o quepe torto do castigo na cabeça do boneco do menu, que não é o sapo do jogo */
+function quepeDoCastigo(c) {
+  const casas = {}, f = { chapeu: '', rumo: 0, chapeusFeitos: casas, naCabeca(o, x = 0, y = 0, z = 0) { c.corpo.updateMatrixWorld(true); c.corpo.add(o); o.position.set(x, 0.43 + y, 0.2 + z); c.corpo.updateMatrixWorld(true); c.cabeca.attach(o); } }; quepeTorto(f); casas.torto.scale.multiplyScalar(0.74);
+  const retos = []; c.corpo.traverse((o) => ['Quepe', 'Aba', 'Distintivo'].includes(o.userData.nomeM) && retos.push(o)); return { visivel(v) { casas.torto.visible = v; for (const o of retos) o.visible = !v; } };
+}
 const REVISAO = 'reclamacoes.html#revisao';
 const O_QUE = { moedas: ['AS MOEDAS FALSAS CRIARAM PERNA E FORAM EMBORA.', 'moeda'], velocidade: ['AS MOLAS ESCONDIDAS NO SEU PÉ FORAM EMBORA PULANDO.', 'mola'], voo: ['AS MOLAS ESCONDIDAS NO SEU PÉ FORAM EMBORA PULANDO.', 'mola'], hitbox: ['A LÍNGUA DE ELÁSTICO VOLTOU PARA A GAVETA.', 'mola'], passe: ['O CARIMBO PINTADO À MÃO VOLTOU PARA O BALCÃO.', 'bilhete'] };
 export function textos({ n, tipo }) {
@@ -37,25 +47,12 @@ function fujao(tipo) {
 }
 let palco = null;
 async function montar(manchas) {
-  if (palco) return palco; const cena = new THREE.Scene(), g = new THREE.Group(), camera = new THREE.PerspectiveCamera(34, 1, 0.1, 40), C = ceu(); cena.add(C.m, g);
-  const s = await criarSapoMenu(cena, g, manchas), FORA = new Set(['Bolsa', 'Tampa', 'Costura', 'Correia', 'Fivela', 'Bolso', 'Argola', 'Carta', 'Lacre', 'Selo', 'Alca', 'Quepe', 'Aba', 'Distintivo', 'Petala', 'Miolo']), olhos = [];
-  const pedra = (o) => { if (!o.isMesh || !o.material?.uniforms) return; const n = o.userData.nomeM; if (FORA.has(n)) { o.visible = false; return; } if (['Coroa', 'Gema', 'GemaAzul'].includes(n)) return; o.material = materialSapo(n === 'Black' ? 'OlhoPedra' : 'Pedra'); if (n === 'Black') olhos.push(o); }; s.corpo.traverse(pedra);
-  // sobrancelhas de pedra, caídas para o meio: é isto que o deixa bravo
-  s.por(0, 0.34, 0, 0); s.apontar(); s.atualizar(0); cena.traverse((o) => { if (o.userData.pernaSapo) o.material = materialSapo('Pedra'); }); cena.updateMatrixWorld(true); const caixa = new THREE.Box3(), sobr = [];
-  // o rosto é esculpido na frente: no modelo os olhos ficam dos lados, e de frente ele não encarava ninguém
-  for (const o of olhos) caixa.expandByObject(o); const meio = caixa.getCenter(new THREE.Vector3()), larg = caixa.getSize(new THREE.Vector3()).x, raioX = new THREE.Raycaster(), malhas = []; s.corpo.traverse((o) => o.isMesh && o.visible && o.userData.nomeM && !['Coroa', 'Gema', 'GemaAzul'].includes(o.userData.nomeM) && malhas.push(o));
-  const frente = (x, y) => { raioX.set(new THREE.Vector3(x, y, 4), new THREE.Vector3(0, 0, -1)); return raioX.intersectObjects(malhas, false)[0]?.point.z ?? meio.z; }, rosto = new THREE.Group(), R0 = larg * 0.2, brilhos = []; cena.add(rosto);
-  for (const l of [-1, 1]) { const x = meio.x + l * larg * 0.27, y = meio.y + R0 * 0.1, z = frente(x, y - R0 * 0.5) - R0 * 0.35, e = (geo, c, a, b, d, sx = 1, sy = 1, sz = 1, rz = 0) => { const m = new THREE.Mesh(geo, c); m.position.set(x + a, y + b, z + d); m.scale.set(sx, sy, sz); m.rotation.z = rz; rosto.add(m); return m; };
-    e(new THREE.IcosahedronGeometry(R0, 2), materialSapo('Pedra'), 0, 0, 0); e(new THREE.IcosahedronGeometry(R0 * 0.82, 2), cor(0x1d2b53), 0, -R0 * 0.02, R0 * 0.24); const br = [e(new THREE.IcosahedronGeometry(R0 * 0.62, 2), cor(0xffa300), -l * R0 * 0.08, -R0 * 0.08, R0 * 0.52), e(new THREE.IcosahedronGeometry(R0 * 0.44, 2), cor(0xffec27), -l * R0 * 0.1, -R0 * 0.1, R0 * 0.76), e(new THREE.BoxGeometry(R0 * 0.5, R0 * 0.16, 0.02), cor(0x000000), -l * R0 * 0.12, -R0 * 0.14, R0 * 1.2)]; brilhos.push(...br);
-    const q = new THREE.Group(), tras = new THREE.Mesh(new THREE.BoxGeometry(R0 * 2.1, R0 * 0.62, R0 * 1.2), cor(0x5f574f)), luz = new THREE.Mesh(new THREE.BoxGeometry(R0 * 2.1, R0 * 0.2, R0 * 1.22), cor(0xc2c3c7)); luz.position.y = R0 * 0.24; q.add(tras, luz); q.position.set(x, y + R0 * 0.72, z + R0 * 0.62); rosto.add(q); sobr.push(q); }
-  { const y = meio.y - R0 * 1.75; for (let k = -3; k <= 3; k++) { const x = meio.x + k * larg * 0.085, m = new THREE.Mesh(new THREE.BoxGeometry(larg * 0.1, R0 * 0.2, 0.05), cor(0x000000)); m.position.set(x, y - R0 * 0.06 * k * k, frente(x, y - R0 * 0.06 * k * k) + 0.012); m.rotation.z = -k * 0.14; rosto.add(m); } }   // a boca, virada para baixo
-  { const c = new THREE.Group(), n = 7, r = larg * 0.3; for (let k = 0; k < n; k++) { const a = k / n * 6.283 + 0.0, p = new THREE.Mesh(new THREE.ConeGeometry(r * 0.3, r * 0.85, 4), cor(0xffec27)), j = new THREE.Mesh(new THREE.IcosahedronGeometry(r * 0.13, 1), cor([0xff004d, 0x29adff, 0x00e436][k % 3])); p.position.set(Math.sin(a) * r * 0.86, r * 0.62, Math.cos(a) * r * 0.86); j.position.set(Math.sin(a) * r * 1.02, r * 0.2, Math.cos(a) * r * 1.02); c.add(p, j); }
-    const aro = new THREE.Mesh(new THREE.CylinderGeometry(r, r * 0.94, r * 0.44, 10), cor(0xffec27)), base = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.03, r * 1.0, r * 0.14, 10), cor(0xffa300)); aro.position.y = r * 0.2; c.add(aro, base); c.position.set(meio.x, caixa.max.y + R0 * 0.75, meio.z + R0 * 0.2); c.rotation.x = 0.1; rosto.add(c); }
-  s.cabeca.attach(rosto); s.cabeca.traverse((o) => { if (o.isMesh && o.material.isMeshBasicMaterial && !rosto.getObjectById(o.id)) o.visible = false; });   // o papo cor de pele e a boca do sapo carteiro
-  const base = new THREE.Group(); for (const [r, h, y, c] of [[0.62, 0.16, 0.26, 0xc2c3c7], [0.7, 0.14, 0.12, 0x83769c], [0.82, 0.14, -0.02, 0x5f574f]]) { const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r * 1.05, h, 8), cor(c)); m.position.y = y; m.rotation.y = 0.39; base.add(m); } g.add(base);
-  for (const [x, z, r, h, c] of [[-3.4, -5, 2.1, 2.2, 0x1d2b53], [-1.2, -5.6, 2.3, 1.5, 0x1d2b53], [1.9, -5.3, 2.4, 2.0, 0x1d2b53], [4.3, -5.8, 2.2, 1.6, 0x1d2b53]]) { const m = new THREE.Mesh(new THREE.ConeGeometry(r, h, 5), cor(c)), n = new THREE.Mesh(new THREE.ConeGeometry(r * 0.28, h * 0.28, 5), cor(0x83769c)); m.position.set(x, h / 2 - 0.9, z); n.position.set(x, h * 0.87 - 0.9, z + 0.02); m.rotation.y = n.rotation.y = x; g.add(m, n); }
-  const nuvens = [[-1.5, 1.95, -1.6, 1], [1.45, 2.1, -1.9, -1], [-0.1, 2.35, -2.3, 1], [2.7, 1.75, -2.6, -1], [-2.8, 1.7, -2.7, 1]].map(([x, y, z, l], k) => { const n = nuvem(k + 1); g.add(n); return { n, x, y, z, l }; }), R = raio(); R.visible = false; g.add(R);
-  return (palco = { cena, brilhos, camera, C, s, olhos, sobr, nuvens, R, g, fujoes: [] });
+  if (palco) return palco; const cena = new THREE.Scene(), g = new THREE.Group(), camera = new THREE.PerspectiveCamera(40, 1, 0.1, 60), C = ceu(); cena.add(C.m, g);
+  const rei = await criarDeusSapo(cena, manchas), [CX, CZ] = CARTEIRO, c = await criarSapoMenu(cena, g, manchas); c.por(CX, 0, CZ, 2.75); c.atualizar(0); const torto = quepeDoCastigo(c);
+  for (const [x, z, r, h] of [[-9, -14, 5, 3.2], [-3, -16, 6, 2.2], [5, -15, 6, 3.0], [12, -16, 6, 2.4]]) { const m = new THREE.Mesh(new THREE.ConeGeometry(r, h, 5), cor(0x1d2b53)), n = new THREE.Mesh(new THREE.ConeGeometry(r * 0.28, h * 0.28, 5), cor(0x83769c)); m.position.set(x, h / 2, z); n.position.set(x, h * 0.87, z + 0.02); m.rotation.y = n.rotation.y = x; g.add(m, n); }
+  const nuvens = [[-4.6, 5.3, -5, 1], [3.4, 5.5, -5.4, -1], [-0.6, 6.2, -6, 1], [7.4, 4.9, -6.4, -1], [-8.2, 4.7, -6.4, 1]].map(([x, y, z, l], k) => { const n = nuvem(k + 1); n.scale.setScalar(2.1); g.add(n); return { n, x, y, z, l }; }), R = raio(); R.visible = false; g.add(R);
+  const chuva = criarNuvemDoCastigo(() => {});
+  return (palco = { cena, camera, C, rei, c, torto, chuva, nuvens, R, g, fujoes: [] });
 }
 
 /** K: { pend: { n, tipo, levou }, codigo, renderer, tela, manchas, som, vibrar, aoFechar() } */
@@ -70,27 +67,31 @@ export function abrirCroac(K) {
   const tecla = (e) => e.stopPropagation(); window.addEventListener('keydown', tecla, true); X.fechar = () => { if (!X.aberta || t < 2) return; X.aberta = false; window.removeEventListener('keydown', tecla, true); som.toque(); host.remove(); K.aoFechar(); }; sim.addEventListener('click', X.fechar);
   const lugar = (e, x, y, w, h) => por(e, `position:absolute;display:block;margin:0;padding:0;border:0;background:transparent;opacity:0;cursor:pointer;left:${x / W * 100}%;top:${y / H * 100}%;width:${w / W * 100}%;height:${h / H * 100}%`), mira = new THREE.Vector3();
   function tresD(dt, emPe) {
-    const { s, camera, C, cena } = B, l = renderer.domElement.width, a = renderer.domElement.height, u = uniformes, ant = [u.fantasia.value, u.dorme.value, u.corteAgua.value], fecha = liso(0.3, 2.4, t); C.U.fecha.value = fecha; C.U.px.value = Math.max(2, Math.round(l / 200));
-    for (const q of B.nuvens) { const e = 1 - liso(0.2, 2.6, t); q.n.position.set(q.x - q.l * e * 4.5 + Math.sin(t * 0.5 + q.x) * 0.07, q.y + Math.sin(t * 0.8 + q.z) * 0.03, q.z); }
-    const abre = liso(0.9, 1.5, t); for (const o of B.brilhos) { o.visible = abre > 0; o.scale.y = Math.max(0.01, abre); }   // os olhos acendem abrindo devagar
-    for (const [i, q] of B.sobr.entries()) q.rotation.z = (i ? 1 : -1) * (0.1 + 0.36 * liso(1.1, 1.8, t) + 0.05 * Math.sin(t * 3));
+    const { rei, c, camera, C, cena } = B, l = renderer.domElement.width, a = renderer.domElement.height, u = uniformes, ant = [u.fantasia.value, u.dorme.value, u.corteAgua.value], fecha = liso(0.3, 2.4, t); C.U.fecha.value = fecha; C.U.px.value = Math.max(2, Math.round(l / 200));
+    for (const q of B.nuvens) { const e = 1 - liso(0.2, 2.6, t); q.n.position.set(q.x - q.l * e * 11 + Math.sin(t * 0.5 + q.x) * 0.16, q.y + Math.sin(t * 0.8 + q.z) * 0.07, q.z); }
     const ciclo = (t - 1.6) % 6, tem = !calmo && t > 1.6 && ciclo < 0.32; if (t > 1.6 && Math.floor((t - 1.6) / 6) + 1 > trovejou && trovejou < 2) { trovejou++; som.trovaoLonge?.(); }   // o raio cai longe, pequeno e sem clarear a tela
-    B.R.visible = tem; B.R.position.set(trovejou % 2 ? 1.55 : -1.6, 1.85, -2.4); B.R.scale.set(1, Math.min(1, ciclo * 9), 1);
-    const fala = t > 1.5 && t % 4 < 2.6, bal = Math.sin(t * 6.4); s.aceno += ((t > 1.5 ? 1 : 0) - s.aceno) * Math.min(1, dt * 4); if (s.dedo) s.dedo.giro += (-bal * (fala ? 0.5 : 0) - s.dedo.giro) * Math.min(1, dt * 14); mira.set(bal * (fala ? 1.1 : 0), 0.9, 2.4); s.alvo = mira; s.atualizar(dt);
-    passoFujoes(dt); const sol = u.luz.value.clone(); u.luz.value.set(-0.45, 0.62, 0.64).normalize(); u.fantasia.value = 0; u.dorme.value = 0; u.corteAgua.value = -999; u.tempo.value = t; camera.aspect = l / a; camera.updateProjectionMatrix(); const d = emPe ? Math.max(3.3, 1.05 / (Math.tan(17 * Math.PI / 180) * camera.aspect)) : 2.75; camera.position.set(0, 0.6 + 0.03 * d, d); camera.lookAt(0, 0.74, 0); camera.setViewOffset(l, a, emPe ? 0 : l * 0.27, emPe ? a * 0.22 : 0, l, a);
+    B.R.visible = tem; B.R.position.set(trovejou % 2 ? 3.1 : -3.4, 4.9, -5.6); B.R.scale.set(1.9, 1.9 * Math.min(1, ciclo * 9), 1.9);
+    const sol = u.luz.value.clone(); u.luz.value.set(-0.42, 0.5, 0.76).normalize(); u.fantasia.value = 0; u.dorme.value = 0; u.corteAgua.value = -999; u.tempo.value = t;
+    rei.passo(dt, t, pend.n); const [CX, CZ] = CARTEIRO;
+    // o carteirinho olha para cima, engole em seco e se encolhe quando o rei se inclina; na 3ª vez a nuvem dele chega
+    c.alvo = mira.set(0, 2.9, 0.4); c.pitch.d += -rei.juiz * dt * 0.8; if (t > 2.3 && !B.engoliu) { B.engoliu = true; c.coaxar(); } c.sopro = 0; c.por(CX + (rei.juiz > 0.5 ? Math.sin(t * 34) * 0.006 : 0), 0, CZ, 2.75); c.atualizar(dt);
+    const chove = pend.n >= 3 && t > 3; B.torto.visivel(chove); if (chove) { const q = { x: CX - 0.06, y: -0.82, z: CZ, chaoY: 0, topo: (v) => v.set(CX, 0.8, CZ) }; B.chuva.passo(dt, q, cena, false); B.chuva.objetos()[0].scale.multiplyScalar(0.62); } else B.chuva.some();
+    passoFujoes(dt); camera.aspect = l / a; camera.updateProjectionMatrix();
+    // câmera baixa, quase no chão, olhando para cima: é ele que enche a tela. Chega um palmo mais perto enquanto ele julga
+    const d = (emPe ? Math.max(6.9, 2.5 / (Math.tan(20 * Math.PI / 180) * camera.aspect)) : 6.9) - 0.45 * liso(0, 5, t); camera.position.set(0.25, 0.95, d); camera.lookAt(0, 1.95, 0); camera.setViewOffset(l, a, emPe ? 0 : l * 0.27, emPe ? a * 0.2 : 0, l, a);
     renderer.setRenderTarget(null); renderer.setScissorTest(false); renderer.setViewport(0, 0, l, a); renderer.clear(); renderer.render(cena, camera); [u.fantasia.value, u.dorme.value, u.corteAgua.value] = ant; u.luz.value.copy(sol); g.drawImage(renderer.domElement, 0, 0, W, H);
   }
   // cada um salta do pé do Croac e vai embora em pulinhos, um atrás do outro
   function passoFujoes(dt) {
     if (pend.n >= 3 && tipo !== 'moeda') return; if (!B.fujoes.length) for (let k = 0; k < 9; k++) { const f = fujao(tipo); B.g.add(f.g); B.fujoes.push(f); }
-    B.fujoes.forEach((f, k) => { const q = t - 2.4 - k * 0.28, lado = k % 3 === 2 ? -1 : 1, PULO = 0.46; if (q < 0) { f.g.visible = false; return; } const i = Math.floor(q / PULO), v = q / PULO - i, no = liso(0.12, 0.92, v), x = (i + no) * 0.34, arco = v > 0.12 && v < 0.92 ? Math.sin((v - 0.12) / 0.8 * Math.PI) : 0, amassa = v < 0.12 ? 1 - v / 0.12 : v > 0.92 ? (v - 0.92) / 0.08 : 0; f.g.visible = x < 4.5; f.g.position.set(lado * (0.25 + x), -0.02 + arco * 0.3 + (i === 0 ? 0.3 * (1 - no) : 0), 0.95 + (k % 3) * 0.16); f.g.rotation.y = lado * 0.5; f.g.scale.setScalar(0.72); f.corpo.scale.set(1.2 + amassa * 0.22, 1 - amassa * 0.3 + arco * 0.1, 1 + amassa * 0.22); f.corpo.rotation.x = 0.25 * Math.cos(v * Math.PI) * arco; for (const p of f.pernas) { p.rotation.x = arco * 1.5; p.scale.y = 1 - amassa * 0.5 + arco * 0.35; } });
+    B.fujoes.forEach((f, k) => { const q = t - 2.4 - k * 0.28, lado = k % 3 === 2 ? -1 : 1, PULO = 0.46; if (q < 0) { f.g.visible = false; return; } const i = Math.floor(q / PULO), v = q / PULO - i, no = liso(0.12, 0.92, v), x = (i + no) * 0.5, arco = v > 0.12 && v < 0.92 ? Math.sin((v - 0.12) / 0.8 * Math.PI) : 0, amassa = v < 0.12 ? 1 - v / 0.12 : v > 0.92 ? (v - 0.92) / 0.08 : 0; f.g.visible = x < 7; f.g.position.set(CARTEIRO[0] + lado * (0.25 + x), arco * 0.5, CARTEIRO[1] + 0.1 + (k % 3) * 0.22); f.g.rotation.y = lado * 0.5; f.g.scale.setScalar(1.25); f.corpo.scale.set(1.2 + amassa * 0.22, 1 - amassa * 0.3 + arco * 0.1, 1 + amassa * 0.22); f.corpo.rotation.x = 0.25 * Math.cos(v * Math.PI) * arco; for (const p of f.pernas) { p.rotation.x = arco * 1.5; p.scale.y = 1 - amassa * 0.5 + arco * 0.35; } });
   }
   (function laco(agora = performance.now()) {
     if (!X.aberta) return; requestAnimationFrame(laco); const dt = Math.min(0.05, Math.max(0, agora - antes) / 1000); antes = agora; if (B) t += dt; if (W !== tela.larg || H !== tela.alt) { W = cv.width = tela.larg; H = cv.height = tela.alt; g.imageSmoothingEnabled = false; }
-    const M = tela.margem ?? { e: 0, d: 0, b: 0 }, emPe = H > W; P.ret(g, 0, 0, W, H, 1); if (B?.s) try { tresD(dt, emPe); } catch { B = { }; }
+    const M = tela.margem ?? { e: 0, d: 0, b: 0 }, emPe = H > W; P.ret(g, 0, 0, W, H, 1); if (B?.rei) try { tresD(dt, emPe); } catch { B = { }; }
     const x = emPe ? M.e + 8 : Math.round(W * 0.43), w = W - x - M.d - 8, L = linhas.map((l) => P.quebrar(l, w - 20)), R = partir(rodape, w - 20), h = 20 + L.reduce((s, l) => s + l.length * 8 + 4, 0) + R.length * 8 + 6 + 22, y0 = emPe ? H - (M.b ?? 0) - h - 10 : Math.max(8, Math.round((H - h) / 2)), y = y0 + Math.round((1 - liso(0.9, 1.5, t)) * (H - y0 + 20));   // o cartão sobe de baixo, em passos de pixel
     P.cartao(g, x, y, w, h, titulo); let ly = y + 20; for (const l of L) { for (const s of l) { P.texto(g, s, x + 10, ly, 7); ly += 8; } ly += 4; } for (const s of R) { P.texto(g, s, x + 10, ly, 10); ly += 8; } ly += 4;
     const a = Math.floor((w - 24) / 2), pode = t >= 2; P.bloco(g, x + 10, ly, a, 17, 6); P.centro(g, 'PEDIR REVISÃO', x + 10 + a / 2, ly + 5, 1); P.bloco(g, x + 14 + a, ly, a, 17, pode ? 11 : 13); P.centro(g, 'ENTENDI', x + 14 + a + a / 2, ly + 5, 1); const q = `${x},${ly},${a},${W},${H}`; if (X.q !== q) { X.q = q; lugar(rev, x + 10, ly, a, 17); lugar(sim, x + 14 + a, ly, a, 17); }
   })();
-  montar(K.manchas).then((b) => { b.fujoes.forEach((f) => b.g.remove(f.g)); b.fujoes.length = 0; B = b; }, () => { B = {}; }); setTimeout(() => { if (!B) B = {}; }, 6000); sim.focus({ preventScroll: true }); return X;
+  montar(K.manchas).then((b) => { b.fujoes.forEach((f) => b.g.remove(f.g)); b.fujoes.length = 0; b.engoliu = false; b.rei.zerar(); B = b; }, () => { B = {}; }); setTimeout(() => { if (!B) B = {}; }, 6000); sim.focus({ preventScroll: true }); return X;
 }

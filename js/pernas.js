@@ -132,7 +132,7 @@ export function montarPernas(cena, raiz, ossoPorNome) {
     if (fica.length !== idx.length) g.setIndex(fica);
   });
 
-  const mats = {}, mat = (n) => (mats[n] ??= materialSapo(n));
+  let tam = 1; const mats = {}, mat = (n) => (mats[n] ??= materialSapo(n));
   const pecas = [], juntas = [];
   // as peças ficam num grupo que segue o corpo de cena em cena (pátio, bosque, casa, vale): o jogo leva só o corpo
   // com trocarCena/sala.add, e peças presas à cena do vale sumiam nas outras. A matriz do grupo anula a do pai, então
@@ -209,6 +209,8 @@ export function montarPernas(cena, raiz, ossoPorNome) {
       for (const p of pecas) if (p.frente && !p.dedo) { if (!p.pega) { const g = modelarPega(p.lado); p.solta = p.malhas; p.pega = [peca(g.dedos, 'Dedos'), peca(g.discos, 'Barra'), peca(g.teia, 'Teia')]; } if (o) p.solta = p.malhas; for (const m of p.malhas) m.visible = false; p.malhas = o ? p.pega : p.solta; }
     },
     /** livre: 0 = pé apoiado (deitado no chão), 1 = solto no ar ou na água (os dedos seguem a direção da perna) */
+    /** grossura das pernas de um sapo que não é do tamanho do carteiro (o Deus Sapo) */
+    tamanho(v) { tam = v; },
     atualizar(corpo, livreTodos = 0, visivel = true, piso = null, soltas = null, parede = null) {
       const pai = corpo.parent;
       if (pai && grupo.parent !== pai) pai.add(grupo);
@@ -226,7 +228,7 @@ export function montarPernas(cena, raiz, ossoPorNome) {
           // a coxa sabe qual é a face de dentro: x vira para o corpo, e a dobra com a canela fica sempre do mesmo lado
           if (p.coxa) { lugar(p.C, _v).sub(_b).normalize(); (mats.Perna?.uniforms.abre.value ?? _v).setComponent(p.coxa > 0 ? 0 : 1, THREE.MathUtils.smoothstep(_v.dot(_d), -0.55, 0.25)); }   // joelho fechado = 0, abrindo = 1: o azul sai da dobra junto com a perna
           if (p.coxa) { _x.crossVectors(cimaCorpo, frenteCorpo).multiplyScalar(-p.coxa); _x.addScaledVector(_d, -_x.dot(_d)); if (_x.lengthSq() > 1e-4) { _x.normalize(); _m.makeBasis(_x, _d, _z.crossVectors(_x, _d)); _q.setFromRotationMatrix(_m); } }
-          p.m.matrix.compose(_a, _q, _s.set(1, L, 1)); p.m.visible = visivel;
+          p.m.matrix.compose(_a, _q, _s.set(tam, L, tam)); p.m.visible = visivel;
           continue;
         }
         // pé apoiado: deitado, para onde a perna aponta (pé de trás) ou para a frente aberto para fora (mão);
@@ -250,13 +252,13 @@ export function montarPernas(cena, raiz, ossoPorNome) {
         _m.makeBasis(_x, _y.crossVectors(_z, _x), _z); _q.setFromRotationMatrix(_m);
         if (p.dedo) { _z.copy(_cima).applyAxisAngle(frenteCorpo, p.dedo.giro); _x.crossVectors(frenteCorpo, _z); _m.makeBasis(_x, frenteCorpo, _z); _q.setFromRotationMatrix(_m); }   // em pé, com a palma para quem olha
         if (cabo && p.malhas === p.pega) { const alvo = p.lado > 0 ? cabo.L : cabo.R, f = 1 + 0.07 * (1 - cabo.aperto[p.lado > 0 ? 0 : 1]); _y.copy(cabo.cima); _z.subVectors(alvo, _a); _z.addScaledVector(_y, -_z.dot(_y)).normalize(); _x.crossVectors(_y, _z); _m.makeBasis(_x, _y, _z); _q.setFromRotationMatrix(_m); _a.copy(alvo).addScaledVector(_z, -CABO * f); for (const m of p.malhas) { m.matrix.compose(_a, _q, _s.set(f, f, f)); m.visible = visivel; } continue; }
-        _a.addScaledVector(cima, 0.011 * (1 - livre));   // a sola encosta no chão, não o meio do pé
-        for (const m of p.malhas) { m.matrix.compose(_a, _q, _s.set(1, 1, 1)); m.visible = visivel; }
+        _a.addScaledVector(cima, 0.011 * tam * (1 - livre));   // a sola encosta no chão, não o meio do pé
+        for (const m of p.malhas) { m.matrix.compose(_a, _q, _s.set(tam, tam, tam)); m.visible = visivel; }
       }
       for (const j of juntas) {
         lugar(j.O, _a);
         _q.identity(); if (j.P) { lugar(j.P, _b); _d.subVectors(_b, _a); if (_d.lengthSq() > 1e-10) _q.setFromUnitVectors(_y.set(0, 1, 0), _d.normalize()); }
-        j.m.matrix.compose(_a, _q, _s.set(1, 1, 1)); j.m.visible = visivel;
+        j.m.matrix.compose(_a, _q, _s.set(tam, tam, tam)); j.m.visible = visivel;
       }
       levar(); grupo.updateMatrixWorld(true);
     },
