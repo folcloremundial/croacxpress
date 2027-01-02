@@ -78,7 +78,7 @@ export function abrirCroac(K) {
     const chove = pend.n >= 3 && t > 3; B.torto.visivel(chove); if (chove) { const q = { x: CX - 0.06, y: -0.82, z: CZ, chaoY: 0, topo: (v) => v.set(CX, 0.8, CZ) }; B.chuva.passo(dt, q, cena, false); B.chuva.objetos()[0].scale.multiplyScalar(0.62); } else B.chuva.some();
     passoFujoes(dt); camera.aspect = l / a; camera.updateProjectionMatrix();
     // câmera baixa, quase no chão, olhando para cima: é ele que enche a tela. Chega um palmo mais perto enquanto ele julga
-    const d = (emPe ? Math.max(6.9, 2.5 / (Math.tan(20 * Math.PI / 180) * camera.aspect)) : 6.9) - 0.45 * liso(0, 5, t); camera.position.set(0.25, 0.95, d); camera.lookAt(0, 1.95, 0); camera.setViewOffset(l, a, emPe ? 0 : l * 0.27, emPe ? a * 0.2 : 0, l, a);
+    const d = (emPe ? Math.max(6.9, 2.5 / (Math.tan(20 * Math.PI / 180) * camera.aspect)) : 6.9) - 0.45 * liso(0, 5, t); camera.position.set(0.25, 0.95, d); camera.lookAt(0, 2.08, 0); camera.setViewOffset(l, a, emPe ? 0 : l * 0.27, emPe ? a * 0.2 : 0, l, a);
     renderer.setRenderTarget(null); renderer.setScissorTest(false); renderer.setViewport(0, 0, l, a); renderer.clear(); renderer.render(cena, camera); [u.fantasia.value, u.dorme.value, u.corteAgua.value] = ant; u.luz.value.copy(sol); g.drawImage(renderer.domElement, 0, 0, W, H);
   }
   // cada um salta do pé do Croac e vai embora em pulinhos, um atrás do outro

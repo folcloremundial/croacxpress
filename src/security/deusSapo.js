@@ -25,7 +25,8 @@ export async function criarDeusSapo(cena, manchas) {
   const pedra = materialSapo('Pedra'), ouro = materialSapo('Coroa');
   for (const l of [-1, 1]) {
     const x = M.x + l * L * 0.28, y = M.y + R0 * 0.15, z = frente(x, y - R0 * 0.5) - R0 * 0.3, I = (r) => new THREE.IcosahedronGeometry(r, 2);
-    por(rosto, I(R0 * 1.06), pedra, x, y, z); por(rosto, I(R0 * 0.86), cor(0x000000), x, y - R0 * 0.02, z + R0 * 0.26);
+    por(rosto, I(R0 * 1.06), pedra, x, y, z); acesos.push(por(rosto, I(R0 * 0.86), cor(0x000000), x, y - R0 * 0.02, z + R0 * 0.26));   // fechado, o olho é só pedra: buraco preto assusta
+   
     acesos.push(por(rosto, I(R0 * 0.68), cor(0xffa300), x - l * R0 * 0.06, y - R0 * 0.1, z + R0 * 0.5), por(rosto, I(R0 * 0.52), cor(0xffec27), x - l * R0 * 0.08, y - R0 * 0.12, z + R0 * 0.74), por(rosto, new THREE.BoxGeometry(R0 * 0.6, R0 * 0.17, 0.04), cor(0x000000), x - l * R0 * 0.1, y - R0 * 0.16, z + R0 * 1.28), por(rosto, new THREE.BoxGeometry(R0 * 0.16, R0 * 0.16, 0.04), cor(0xfff1e8), x - R0 * 0.3, y + R0 * 0.12, z + R0 * 1.24));
     const h = halo(R0 * 2.1, 0xffec27, 0xffa300); h.position.set(x, y, z + R0 * 0.2); rosto.add(h); halos.push(h);
     const q = new THREE.Group(); por(q, new THREE.BoxGeometry(R0 * 2.2, R0 * 0.6, R0 * 1.3), cor(0x5f574f), 0, 0, 0); por(q, new THREE.BoxGeometry(R0 * 2.24, R0 * 0.22, R0 * 1.34), cor(0xffa300), 0, R0 * 0.26, 0); por(q, new THREE.BoxGeometry(R0 * 2.26, R0 * 0.1, R0 * 1.36), cor(0xffec27), 0, R0 * 0.38, 0); q.position.set(x, y + R0 * 0.78, z + R0 * 0.66); rosto.add(q); sobr.push(q);
