@@ -37,10 +37,19 @@ const PARTES = {
   async cap2() {
     const b = await jogo({ final: true, vidaVale: [1, 1, 1, 1], fase: 'fim', c2: { fase: 'chegou' } }), r = await b.p.evaluate(() => {
       const J = __jogo, R = __r, e = J.est, M = __motor.bosque, out = []; J.irBosque(true); R.anda(60); const tL = R.segue(() => e.c2.fase === 'tarefas', 60); out.push(['LUMINHO', tL]);
-      for (let n = 0; n < 3; n++) { const a = J.alvoAgora(); if (!a) break; const c = M.casas.find((q) => q.nome === a.nome); const t = R.segue(() => c.entregue || Math.hypot(J.sapo.x - c.caixa.x, J.sapo.z - c.caixa.z) < 4.5, 60), alto = J.pistas.bussola(J.alvoAgora())?.alvo?.alto; if (t < 0) { out.push([a.nome, t]); break; } if (!c.entregue) R.coloca(c.caixa.x + 0.6, c.caixa.z + 0.6, c.caixa.y); R.anda(80); out.push([a.nome, t, c.entregue, alto]); }
+      // tudo no dedo, sem colocar o sapo em lugar nenhum: anda pela bússola até o pé da árvore, agarra o tronco, sobe com o fôlego de sempre,
+      // pisa na copa e acha a caixa. Depois sai andando pela beirada da copa e começa a próxima do chão
+      const s = J.sapo, chao = () => J.bosque.altura?.(s.x, s.z) ?? 0, perto = (o) => Math.hypot(s.x - o.x, s.z - o.z), olha = (o) => { const q = Math.atan2(o.x - s.x, -(o.z - s.z)); J.cam.yaw = Math.atan2(-Math.sin(q), Math.cos(q)); };
+      for (let n = 0; n < 3; n++) {
+        const a = J.alvoAgora(); if (!a) break; const c = M.casas.find((q) => q.nome === a.nome), T = Object.values(M.arvores).reduce((m, q) => (Math.hypot(q.x - c.caixa.x, q.z - c.caixa.z) < Math.hypot(m.x - c.caixa.x, m.z - c.caixa.z) ? q : m)), o = { nome: a.nome }; out.push(o);
+        R.tecla('KeyW', true); let k = 0; for (; k < 900 && (s.y > 3 || s.estado !== 'chao'); k++) { if (k % 120 === 0) J.cam.yaw += k ? 1.1 : 0; R.anda(1); } R.tecla('KeyW', false); R.anda(60); o.saiDe = +s.y.toFixed(1); o.alto = J.pistas.bussola(J.alvoAgora())?.alvo?.alto;
+        o.anda = R.segue(() => s.estado === 'escala' || perto(T) < T.r + 1.6, 90); if (o.anda < 0) { o.parou = [s.x, s.y, s.z].map((v) => +v.toFixed(1)); break; }
+        R.tecla('KeyW', true); for (k = 0; k < 1500 && s.estado !== 'escala'; k++) { olha(T); R.anda(1); } o.agarrou = s.estado === 'escala'; o.de = +s.y.toFixed(1); let min = s.stamina; for (k = 0; k < 1500 && !(s.estado === 'chao' && s.y > o.de + 5); k++) { olha(T); R.anda(1); min = Math.min(min, s.stamina); } R.tecla('KeyW', false); R.anda(10); o.ate = +s.y.toFixed(1); o.subiu = +(k / 60).toFixed(1); o.folego = Math.round(min);
+        o.caixa = R.segue(() => c.entregue, 40); R.anda(80); o.entregue = !!c.entregue; if (!c.entregue) break;
+      }
       return { out, n: M.casas.filter((c) => c.entregue).length };
     });
-    confere('capítulo 2: acha o Luminho pela bússola', r.out[0][1] >= 0, `${r.out[0][1]} s`); confere('capítulo 2: as 3 cartas entregues (anda até a árvore; a subida é colocada)', r.n === 3, JSON.stringify(r.out.slice(1))); confere('a bússola avisa que a casa é no alto', r.out.slice(1).some((o) => o[3] === 1)); await fim(b, 'cap2');
+    confere('capítulo 2: acha o Luminho pela bússola', r.out[0][1] >= 0, `${r.out[0][1]} s`); const S = r.out.slice(1); confere('capítulo 2: as 3 cartas entregues sem seta, sem colocar o sapo em lugar nenhum', r.n === 3, JSON.stringify(S)); confere('capítulo 2: cada árvore é subida do chão até a copa pelo tronco', S.length === 3 && S.every((o) => o.saiDe < 3 && o.de < 3 && o.agarrou && o.ate > o.de + 5)); confere('a bússola avisa que a casa é no alto', S.every((o) => o.alto === 1)); await fim(b, 'cap2');
   },
   async facil() {
     const b = await jogo({}, { facil: true }), r = await b.p.evaluate(() => {
