@@ -1,11 +1,14 @@
 // Grava a imagem de abertura do site (site/img/abre-*.webp) em camadas, com os modelos, as luzes e o Vale do próprio jogo. Nada é desenhado à mão.
 //   node tools/sapo/gravar-abertura-site.mjs [pasta do jogo] [pasta de saída] [celular,largo]
 // Camadas: ceu (céu e lua), morros (o Vale do outro lado da lagoa), cartas (no vento), sapo (na vitória-régia) e frente (taboas). abre-<tamanho>.webp é a cena achatada.
+// A lua é desenhada por lua_abertura.py (crateras, luz e halo em xadrez, nuvens na frente), no lugar da lua lisa do jogo.
 // Junto saem as beiradas das seções (beira-grama, beira-taboas, beira-agua: emendam de lado).
 // Cada ponto do desenho vale 2 pixels na tela: quem amplia é o site, com image-rendering: pixelated.
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
+import { dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { abrir } from './bancada.mjs';
 import { QUADROS, gestos } from './gestos-sapo.mjs';
 const [raiz = '.', saida = 'site/img', quais = 'celular,largo'] = process.argv.slice(2);
@@ -55,9 +58,12 @@ const fotos = await p.evaluate(async ([CENAS, src, QUADROS]) => {
 if (erros.length) console.log('ERROS', erros.slice(0, 4)); await fechar();
 const tmp = `${tmpdir()}/abre-${process.pid}`; mkdirSync(tmp); for (const k in fotos) writeFileSync(`${tmp}/${k}.png`, Buffer.from(fotos[k].split(',')[1], 'base64'));
 // 16 cores, nada no meio do caminho; a cena achatada junta as camadas na ordem
-console.log(execFileSync('python3', ['-', tmp, saida, quais], { input: `
+console.log(execFileSync('python3', ['-', tmp, saida, quais, dirname(fileURLToPath(import.meta.url))], { input: `
 import sys, os
+sys.dont_write_bytecode = True; sys.path.insert(0, sys.argv[4])
 from PIL import Image, ImageChops
+from lua_abertura import trocar
+LUA = ${JSON.stringify(Object.fromEntries(Object.entries(CENAS).map(([k, v]) => [k, v.lua])))}
 pal = [tuple(int(h[i:i+2], 16) for i in (0, 2, 4)) for h in '000000 1d2b53 7e2553 008751 ab5236 5f574f c2c3c7 fff1e8 ff004d ffa300 ffec27 00e436 29adff 83769c ff77a8 ffccaa'.split()]
 perto = {}
 def cor(p):
@@ -80,6 +86,7 @@ for n in quais.split(','):
     junto = None
     for c in ('ceu', 'morros', 'cartas', 'sapo', 'frente'):
         i = Image.open(f'{tmp}/{n}-{c}.png').convert('RGBA'); i.putdata([cor(p) for p in pontos(i)])
+        if c == 'ceu': trocar(i, *LUA[n])
         junto = i.copy() if junto is None else Image.alpha_composite(junto, i)
         a = f'{sai}/abre-{n}-{c}.webp'; i.save(a, lossless=True, quality=100, method=6); print(a, i.size, os.path.getsize(a))
     # os gestos do sapo da abertura: só o pedaço da camada que muda, numa fila de quadros. O site abre uma janela nesse pedaço e toca a fila por cima
